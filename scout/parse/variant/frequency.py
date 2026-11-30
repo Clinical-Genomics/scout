@@ -97,35 +97,33 @@ def parse_frequencies(variant, transcripts):
     update_frequency_from_vcf(frequencies, variant, THOUSAND_GENOMES_MAX_KEYS, "thousand_g_max")
 
     # For mitochondrial variants, keep both "hom" and "het" freqs
-    update_frequency_from_vcf(
+    update_mitochondrial_frequency_from_vcf(
         frequencies,
         variant,
         GNOMAD_MT_HOM_AF,
         "gnomad_mt_homoplasmic",
-        include_zero=True,
     )
-    update_frequency_from_vcf(
+    update_mitochondrial_frequency_from_vcf(
         frequencies,
         variant,
         GNOMAD_MT_HET_AF,
         "gnomad_mt_heteroplasmic",
-        include_zero=True,
     )
-    update_frequency_from_vcf(
+    update_mitochondrial_frequency_from_vcf(
         frequencies,
         variant,
         GNOMAD_MT_HOM_AC,
         "gnomad_mt_homoplasmic_ac",
-        include_zero=True,
     )
-    update_frequency_from_vcf(
+    update_mitochondrial_frequency_from_vcf(
         frequencies,
         variant,
         GNOMAD_MT_HET_AC,
         "gnomad_mt_heteroplasmic_ac",
-        include_zero=True,
     )
-    update_frequency_from_vcf(frequencies, variant, GNOMAD_MT_AN, "gnomad_mt_an", include_zero=True)
+    update_mitochondrial_frequency_from_vcf(
+        frequencies, variant, GNOMAD_MT_AN, "gnomad_mt_an"
+    )
 
     # These are SV-specific frequencies
     update_frequency_from_vcf(frequencies, variant, ["left_1000GAF"], "thousand_g_left")
@@ -219,7 +217,7 @@ def parse_sv_frequency(variant, info_key):
     return None
 
 
-def update_frequency_from_vcf(frequency, variant, key_list, new_key, include_zero=False):
+def update_frequency_from_vcf(frequency, variant, key_list, new_key):
     """Update frequency dict if key is found
 
     Args:
@@ -232,13 +230,21 @@ def update_frequency_from_vcf(frequency, variant, key_list, new_key, include_zer
     """
 
     for the_key in key_list:
-        raw_value = variant.INFO.get(the_key)
-        result = (
-            0.0 if include_zero and raw_value in [0, "0"] else parse_frequency(variant, the_key)
-        )
+        result = parse_frequency(variant, the_key)
         if result is not None:
             frequency[new_key] = result
             break
+
+
+def update_mitochondrial_frequency_from_vcf(frequency, variant, key_list, new_key):
+    """Parse mitochondrial gnomAD values while preserving valid zero values."""
+    for the_key in key_list:
+        raw_value = variant.INFO.get(the_key)
+        if raw_value in [None, "", ".", "-1", -1]:
+            continue
+
+        frequency[new_key] = float(raw_value)
+        break
 
 
 def update_sv_frequency_from_vcf(frequency, variant, key_list, new_key):
