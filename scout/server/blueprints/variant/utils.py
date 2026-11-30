@@ -409,6 +409,15 @@ def frequencies(variant_obj: dict) -> list[Tuple]:
                 "GnomAD MT, heteroplasmic",
                 variant_obj.get("gnomad_link"),
             ),
+            "gnomad_mt_homoplasmic_ac": (
+                "GnomAD MT, homoplasmic AC",
+                variant_obj.get("gnomad_link"),
+            ),
+            "gnomad_mt_heteroplasmic_ac": (
+                "GnomAD MT, heteroplasmic AC",
+                variant_obj.get("gnomad_link"),
+            ),
+            "gnomad_mt_an": ("GnomAD MT, AN", variant_obj.get("gnomad_link")),
             "colorsdb_af": ("CoLoRSdb", None),
         },
     }
@@ -425,10 +434,10 @@ def frequencies(variant_obj: dict) -> list[Tuple]:
                 continue
             value = value or variant_obj.get("exac_frequency") or "NA"
 
-        if freq_key.startswith("gnomad_mt_") and is_mitochondrial_variant:
-            value = value or "NA"
+        if freq_key.startswith("gnomad_mt_") and is_mitochondrial_variant and value is None:
+            value = "NA"
 
-        if value:
+        if value is not None:
             frequency_list.append((display_name, value, link))
 
     return frequency_list
