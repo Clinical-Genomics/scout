@@ -144,3 +144,10 @@ Check the architecture decision records in `docs/adr/` for earlier design decisi
 record when a change settles a question likely to come up again.
 Use `.github/pull_request_template.md` for validation details. Consult the current source and
 workflow files when older documentation disagrees with them.
+
+Pull requests are usually squash-merged into `main`. When a branch depends on another open PR,
+check whether it is tracked as a stack with the `gh stack` CLI extension (`gh stack view --json`).
+If so, keep the layers current with `gh stack rebase`, and after a parent is merged use
+`gh stack sync`, rather than merging the parent or `main` into the child: merge commits keep the
+parent's original commits in the child and conflict with a squashed parent. A local gh-stack agent
+skill may be available under `.claude/skills/gh-stack`.
