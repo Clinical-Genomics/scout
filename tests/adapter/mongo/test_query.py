@@ -735,9 +735,7 @@ def test_build_sv_coordinate_query(adapter):
 
 
 def test_build_sv_query_by_multiple_chromosomes(adapter):
-    mongo_query = adapter.build_query(
-        "cust000", query={"chrom": ["1", "2"]}, category="sv"
-    )
+    mongo_query = adapter.build_query("cust000", query={"chrom": ["1", "2"]}, category="sv")
 
     assert mongo_query["$and"] == [
         {
