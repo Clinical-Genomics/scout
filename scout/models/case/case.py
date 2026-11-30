@@ -80,6 +80,7 @@ case = dict(
     panels=list,  # list of dictionaries with panel information.
     paraphrase=str,
     phenotype_groups=list,  # List of dictionaries with phenotype information
+    pinned_findings=list,  # List of pinned findings, i.e. pinned items that are not variants. Each is a dict with finding_id, type, key, sample, label, snapshot, pinned_by, pinned_at
     phenotype_terms=list,  # List of dictionaries with phenotype information
     pipeline_version=str,  # Path to the pipeline executable versions report file
     rank_model_url=str,
