@@ -16,6 +16,7 @@ from scout.constants.query_terms import GT_NO_ALT_CALL
 from scout.server.links import add_gene_links, add_tx_links
 from scout.server.utils import get_case_genome_build
 from scout.utils.acmg import get_acmg_temperature, get_evaluation_terms
+from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
 
 LOG = logging.getLogger(__name__)
 
@@ -99,7 +100,10 @@ def add_panel_specific_gene_info(panel_info: List[dict]) -> dict:
 
 def update_representative_gene(variant_obj: dict, variant_genes: List[dict]):
     """Set the gene with most severe consequence as being representative
-    Used for display purposes
+    Used for display purposes.
+
+    The representative gene also gets a "representative_transcript" with HGVS information,
+    selected by get_representative_transcript (panel disease associated, MANE, primary, canonical).
     """
 
     if variant_genes:
@@ -119,6 +123,11 @@ def update_representative_gene(variant_obj: dict, variant_genes: List[dict]):
                 first_rep_gene["hgvs_identifier"] = tc.get("coding_sequence_name")
 
         first_rep_gene["hgvsp_identifier"] = hgvsp_identifier
+
+        representative_transcript = get_representative_transcript(first_rep_gene)
+        first_rep_gene["representative_transcript"] = (
+            transcript_hgvs(representative_transcript) if representative_transcript else None
+        )
 
         variant_obj["first_rep_gene"] = first_rep_gene
     else:
@@ -152,42 +161,85 @@ def update_transcripts_information(
         - Adds a list of RefSeq transcripts
     """
     genome_build = genome_build or "37"
-    disease_associated_no_version = variant_gene.get("disease_associated_no_version", set())
-    transcripts_dict = {}
-    hgnc_symbol = hgnc_gene["hgnc_symbol"]
-
-    for transcript in hgnc_gene.get("transcripts", []):
-        tx_id = transcript["ensembl_transcript_id"]
-        transcripts_dict[tx_id] = transcript
+    hgnc_transcripts = {tx["ensembl_transcript_id"]: tx for tx in hgnc_gene.get("transcripts", [])}
 
     for transcript in variant_gene.get("transcripts", []):
-        tx_id = transcript["transcript_id"]
-
-        hgnc_transcript = transcripts_dict.get(tx_id)
-
-        refseq_id = (hgnc_transcript or {}).get("refseq_id") or transcript.get("refseq_id") or tx_id
-
-        if genome_build == "38":
-            update_transcript_mane(
-                hgnc_transcript=hgnc_transcript or transcript,
-                transcript=transcript,
-                variant_gene=variant_gene,
-            )
-
-        if hgnc_transcript and hgnc_transcript.get("is_primary"):
-            transcript["is_primary"] = True
-
-        transcript["refseq_id"] = refseq_id
+        hgnc_transcript = hgnc_transcripts.get(transcript["transcript_id"], {})
+        update_variant_transcript(
+            transcript=transcript,
+            hgnc_transcript=hgnc_transcript,
+            variant_gene=variant_gene,
+            hgnc_gene=hgnc_gene,
+            genome_build=genome_build,
+        )
         variant_obj["has_refseq"] = True
 
-        if refseq_id in disease_associated_no_version:
-            transcript["is_disease_associated"] = True
 
-        transcript["refseq_identifiers"] = (
-            hgnc_transcript.get("refseq_identifiers", []) if hgnc_transcript else []
+def is_primary_transcript(
+    hgnc_transcript: dict, refseq_id_no_version: str, hgnc_gene: dict
+) -> bool:
+    """Check if a transcript is primary for its gene.
+
+    Args:
+        hgnc_transcript(dict): HGNC transcript info, empty if the transcript is unknown to HGNC
+        refseq_id_no_version(str): The transcript RefSeq id, without version
+        hgnc_gene(dict): HGNC gene info, with optional "primary_transcripts"
+
+    Returns:
+        bool: True if HGNC marks it as primary, or its RefSeq id is among the gene primary transcripts
+    """
+    if hgnc_transcript.get("is_primary"):
+        return True
+    return refseq_id_no_version in hgnc_gene.get("primary_transcripts", [])
+
+
+def update_variant_transcript(
+    transcript: dict,
+    hgnc_transcript: dict,
+    variant_gene: dict,
+    hgnc_gene: dict,
+    genome_build: str,
+):
+    """Update a single variant transcript with HGNC, MANE and panel derived information.
+
+    RefSeq transcripts annotated directly (e.g. by VEP --merged or --refseq) carry a version,
+    so the RefSeq id is compared without version against primary and disease associated
+    transcripts.
+
+    Args:
+        transcript(dict): The variant transcript to update
+        hgnc_transcript(dict): HGNC transcript info, empty if the transcript is unknown to HGNC
+        variant_gene(dict): The variant gene the transcript belongs to, with panel info
+        hgnc_gene(dict): HGNC gene info
+        genome_build(str): "37" or "38"
+    """
+    hgnc_symbol = hgnc_gene["hgnc_symbol"]
+    refseq_id = (
+        hgnc_transcript.get("refseq_id")
+        or transcript.get("refseq_id")
+        or transcript["transcript_id"]
+    )
+
+    if genome_build == "38":
+        update_transcript_mane(
+            hgnc_transcript=hgnc_transcript or transcript,
+            transcript=transcript,
+            variant_gene=variant_gene,
         )
-        transcript["change_str"] = transcript_str(transcript, hgnc_symbol)
-        add_tx_links(transcript, genome_build, hgnc_symbol)
+
+    refseq_id_no_version = refseq_id.split(".")[0]
+
+    if is_primary_transcript(hgnc_transcript, refseq_id_no_version, hgnc_gene):
+        transcript["is_primary"] = True
+
+    transcript["refseq_id"] = refseq_id
+
+    if refseq_id_no_version in variant_gene.get("disease_associated_no_version", set()):
+        transcript["is_disease_associated"] = True
+
+    transcript["refseq_identifiers"] = hgnc_transcript.get("refseq_identifiers", [])
+    transcript["change_str"] = transcript_str(transcript, hgnc_symbol)
+    add_tx_links(transcript, genome_build, hgnc_symbol)
 
 
 def update_variant_case_panels(case_obj: dict, variant_obj: dict):
