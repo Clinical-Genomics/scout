@@ -17,6 +17,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Containerized test environment, run with `make test`, in parallel by default (#6731)
 - Added a decision (ADR) log directory, and some reverse-engineered ADRs for earlier design decisions (#6739)
 - Variant events in the case activity panel show gene and HGVS next to the genomic coordinates (#6736)
+- Copyable transcript HGVS (e.g. `NM_000059.4:c.29_31del`) for the representative transcript in the variant page summary (#6740)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -28,12 +29,22 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Fetch commented variants for the case report in one query, and remove the unused `variant_ids` option from the variants query (#6738)
 - Tests start from per-stage database snapshots instead of rebuilding the test database for every test (#6731)
 - ADR 0007 renamed and reworded to refer to authorization by Scout's user list (#6742)
+- Documented gene panel maintainers, editing panels in the web interface, and maintaining panels from the command line (#6750)
+- Display pending gene panel changes alphabetically by gene symbol (#6754)
+- The coverage report in the case PDF report is fetched from the new `/report/body` route of `chanjo-report`, which returns only the report with tables that fit the page, instead of cutting the `<body>` out of `/report` where wide tables were clipped. Requires `chanjo-report` 4.13.0 (#6759). The `/report/body` route is public like `/report`, so the PDF no longer includes the login page when the request has no user session, and a failed request shows a placeholder
+- Switch documentation builds and GitHub Pages deployment from MkDocs to Zensical (#6760)
+- Shared representative transcript selection (panel disease associated, MANE Select, MANE Plus Clinical, HGNC primary, VEP canonical) with transcript HGVS, used on the cancer variant summary (#6737)
+- Brief variant descriptions show p. for protein altering variants and c. otherwise (#6737)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
 - Tests calling OMIM and the liftover service over the network are now mocked (#6731)
 - Fix substring matching when parsing filterIn caller annotations. Match caller names exactly to prevent unintended callers from being marked as filtered (#6741)
 - Preserve disease-associated transcripts when updating gene panels from uploaded text files (#6746)
+- Show a short variant name in the Sanger order dialog and email, instead of the full STR repeat sequences, and the position and correct variant link for STRs in the email (#6753)
+- Case controller tests failed when run alone or in parallel, because the ClinVar submission variants were fetched from the global store instead of the one passed to the controller (#6756)
+- `scout load panel --maintainer` stores the maintainer on the loaded panel (#6755)
+- `scout update panel` saves combined version, maintainer and date changes instead of only one of them, and no longer updates the panel date when there is nothing to change (#6755)
 
 ## [4.116]
 ### Added

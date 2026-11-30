@@ -1,5 +1,6 @@
 """Tests for the cases controllers"""
 
+import requests
 import responses
 from flask import Flask, url_for
 
@@ -14,20 +15,68 @@ from scout.server.extensions import store
 
 @responses.activate
 def test_coverage_report_contents(app, institute_obj, case_obj):
-    """Test the method that extracts the <body> out of HTML response from a call to chanjo-report"""
+    """Test the method that fetches the coverage report from the chanjo-report body endpoint"""
 
     base_url = "http://test.com/"
 
-    # GIVEN a mocked response from chanjo-report
+    # GIVEN a mocked response from the chanjo-report body endpoint, which has no <body> tags
+    report_html = '<div class="chanjo-report-embed"><h2>Quality report</h2></div>'
     responses.add(
         responses.POST,
-        f"{base_url}reports/report",
-        body="<html><body>This is a test</body></html>",
+        f"{base_url}reports/report/body",
+        body=report_html,
         status=200,
     )
 
-    # THEN the returned result should be the HTML content included in the <body> of the HTML response
-    assert coverage_report_contents(base_url, institute_obj, case_obj) == "This is a test"
+    # THEN the returned result should be the HTML of the response, unchanged
+    assert coverage_report_contents(base_url, institute_obj, case_obj) == report_html
+
+    # AND the case samples and the institute coverage cutoff should be posted to the endpoint
+    posted = responses.calls[0].request.body
+    for individual in case_obj["individuals"]:
+        assert f"sample_id={individual['individual_id']}" in posted
+    assert f"level={institute_obj.get('coverage_cutoff', 15)}" in posted
+
+
+@responses.activate
+def test_coverage_report_contents_timeout(app, institute_obj, case_obj):
+    """Test that a placeholder is returned when chanjo-report does not answer in time"""
+
+    base_url = "http://test.com/"
+
+    # GIVEN a chanjo-report endpoint that times out
+    responses.add(
+        responses.POST,
+        f"{base_url}reports/report/body",
+        body=requests.Timeout(),
+    )
+
+    # THEN a placeholder is returned instead of the report
+    assert (
+        coverage_report_contents(base_url, institute_obj, case_obj)
+        == "<span><b>Coverage report unavailable</b></span>"
+    )
+
+
+@responses.activate
+def test_coverage_report_contents_not_ok_response(app, institute_obj, case_obj):
+    """Test that a failed response from chanjo-report is not included in the case report"""
+
+    base_url = "http://test.com/"
+
+    # GIVEN a chanjo-report endpoint that answers with an error page, for example a login page
+    responses.add(
+        responses.POST,
+        f"{base_url}reports/report/body",
+        body="<html><body>Login with Google</body></html>",
+        status=500,
+    )
+
+    # THEN a placeholder is returned instead of the error page
+    assert (
+        coverage_report_contents(base_url, institute_obj, case_obj)
+        == "<span><b>Coverage report unavailable</b></span>"
+    )
 
 
 def test_phenotypes_genes_research(gene_database, case_obj, hpo_term, gene_list):
@@ -285,3 +334,54 @@ def test_get_events_str_variant_description(adapter, institute_obj, case_obj, us
 
     # THEN the event is described by repeat id and motif count, not the ALT sequence
     assert events[0]["variant_description"] == "ATXN1 STR45"
+
+
+def test_get_events_representative_transcript_description(
+    adapter, institute_obj, case_obj, user_obj
+):
+    """Test that variant event descriptions use the representative transcript brief HGVS."""
+
+    # GIVEN a database with a case and a missense SNV, where the gene HGVS identifier is
+    # on a different transcript than the MANE Select one
+    adapter.case_collection.insert_one(case_obj)
+    variant = {
+        "_id": "a_document_id",
+        "variant_id": "a_variant_id",
+        "case_id": case_obj["_id"],
+        "category": "snv",
+        "simple_id": "1_880086_T_C",
+        "display_name": "1_880086_T_C_clinical",
+        "genes": [
+            {
+                "hgnc_id": 1,
+                "hgnc_symbol": "POT1",
+                "hgvs_identifier": "c.100G>T",
+                "transcripts": [
+                    {
+                        "transcript_id": "ENST1",
+                        "is_canonical": True,
+                        "coding_sequence_name": "c.100G>T",
+                        "functional_annotations": ["synonymous_variant"],
+                    },
+                    {
+                        "transcript_id": "ENST2",
+                        "is_canonical": False,
+                        "mane_select_transcript": "NM_2.1",
+                        "coding_sequence_name": "c.274G>T",
+                        "protein_sequence_name": "p.Asp92Tyr",
+                        "functional_annotations": ["missense_variant"],
+                    },
+                ],
+            }
+        ],
+    }
+    adapter.variant_collection.insert_one(variant)
+
+    # GIVEN an event for that variant
+    adapter.pin_variant(institute_obj, case_obj, user_obj, "a_link", variant)
+
+    # WHEN preparing the events for display
+    events = _get_events(adapter, institute_obj, case_obj)
+
+    # THEN the MANE Select transcript protein change is shown
+    assert events[0]["variant_description"] == "POT1 p.Asp92Tyr"
