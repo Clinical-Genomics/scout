@@ -1,3 +1,6 @@
+from scout.server.app import CHANJO_REPORT_PUBLIC_ENDPOINTS
+
+
 def test_app_human_longint_filter_non_numeric_str(mock_app):
     """Test template filter human_longint when the provided string is 'inf'."""
     assert "human_longint" in mock_app.jinja_env.filters.keys()
@@ -26,3 +29,12 @@ def test_app_url_args_filter(mock_app):
     assert isinstance(parsed_url, dict)
     assert parsed_url["category"]
     assert parsed_url["variant_type"]
+
+
+def test_app_chanjo_report_body_endpoint_is_public():
+    """Test that the coverage report body can be requested without a user session, as Scout does
+    when it builds the case PDF report. Otherwise the login page is pasted into the PDF."""
+    # GIVEN the endpoints of chanjo-report that Scout is allowed to call without logging in
+    # THEN the body endpoint used for the PDF report is one of them, next to the report endpoint
+    assert "report.report_body" in CHANJO_REPORT_PUBLIC_ENDPOINTS
+    assert "report.report" in CHANJO_REPORT_PUBLIC_ENDPOINTS
