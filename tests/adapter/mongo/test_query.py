@@ -734,6 +734,21 @@ def test_build_sv_coordinate_query(adapter):
     assert mongo_query["$and"] == [adapter.get_position_query(chrom, start, end)]
 
 
+def test_build_sv_query_by_multiple_chromosomes(adapter):
+    mongo_query = adapter.build_query(
+        "cust000", query={"chrom": ["1", "2"]}, category="sv"
+    )
+
+    assert mongo_query["$and"] == [
+        {
+            "$or": [
+                {"chromosome": {"$in": ["1", "2"]}},
+                {"end_chrom": {"$in": ["1", "2"]}},
+            ]
+        }
+    ]
+
+
 def test_build_size_query(adapter, case_obj):
     """Test"build query when filters contain size parameter."""
     # GIVEN a query with variant size - even with missing or None "size_selector"

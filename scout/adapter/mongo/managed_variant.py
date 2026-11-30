@@ -216,10 +216,10 @@ class ManagedVariantHandler(object):
                     "$options": "i",
                 }
 
-            start = max(int(query_options.get("position", 1)), 1)
-            end = max(int(query_options.get("end", 1000000000)), 1)
-
-            query.setdefault("$or", []).extend(self.get_overlap_coords_query(start, end))
+            if query_options.get("position") is not None or query_options.get("end") is not None:
+                start = max(int(query_options.get("position", 1)), 1)
+                end = max(int(query_options.get("end", 1000000000)), 1)
+                query.setdefault("$or", []).extend(self.get_overlap_coords_query(start, end))
 
             if "sub_category" in query_options:
                 query["sub_category"] = {"$in": query_options["sub_category"]}

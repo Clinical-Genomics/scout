@@ -271,14 +271,21 @@ class QueryHandler(object):
                                 continue
                             if len(query_chrom) == 1:
                                 query["chrom"] = query_chrom[0]
-                            else:
-                                mongo_query["chromosome"] = {"$in": query_chrom}
-                                continue
+                                query_chrom = query_chrom[0]
                         coordinate_query = None
                         if category in ["snv", "cancer"]:
-                            mongo_query["chromosome"] = query.get("chrom")
+                            mongo_query["chromosome"] = query_chrom
                             if query.get("start") and query.get("end"):
                                 self.coordinate_filter(query, mongo_query)
+                        elif isinstance(query_chrom, list):
+                            coordinate_query = [
+                                {
+                                    "$or": [
+                                        {"chromosome": {"$in": query_chrom}},
+                                        {"end_chrom": {"$in": query_chrom}},
+                                    ]
+                                }
+                            ]
                         else:  # sv
                             coordinate_query = [self.sv_coordinate_query(query)]
 
