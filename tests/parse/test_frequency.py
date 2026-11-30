@@ -121,16 +121,16 @@ def test_parse_gnomad_0_freq(one_vep97_annotated_variant):
 def test_parse_gnomad_mt_raredisease_info(cyvcf2_variant):
     variant = cyvcf2_variant
     variant.INFO["GNOMAD_MTAF_hom"] = "0.001"
-    variant.INFO["GNOMAD_MTAF_het"] = "0"
-    variant.INFO["GNOMAD_MTAC_hom"] = "0"
+    variant.INFO["GNOMAD_MTAF_het"] = "0.002"
+    variant.INFO["GNOMAD_MTAC_hom"] = "3"
     variant.INFO["GNOMAD_MTAC_het"] = "4"
     variant.INFO["GNOMAD_MTAN"] = "5000"
 
     frequencies = parse_frequencies(variant, [])
 
     assert frequencies["gnomad_mt_homoplasmic"] == 0.001
-    assert frequencies["gnomad_mt_heteroplasmic"] == 0
-    assert frequencies["gnomad_mt_homoplasmic_ac"] == 0
+    assert frequencies["gnomad_mt_heteroplasmic"] == 0.002
+    assert frequencies["gnomad_mt_homoplasmic_ac"] == 3
     assert frequencies["gnomad_mt_heteroplasmic_ac"] == 4
     assert frequencies["gnomad_mt_an"] == 5000
 

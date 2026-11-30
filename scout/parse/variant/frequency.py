@@ -10,7 +10,7 @@ THOUSAND_GENOMES_MAX_KEYS = ["1000G_MAX_AF"]
 EXAC_KEYS = ["EXACAF"]
 EXAC_MAX_KEYS = ["ExAC_MAX_AF", "EXAC_MAX_AF", "EXACMAX_AF", "EXACMAXAF"]
 
-# gnomAD has both SNV and SV
+# GnomAD has both SNV and SV
 GNOMAD_INFO_KEYS = ["GNOMADAF", "GNOMAD_AF", "gnomADg_AF", "gnomad_svAF", "gnomad_af"]
 GNOMAD_INFO_MAX_KEYS = [
     "gnomADg_AF_POPMAX",
@@ -36,6 +36,13 @@ GNOMAD_MT_HET_AF = ["GNOMAD_MTAF_het", "GNOMAD_MT_AF_HET"]
 GNOMAD_MT_HOM_AC = ["GNOMAD_MTAC_hom"]
 GNOMAD_MT_HET_AC = ["GNOMAD_MTAC_het"]
 GNOMAD_MT_AN = ["GNOMAD_MTAN"]
+GNOMAD_MT_ANNOTATIONS = [
+    (GNOMAD_MT_HOM_AF, "gnomad_mt_homoplasmic"),
+    (GNOMAD_MT_HET_AF, "gnomad_mt_heteroplasmic"),
+    (GNOMAD_MT_HOM_AC, "gnomad_mt_homoplasmic_ac"),
+    (GNOMAD_MT_HET_AC, "gnomad_mt_heteroplasmic_ac"),
+    (GNOMAD_MT_AN, "gnomad_mt_an"),
+]
 
 # SV
 CLINGEN_BENIGN_KEYS = [
@@ -96,32 +103,8 @@ def parse_frequencies(variant, transcripts):
     update_frequency_from_vcf(frequencies, variant, THOUSAND_GENOMES_KEYS, "thousand_g")
     update_frequency_from_vcf(frequencies, variant, THOUSAND_GENOMES_MAX_KEYS, "thousand_g_max")
 
-    # For mitochondrial variants, keep both "hom" and "het" freqs
-    update_mitochondrial_frequency_from_vcf(
-        frequencies,
-        variant,
-        GNOMAD_MT_HOM_AF,
-        "gnomad_mt_homoplasmic",
-    )
-    update_mitochondrial_frequency_from_vcf(
-        frequencies,
-        variant,
-        GNOMAD_MT_HET_AF,
-        "gnomad_mt_heteroplasmic",
-    )
-    update_mitochondrial_frequency_from_vcf(
-        frequencies,
-        variant,
-        GNOMAD_MT_HOM_AC,
-        "gnomad_mt_homoplasmic_ac",
-    )
-    update_mitochondrial_frequency_from_vcf(
-        frequencies,
-        variant,
-        GNOMAD_MT_HET_AC,
-        "gnomad_mt_heteroplasmic_ac",
-    )
-    update_mitochondrial_frequency_from_vcf(frequencies, variant, GNOMAD_MT_AN, "gnomad_mt_an")
+    for key_list, new_key in GNOMAD_MT_ANNOTATIONS:
+        update_frequency_from_vcf(frequencies, variant, key_list, new_key)
 
     # These are SV-specific frequencies
     update_frequency_from_vcf(frequencies, variant, ["left_1000GAF"], "thousand_g_left")
@@ -232,17 +215,6 @@ def update_frequency_from_vcf(frequency, variant, key_list, new_key):
         if result is not None:
             frequency[new_key] = result
             break
-
-
-def update_mitochondrial_frequency_from_vcf(frequency, variant, key_list, new_key):
-    """Parse mitochondrial gnomAD values while preserving valid zero values."""
-    for the_key in key_list:
-        raw_value = variant.INFO.get(the_key)
-        if raw_value in [None, "", ".", "-1", -1]:
-            continue
-
-        frequency[new_key] = float(raw_value)
-        break
 
 
 def update_sv_frequency_from_vcf(frequency, variant, key_list, new_key):
