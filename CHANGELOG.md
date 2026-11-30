@@ -22,6 +22,9 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Tests start from per-stage database snapshots instead of rebuilding the test database for every test (#6731)
 - ADR 0007 renamed and reworded to refer to authorization by Scout's user list (#6742)
 - Documented gene panel maintainers, editing panels in the web interface, and maintaining panels from the command line (#6750)
+- Display pending gene panel changes alphabetically by gene symbol (#6754)
+- The coverage report in the case PDF report is fetched from the new `/report/body` route of `chanjo-report`, which returns only the report with tables that fit the page, instead of cutting the `<body>` out of `/report` where wide tables were clipped. Requires `chanjo-report` 4.13.0 (#6759). The `/report/body` route is public like `/report`, so the PDF no longer includes the login page when the request has no user session, and a failed request shows a placeholder
+- Switch documentation builds and GitHub Pages deployment from MkDocs to Zensical (#6760)
 - Clicking the gene panel Save button (under Full name and Description) updates the panel date even when neither the name nor the description changes. Panel version doesn't increment (#6724)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
@@ -29,6 +32,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Tests calling OMIM and the liftover service over the network are now mocked (#6731)
 - Fix substring matching when parsing filterIn caller annotations. Match caller names exactly to prevent unintended callers from being marked as filtered (#6741)
 - Preserve disease-associated transcripts when updating gene panels from uploaded text files (#6746)
+- Show a short variant name in the Sanger order dialog and email, instead of the full STR repeat sequences, and the position and correct variant link for STRs in the email (#6753)
+- Case controller tests failed when run alone or in parallel, because the ClinVar submission variants were fetched from the global store instead of the one passed to the controller (#6756)
 
 ## [4.116]
 ### Added
