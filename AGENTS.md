@@ -147,8 +147,13 @@ workflow files when older documentation disagrees with them.
 
 Squash-merge pull requests into `main` whenever possible; most PRs are merged this way. When a
 branch depends on another open PR, check whether it is tracked as a stack with the `gh stack` CLI
-extension (`gh stack view --json`).
-If so, keep the layers current with `gh stack rebase`, and after a parent is merged use
-`gh stack sync`, rather than merging the parent or `main` into the child: merge commits keep the
-parent's original commits in the child and conflict with a squashed parent. A local gh-stack agent
-skill may be available under `.claude/skills/gh-stack`.
+extension (`gh stack view --json`). If so, keep the layers current with `gh stack rebase`, and
+after a parent is merged use `gh stack sync`, rather than merging the parent or `main` into the
+child: merge commits keep the parent's original commits in the child and conflict with a squashed
+parent. A local gh-stack agent skill may be available under `.claude/skills/gh-stack`.
+
+Release PRs (`version_X.Y` branches) rename `## [unreleased]` in `CHANGELOG.md` to the version and
+bump the version in `pyproject.toml`. Keep the PR description's release notes in sync with that
+`CHANGELOG.md` section, with one `- [ ]` checkbox per entry for manual testing sign-off, and keep
+boxes that are already ticked. When updating a release branch from `main`, regenerate `uv.lock`
+(`uv lock --upgrade` on top of main's lock) rather than hand-merging it.
