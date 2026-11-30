@@ -28,6 +28,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - ADR 0007 renamed and reworded to refer to authorization by Scout's user list (#6742)
 - Documented gene panel maintainers, editing panels in the web interface, and maintaining panels from the command line (#6750)
 - Display pending gene panel changes alphabetically by gene symbol (#6754)
+- The coverage report in the case PDF report is fetched from the new `/report/body` route of `chanjo-report`, which returns only the report with tables that fit the page, instead of cutting the `<body>` out of `/report` where wide tables were clipped. Requires `chanjo-report` 4.13.0 (#6759). The `/report/body` route is public like `/report`, so the PDF no longer includes the login page when the request has no user session, and a failed request shows a placeholder
 - Switch documentation builds and GitHub Pages deployment from MkDocs to Zensical (#6760)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)

@@ -42,6 +42,15 @@ LOG = logging.getLogger(__name__)
 USERS_LOGGER_PATH_PARAM = "USERS_ACTIVITY_LOG_PATH"
 
 
+# chanjo-report endpoints that can be requested without logging in. Scout requests the
+# coverage report itself, without a user session, when it builds the case PDF report
+CHANJO_REPORT_PUBLIC_ENDPOINTS = [
+    "report.report",
+    "report.report_body",
+    "report.json_chrom_coverage",
+]
+
+
 def create_app(config_file=None, config=None):
     """Flask app factory function.
     # 1. Always load defaults from config.py
@@ -86,10 +95,9 @@ def create_app(config_file=None, config=None):
     def check_user():
         if not app.config.get("LOGIN_DISABLED") and request.endpoint:
             # check if the endpoint requires authentication
-            static_endpoint = "static" in request.endpoint or request.endpoint in [
-                "report.report",
-                "report.json_chrom_coverage",
-            ]
+            static_endpoint = (
+                "static" in request.endpoint or request.endpoint in CHANJO_REPORT_PUBLIC_ENDPOINTS
+            )
             public_endpoint = getattr(app.view_functions[request.endpoint], "is_public", False)
             relevant_endpoint = not (static_endpoint or public_endpoint)
             # if endpoint requires auth, check if user is authenticated
