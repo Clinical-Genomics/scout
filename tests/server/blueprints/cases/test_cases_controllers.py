@@ -58,6 +58,27 @@ def test_coverage_report_contents_timeout(app, institute_obj, case_obj):
     )
 
 
+@responses.activate
+def test_coverage_report_contents_not_ok_response(app, institute_obj, case_obj):
+    """Test that a failed response from chanjo-report is not included in the case report"""
+
+    base_url = "http://test.com/"
+
+    # GIVEN a chanjo-report endpoint that answers with an error page, for example a login page
+    responses.add(
+        responses.POST,
+        f"{base_url}reports/report/body",
+        body="<html><body>Login with Google</body></html>",
+        status=500,
+    )
+
+    # THEN a placeholder is returned instead of the error page
+    assert (
+        coverage_report_contents(base_url, institute_obj, case_obj)
+        == "<span><b>Coverage report unavailable</b></span>"
+    )
+
+
 def test_phenotypes_genes_research(gene_database, case_obj, hpo_term, gene_list):
     """Test function that creates phenotype terms dictionaries with gene symbol info"""
     adapter = gene_database

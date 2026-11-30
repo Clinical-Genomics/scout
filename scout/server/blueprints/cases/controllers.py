@@ -166,6 +166,10 @@ def coverage_report_contents(base_url, institute_obj, case_obj):
         html_body_content = "<span><b>Coverage report unavailable</b></span>"
         return html_body_content
 
+    if resp.status_code != 200:
+        LOG.warning("Coverage report request failed with status %s", resp.status_code)
+        return "<span><b>Coverage report unavailable</b></span>"
+
     return resp.text
 
 
