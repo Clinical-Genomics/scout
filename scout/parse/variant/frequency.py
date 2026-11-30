@@ -121,9 +121,7 @@ def parse_frequencies(variant, transcripts):
         GNOMAD_MT_HET_AC,
         "gnomad_mt_heteroplasmic_ac",
     )
-    update_mitochondrial_frequency_from_vcf(
-        frequencies, variant, GNOMAD_MT_AN, "gnomad_mt_an"
-    )
+    update_mitochondrial_frequency_from_vcf(frequencies, variant, GNOMAD_MT_AN, "gnomad_mt_an")
 
     # These are SV-specific frequencies
     update_frequency_from_vcf(frequencies, variant, ["left_1000GAF"], "thousand_g_left")
