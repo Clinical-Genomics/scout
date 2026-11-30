@@ -272,6 +272,9 @@ class QueryHandler(object):
                             if len(query_chrom) == 1:
                                 query["chrom"] = query_chrom[0]
                                 query_chrom = query_chrom[0]
+                            elif category in ["snv", "cancer"]:
+                                mongo_query["chromosome"] = {"$in": query_chrom}
+                                continue
                         coordinate_query = None
                         if category in ["snv", "cancer"]:
                             mongo_query["chromosome"] = query_chrom
