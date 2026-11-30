@@ -250,8 +250,8 @@ wheels = [
 
 [[package]]
 name = "chanjo-report"
-version = "4.12.3"
-source = { git = "https://github.com/Clinical-Genomics/chanjo-report.git?rev=a56ce668d50e43e8d2ffc9799479e0eac68df09f#a56ce668d50e43e8d2ffc9799479e0eac68df09f" }
+version = "4.13.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "chanjo" },
     { name = "click" },
@@ -264,6 +264,10 @@ dependencies = [
     { name = "sqlalchemy", version = "2.0.57", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "sqlalchemy", version = "2.1.8", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "werkzeug" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/64/4e/7e912e956721df7756208bf773bbd38160cc70c381e41c6bad29e0598af6/chanjo_report-4.13.0.tar.gz", hash = "sha256:bccb567d571470304c2ac0d1ba10c37a9398f57201d63e5a3c8145b8d12f9010", size = 164125, upload-time = "2026-11-30T11:28:17.72Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ba/45/146a45d5d96809fb1e2258b412727ed9312b6846dc6feeb6b70c27d3b1a3/chanjo_report-4.13.0-py3-none-any.whl", hash = "sha256:4889c722332deb1109616241b8db8c00283f7680d63a68f47b395d33bfa5ab17", size = 31309, upload-time = "2026-11-30T11:28:16.35Z" },
 ]
 
 [[package]]
@@ -2750,8 +2754,8 @@ lint = [
 requires-dist = [
     { name = "anytree" },
     { name = "authlib" },
-    { name = "chanjo-report", git = "https://github.com/Clinical-Genomics/chanjo-report.git?rev=a56ce668d50e43e8d2ffc9799479e0eac68df09f" },
-    { name = "chanjo-report", marker = "extra == 'coverage'", git = "https://github.com/Clinical-Genomics/chanjo-report.git?rev=a56ce668d50e43e8d2ffc9799479e0eac68df09f" },
+    { name = "chanjo-report", specifier = ">=4.13.0" },
+    { name = "chanjo-report", marker = "extra == 'coverage'", specifier = ">=4.13.0" },
     { name = "click" },
     { name = "coloredlogs" },
     { name = "configobj" },
