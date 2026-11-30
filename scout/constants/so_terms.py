@@ -72,3 +72,17 @@ SEVERE_SO_TERMS = (
     "stop_retained_variant",
     "coding_sequence_variant",
 )
+
+# Consequences best described in brief by their protein (p.) change, see #6070.
+# Other consequences (synonymous, splicing, intronic, UTR etc.) are better described by c.
+PROTEIN_HGVS_CONSEQUENCES = {
+    "frameshift_variant",
+    "inframe_deletion",
+    "inframe_insertion",
+    "initiator_codon_variant",
+    "missense_variant",
+    "protein_altering_variant",
+    "start_lost",
+    "stop_gained",
+    "stop_lost",
+}

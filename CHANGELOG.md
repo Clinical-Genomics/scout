@@ -25,6 +25,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Display pending gene panel changes alphabetically by gene symbol (#6754)
 - The coverage report in the case PDF report is fetched from the new `/report/body` route of `chanjo-report`, which returns only the report with tables that fit the page, instead of cutting the `<body>` out of `/report` where wide tables were clipped. Requires `chanjo-report` 4.13.0 (#6759). The `/report/body` route is public like `/report`, so the PDF no longer includes the login page when the request has no user session, and a failed request shows a placeholder
 - Switch documentation builds and GitHub Pages deployment from MkDocs to Zensical (#6760)
+- Shared representative transcript selection (panel disease associated, MANE Select, MANE Plus Clinical, HGNC primary, VEP canonical) with transcript HGVS, used on the cancer variant summary (#6737)
+- Brief variant descriptions show p. for protein altering variants and c. otherwise (#6737)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
