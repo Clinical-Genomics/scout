@@ -17,10 +17,28 @@ A search starting with "synopsis:", e.g. "synopsis:epilepsy" will return cases w
 This is the detailed view of one individual case. The intended use is to give a concise overview of the family under investigation and show recent activity related to the case.
 
 ## Case report page
-It can be visualized by clicking on the 'Visualize report' link on the left sidebar present on the case view. The case report contains a phenotype info panel as well as an overview of the gene panels used for the analysis. This page is showing also any variant users have been interacting with when working with the case: causative variants, variants pinned as candidates, ACMG or otherwise manually classified variants, as well as variants with any comment field. At the bottom of the report page the 'Dismissed variants' panel lists all variants that have been dismissed, with the reason(s) why they were rejected as candidates. By clicking on the top right button the case report can be exported and saved into a PDF file.
+It can be visualized by clicking on the 'Visualize report' link on the left sidebar present on the case view. The case report contains a phenotype info panel as well as an overview of the gene panels used for the analysis. This page is showing also any variant users have been interacting with when working with the case: causative variants, variants pinned as candidates, pinned findings such as SMN copy number results and Paraphase dark regions, ACMG or otherwise manually classified variants, as well as variants with any comment field. At the bottom of the report page the 'Dismissed variants' panel lists all variants that have been dismissed, with the reason(s) why they were rejected as candidates. By clicking on the top right button the case report can be exported and saved into a PDF file.
 
 ### Pinned variants
 There's a list of "Strong candidates" on the page. This list is curated by the collaborators and consists of "pinned" variants from the variants list. This feature can be used to mark variants of particular interest that you might want to highlight to other users. Pinned variants for cases with at least one assigned HPO phenotype can be used to produce Clinvar submission files (See more under "Variant").
+
+### Pinned findings
+Some results are not variants, and can therefore not be pinned in the variants list. These are called *findings*. Currently the SMN copy number results and the Paraphase dark regions on the "SMN - Dark regions" page can be pinned:
+
+- **SMN copy number:** one finding per sample, with the SMN1, SMN2, SMN2Δ7-8 and g.27134T>G copy numbers and the SMA affected and carrier predictions. A copy number of "no-call" means that the caller made no call.
+- **Paraphase dark region:** one finding per region. The status is the most severe status among the affected individuals, as shown on the page.
+
+Click **Pin** next to the sample or region to pin it, and **Pinned** to remove the pin. Pinned findings are listed in a "Findings pinned" panel on the case page, which is shown once something is pinned. In the panel you can leave comments on a finding, edit or remove your own comments, and unpin it. Pinning and unpinning are shown in the case activity. Comments on findings are shown in the "Findings pinned" panel and in the report, not among the case comments.
+
+Findings are included in the case report in a "Pinned Findings" section after the pinned variants, with their comments. The section is left out if nothing is pinned.
+
+A pin is kept when the case is reloaded, but the data it refers to can change. The panel and the report therefore compare each pin to the case data, and flag it:
+
+- **Changed since pinned:** the finding is still there, but its data differs from when it was pinned. The report also shows the data as it was pinned.
+- **Not in current data:** the case data no longer contains the finding. It can still be commented on and unpinned.
+- **Unknown type:** the pin was made with a different version of Scout, which this version does not know. It is shown as it was pinned.
+
+Findings are only for keeping track of results. Unlike pinned variants they can not be marked causative, classified with ACMG, or used for ClinVar, Matchmaker Exchange or Beacon submissions. The dark regions page only lists regions with genes on the selected gene panels, so a pinned region outside them has no button there. Use the "Findings pinned" panel to unpin it.
 
 ### Matching causatives
 The case page shows a list of matching causative variants from other cases in a foldable tab. By default only the number of matches is displayed. The user can click to open the tab and expose links to the variant in the case where it has been marked causative.
