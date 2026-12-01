@@ -24,9 +24,9 @@ LOG = logging.getLogger(__name__)
 def sort_compounds(compounds: List[dict], variant_category: Optional[str]) -> List[dict]:
     """Sort a variant's compound SNVs for display.
 
-    For SVs, rank SNVs by their own rank score, highest first. When SNVs have the same rank score,
-    the one with the higher combined score comes first. SNVs without a rank score follow scored
-    SNVs, ordered by combined score. For other variant categories, retain combined-score order.
+    For SVs, rank SNVs by their own rank score, highest first. SNVs with the same rank score,
+    including SNVs without a rank score, retain their input order. For other variant categories,
+    retain combined-score order.
     """
     if variant_category in {"sv", "cancer_sv"}:
         return sorted(
@@ -34,7 +34,6 @@ def sort_compounds(compounds: List[dict], variant_category: Optional[str]) -> Li
             key=lambda compound: (
                 compound.get("rank_score") is None,
                 -(compound.get("rank_score") or 0),
-                -(compound.get("combined_score") or 0),
             ),
         )
 

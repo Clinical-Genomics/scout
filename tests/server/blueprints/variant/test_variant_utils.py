@@ -20,6 +20,8 @@ from scout.server.blueprints.variant.utils import (
 def test_sort_compounds_for_sv_uses_compound_variant_rank_score():
     compounds = [
         {"variant": "lower-rank", "rank_score": 5, "combined_score": 100},
+        {"variant": "same-rank-first", "rank_score": 10, "combined_score": 50},
+        {"variant": "same-rank-second", "rank_score": 10, "combined_score": 100},
         {"variant": "unranked", "combined_score": 75},
         {"variant": "higher-rank", "rank_score": 20, "combined_score": 30},
     ]
@@ -28,6 +30,8 @@ def test_sort_compounds_for_sv_uses_compound_variant_rank_score():
 
     assert [compound["variant"] for compound in sorted_compounds] == [
         "higher-rank",
+        "same-rank-first",
+        "same-rank-second",
         "lower-rank",
         "unranked",
     ]
