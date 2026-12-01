@@ -430,12 +430,20 @@ def test_str_reviewer_variant_trgt_waterfall(
                 variant_id=str_variant_obj["document_id"],
             )
         )
+        stylesheet_url = url_for("variant.static", filename="str_variant_reviewer.css")
+        stylesheet = client.get(stylesheet_url)
 
     # THEN the page shows the allele plot followed by the waterfall plot
     assert resp.status_code == 200
     page = resp.data.decode()
     assert "Waterfall plot" in page
     assert page.index("allele-plot") < page.index("waterfall-plot")
+
+    # THEN the page links the plot stylesheet of the variant blueprint, which is served
+    assert stylesheet_url in page
+    assert stylesheet.status_code == 200
+    assert b".trgt-plots" in stylesheet.data
+    stylesheet.close()
 
 
 def test_variant_update_manual_rank(

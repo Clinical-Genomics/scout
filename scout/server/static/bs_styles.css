@@ -156,40 +156,6 @@ a.dropdown-item:visited {
 		color:var(--bs-white);
 	}
 
-	/* STR reviewer plots: CSS overrides the svg colour attributes, which assume a white page */
-	.trgt-plot svg > rect[width="100%"][height="100%"] {
-		fill: #2a2a2a;
-	}
-	.trgt-plot svg text,
-	.trgt-plot svg polygon:not([fill]) {
-		fill: var(--bs-gray-100);
-	}
-	.trgt-plot svg [stroke="#000000"] {
-		stroke: var(--bs-gray-100);
-	}
-	/* REViewer: C bases are dark grey, and the allele size label has a white halo */
-	.reviewer-plot svg text[stroke="#393939"] {
-		stroke: var(--bs-gray-200);
-		fill: var(--bs-gray-200);
-	}
-	.reviewer-plot svg rect[fill="#cdcdcd"] {
-		fill: var(--bs-gray-600);
-	}
-	.reviewer-plot svg text[style*="stroke:white"] {
-		stroke: #222 !important;
-	}
-	.reviewer-plot svg text[font-size="13px"][stroke="black"] {
-		stroke: var(--bs-gray-100);
-		fill: var(--bs-gray-100);
-	}
-	.reviewer-plot svg line[stroke="black"],
-	.reviewer-plot svg path[stroke="black"] {
-		stroke: var(--bs-gray-100);
-	}
-	.reviewer-plot svg marker path {
-		fill: var(--bs-gray-100);
-	}
-
 }
 
 @media (prefers-color-scheme: light) {
@@ -434,36 +400,6 @@ option {
    content: "\e114";
    float: right;
    transition: all 0.5s;
-}
-
-.str-variants-reviewer-container {
-	padding: 20px 5px;
-}
-
-.str-variants-reviewer-container svg {
-	width: 100%;
-	height: auto;
-}
-
-/* TRGT plots: allele and waterfall plot side by side at their own size when there is room,
-   otherwise one under the other, shrinking to fit narrow windows */
-.trgt-plots {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
-	gap: 0.5rem 1rem;
-	margin-bottom: 1rem;
-}
-
-.trgt-plot {
-	margin: 0;
-	max-width: 100%;
-}
-
-.str-variants-reviewer-container .trgt-plot svg {
-	display: block;
-	width: auto;
-	max-width: 100%;
 }
 
 /* On variantS table rows, show a pointer cursor to indicate the row is clickable */
