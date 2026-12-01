@@ -43,6 +43,25 @@ def build_finding_id(finding_type: str, key: str, sample: Optional[str] = None) 
     return FINDING_ID_SEPARATOR.join(parts)
 
 
+def parse_finding_id(finding_id: str) -> tuple[str, str, Optional[str]]:
+    """Split a finding id into its type, key and sample. The inverse of build_finding_id.
+
+    Raises:
+        ValueError: If the id is not a well formed finding id
+    """
+    if not isinstance(finding_id, str):
+        raise ValueError(f"Finding id must be a string, got '{finding_id}'")
+    parts = finding_id.split(FINDING_ID_SEPARATOR)
+    if len(parts) not in (2, 3):
+        raise ValueError(f"Malformed finding id '{finding_id}'")
+    finding_type, key = parts[0], parts[1]
+    sample = parts[2] if len(parts) == 3 else None
+    # Rebuilding validates every part, and rejects ids that would not round trip
+    if build_finding_id(finding_type, key, sample) != finding_id:
+        raise ValueError(f"Malformed finding id '{finding_id}'")
+    return finding_type, key, sample
+
+
 def build_finding(
     finding_type: str,
     key: str,

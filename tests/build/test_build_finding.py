@@ -1,6 +1,11 @@
 import pytest
 
-from scout.build.finding import FINDING_ID_SEPARATOR, build_finding, build_finding_id
+from scout.build.finding import (
+    FINDING_ID_SEPARATOR,
+    build_finding,
+    build_finding_id,
+    parse_finding_id,
+)
 
 
 def test_build_finding_id_without_sample():
@@ -91,3 +96,23 @@ def test_build_finding_invalid_snapshot():
     """Test that a snapshot which is not a dict is rejected."""
     with pytest.raises(ValueError):
         build_finding("paraphase", "pms2", label="x", snapshot="pathological")
+
+
+@pytest.mark.parametrize(
+    "finding_type, key, sample",
+    [("paraphase", "pms2", None), ("smn", "cn", "sample_1"), ("optical_mapping", "chr4", None)],
+)
+def test_parse_finding_id_round_trip(finding_type, key, sample):
+    """Test that parsing gives back the parts the id was built from."""
+    finding_id = build_finding_id(finding_type, key, sample)
+    assert parse_finding_id(finding_id) == (finding_type, key, sample)
+
+
+@pytest.mark.parametrize(
+    "bad_id",
+    ["", "nopipe", "a|b|c|d", "|key", "Type|key", "type||sample", "type|key|", "type|", None, 5],
+)
+def test_parse_finding_id_malformed(bad_id):
+    """Test that ids that could not have been built are rejected."""
+    with pytest.raises(ValueError):
+        parse_finding_id(bad_id)
