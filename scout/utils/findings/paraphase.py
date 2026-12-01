@@ -7,7 +7,7 @@ from scout.utils.findings.registry import FindingType
 PARAPHASE_TYPE = "paraphase"
 
 
-def _region_entries(case_obj: dict, region_name: str) -> list[tuple[dict, dict]]:
+def region_entries(case_obj: dict, region_name: str) -> list[tuple[dict, dict]]:
     """Return (individual, paraphase region entry) for each individual that has the region."""
     entries = []
     for individual in case_obj.get("individuals", []):
@@ -17,37 +17,55 @@ def _region_entries(case_obj: dict, region_name: str) -> list[tuple[dict, dict]]
     return entries
 
 
-def _is_affected(individual: dict) -> bool:
+def is_affected(individual: dict) -> bool:
+    """Return True if the individual has the affected phenotype."""
     return PHENOTYPE_MAP.get(individual.get("phenotype", 0)) == "affected"
 
 
-def _case_level_status(entries: list[tuple[dict, dict]]) -> tuple[Optional[str], Optional[str]]:
-    """Return the most severe region status among affected individuals, and its reason.
+def case_level_status(
+    entries: list[tuple[dict, dict]],
+) -> tuple[Optional[str], Optional[list]]:
+    """Return the most severe region status among affected individuals, and why it was given.
 
-    This is the same rule the dark regions page applies when it shows one status per region.
-    The status is None if no affected individual has a known status for the region.
+    This is the one rule for the status of a region at case level, used both for findings and for
+    the dark regions page. When several affected individuals have the most severe status, the
+    first one counts.
+
+    Args:
+        entries(list): (individual, region entry) pairs, as returned by region_entries
+
+    Returns:
+        tuple: the status, or None if no affected individual has a known status for the region, and
+            the status_matches list of the entry that gave the status, or None if it has none
     """
-    status, reason = None, None
+    status, status_matches = None, None
     for individual, entry in entries:
         entry_status = entry.get("status")
-        if not _is_affected(individual) or entry_status not in PARAPHRASE_STATUS:
+        if not is_affected(individual) or entry_status not in PARAPHRASE_STATUS:
             continue
         if status is None or PARAPHRASE_STATUS[entry_status] > PARAPHRASE_STATUS[status]:
             status = entry_status
-            matches = entry.get("status_matches")
-            reason = matches[0].get("reason") if matches and isinstance(matches[0], dict) else None
-    return status, reason
+            status_matches = entry.get("status_matches") or None
+    return status, status_matches
+
+
+def _reason(status_matches: Optional[list]) -> Optional[str]:
+    """Return the reason of the first status match, if it has one."""
+    if status_matches and isinstance(status_matches[0], dict):
+        return status_matches[0].get("reason")
+    return None
 
 
 def resolve_paraphase(case_obj: dict, key: str, sample: Optional[str]) -> Optional[dict]:
     """Read a Paraphase region from the case data. Regions are case level, not per sample."""
     if sample is not None:
         return None
-    entries = _region_entries(case_obj, key)
+    entries = region_entries(case_obj, key)
     if not entries:
         return None
 
-    status, reason = _case_level_status(entries)
+    status, status_matches = case_level_status(entries)
+    reason = _reason(status_matches)
     per_sample = {individual["individual_id"]: entry.get("status") for individual, entry in entries}
     summary = f"Status {status or 'unknown'}"
     if reason:

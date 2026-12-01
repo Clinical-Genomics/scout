@@ -17,6 +17,7 @@ from scout.utils.findings import (
     resolve_finding,
 )
 from scout.utils.findings import registry as registry_module
+from scout.utils.findings.paraphase import case_level_status, region_entries
 
 
 @pytest.fixture
@@ -340,3 +341,72 @@ def test_built_in_types_link_to_the_dark_regions_page():
 def test_finding_type_endpoint_is_optional():
     """Test that a type does not need a page to be shown on."""
     assert _new_type().endpoint is None
+
+
+# ---------------------------- Paraphase case level status ----------------------------
+
+
+def _entries(*individual_entry_pairs):
+    """Make (individual, region entry) pairs from (phenotype, entry) tuples."""
+    return [
+        ({"individual_id": f"ind_{number}", "phenotype": phenotype}, entry)
+        for number, (phenotype, entry) in enumerate(individual_entry_pairs)
+    ]
+
+
+def test_case_level_status_most_severe_affected_wins():
+    """Test that the most severe status among affected individuals is the case level status."""
+    entries = _entries(
+        (2, {"status": "intermediate"}),
+        (2, {"status": "pathological"}),
+        (2, {"status": "normal"}),
+    )
+    assert case_level_status(entries) == ("pathological", None)
+
+
+def test_case_level_status_ignores_unaffected_and_unknown():
+    """Test that unaffected individuals and status values that are not known do not count."""
+    entries = _entries(
+        (1, {"status": "pathological"}),
+        (0, {"status": "pathological"}),
+        (2, {"status": "weird"}),
+        (2, {}),
+    )
+    assert case_level_status(entries) == (None, None)
+
+
+def test_case_level_status_returns_matches_of_the_deciding_entry():
+    """Test that the status matches returned are those of the entry that gave the status."""
+    matches = [{"reason": "Fusions called"}]
+    entries = _entries(
+        (2, {"status": "intermediate", "status_matches": [{"reason": "less severe"}]}),
+        (2, {"status": "pathological", "status_matches": matches}),
+    )
+    assert case_level_status(entries) == ("pathological", matches)
+
+
+def test_case_level_status_does_not_keep_matches_of_a_less_severe_entry():
+    """Test that a more severe entry without matches does not get the matches of a lesser one."""
+    entries = _entries(
+        (2, {"status": "intermediate", "status_matches": [{"reason": "less severe"}]}),
+        (2, {"status": "pathological"}),
+    )
+    assert case_level_status(entries) == ("pathological", None)
+
+
+def test_case_level_status_first_of_equal_severity_counts():
+    """Test that with equal status the first affected individual decides."""
+    first, second = [{"reason": "first"}], [{"reason": "second"}]
+    entries = _entries(
+        (2, {"status": "intermediate", "status_matches": first}),
+        (2, {"status": "intermediate", "status_matches": second}),
+    )
+    assert case_level_status(entries) == ("intermediate", first)
+
+
+def test_region_entries_skips_individuals_without_the_region(findings_case):
+    """Test that only individuals that have the region, with a dictionary entry, are returned."""
+    findings_case["individuals"][1]["paraphrase"]["PMS2"] = "not a dictionary"
+    entries = region_entries(findings_case, "PMS2")
+    assert [individual["individual_id"] for individual, _ in entries] == ["proband"]
+    assert region_entries(findings_case, "NOPE") == []
