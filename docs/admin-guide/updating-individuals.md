@@ -10,7 +10,9 @@ Usage: scout update individual [OPTIONS] [KEY] [VALUE]
   Update information on individual level in Scout
 
   UPDATE_DICT holds keys and type of value. If the value type is "path", and
-  most are, a check for file existence is performed.
+  most are, a check for file existence is performed. Values of "bool" keys,
+  e.g. "reviewer.trgt", are given as true/false (or yes/no, 1/0) and stored as
+  booleans.
 
   If the key contains a dot (only one needed currently), keys for a dict type
   value is assumed: e.g. "reviewer.alignment" -> ind["reviewer"]["alignment"]
@@ -141,7 +143,13 @@ See e.g. [User guide - Cases - Cytogenomics](../user-guide/cases.md#Cytogenomics
 | `reviewer.vcf`             | Path      |
 | `reviewer.catalog`         | Path      |
 | `reviewer.reference`       | Path      |
+| `reviewer.reference_index` | Path      |
 | `reviewer.trgt`            | Bool      |
+
+`reviewer.trgt` takes `true` or `false` (also `yes`/`no`, `1`/`0`), e.g.
+```
+scout update individual -c case_id -n individual_display_name reviewer.trgt true
+```
 
 See [Admin guide - Scout REViewer Service](reviewer_service.md) for details on SRS.
 

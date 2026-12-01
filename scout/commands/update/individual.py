@@ -30,6 +30,9 @@ UPDATE_DICT = {
     "reviewer.alignment_index": "path",
     "reviewer.vcf": "path",
     "reviewer.catalog": "path",
+    "reviewer.reference": "path",
+    "reviewer.reference_index": "path",
+    "reviewer.trgt": "bool",
     "rhocall_bed": "path",
     "rhocall_wig": "path",
     "rna_alignment_path": "path",
@@ -42,6 +45,8 @@ UPDATE_DICT = {
     "vcf2cytosure": "path",
 }
 UPDATE_KEYS = UPDATE_DICT.keys()
+
+BOOL_VALUES = {"true": True, "yes": True, "1": True, "false": False, "no": False, "0": False}
 
 
 @click.command()
@@ -59,7 +64,8 @@ def individual(case_id, ind, delete, key, value):
     """Update information on individual level in Scout
 
     UPDATE_DICT holds keys and type of value. If the value type is "path", and most are, a check
-    for file existence is performed.
+    for file existence is performed. Values of "bool" keys, e.g. "reviewer.trgt", are given as
+    true/false (or yes/no, 1/0) and stored as booleans.
 
     If the key contains a dot (only one needed currently), keys for a dict type value is assumed:
     e.g. "reviewer.alignment" -> ind["reviewer"]["alignment"] (path value required)
@@ -80,7 +86,7 @@ def individual(case_id, ind, delete, key, value):
                 deleted_value = _delete_key(ind_obj, key)
                 LOG.info(f"Deleted value {deleted_value} from {key} on {ind} in {case_id}.")
             else:
-                _update_key(ind_obj, key, value)
+                _update_key(ind_obj, key, _parse_value(key, value))
 
     link = f"/{case_obj['owner']}/{case_obj['display_name']}"
     institute_obj = store.institute(case_obj["owner"])
@@ -124,6 +130,10 @@ def _validate_input(case_obj: dict, ind: str, key: str, value: str, delete: bool
         LOG.error(f"Please specify a value {UPDATE_DICT[key]} for key {key}")
         return False
 
+    if UPDATE_DICT[key] == "bool" and value.lower() not in BOOL_VALUES:
+        LOG.error(f"Please specify a boolean value (true or false) for key {key}")
+        return False
+
     if UPDATE_DICT[key] == "path":
         file_path = Path(value)
         if not file_path.exists():
@@ -133,6 +143,13 @@ def _validate_input(case_obj: dict, ind: str, key: str, value: str, delete: bool
             )
 
     return True
+
+
+def _parse_value(key: str, value: str):
+    """Return the value as stored on the individual: a bool for "bool" keys, otherwise the string."""
+    if UPDATE_DICT[key] == "bool":
+        return BOOL_VALUES[value.lower()]
+    return value
 
 
 def _delete_key(ind_obj: dict, key: str):
