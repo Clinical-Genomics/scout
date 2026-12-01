@@ -30,7 +30,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Shared representative transcript selection (panel disease associated, MANE Select, MANE Plus Clinical, HGNC primary, VEP canonical) with transcript HGVS, used on the cancer variant summary (#6737)
 - Brief variant descriptions show p. for protein altering variants and c. otherwise (#6737)
 - Sort compounds for structural variants by rank score, preserving input order for ties (#6761)
-- Removed unused `has_refseq` key from variant objects (#)
+- Removed unused `has_refseq` key from variant objects (#6771)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
