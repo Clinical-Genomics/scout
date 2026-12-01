@@ -402,15 +402,6 @@ option {
    transition: all 0.5s;
 }
 
-.str-variants-reviewer-container {
-	padding: 20px 5px;
-}
-
-.str-variants-reviewer-container svg {
-	width: 100%;
-	height: auto;
-}
-
 /* On variantS table rows, show a pointer cursor to indicate the row is clickable */
 tr[data-href] {
 	cursor: pointer !important;
