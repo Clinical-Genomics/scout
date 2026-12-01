@@ -2,6 +2,7 @@
 {% from "utils.html" import comments_panel, activity_panel %}
 {% from "cases/utils.html" import individuals_table, sex_table_cell_content %}
 {% from "variants/components.html" import gene_link %}
+{% from "findings/macros.html" import pin_finding_button %}
 {% from "variant/gene_disease_relations.html" import incomplete_penetrance_badge, inheritance_badge %}
 
 {% block title %}
@@ -238,6 +239,12 @@
                   </form>
                 </span>
               {% endif %}
+              {% set region_finding_id = paraphase_finding_ids.get(region_name) %}
+              {% if region_finding_id %}
+                <span class="me-3">
+                  {{ pin_finding_button(institute, case, region_finding_id, region_finding_id in pinned_finding_ids) }}
+                </span>
+              {% endif %}
               {% if "phase_region" in region %}
                 <span class="me-3" {% if not case.bam_files %}title="Alignment file(s) missing" data-bs-toggle="tooltip"{% endif %}>
                   <a href="{{url_for('alignviewers.igv', institute_id=case['owner'], case_name=case['display_name'],chrom=region['phase_region']['chrom'], start=region['phase_region']['start'], stop=region['phase_region']['end'] )}}" target="_blank"
@@ -373,6 +380,8 @@
              title="Ancestry prediction from peddy" style="width: 10%">Ancestry (pred.)</th>
              <th data-bs-toggle='tooltip' data-bs-container='body'
               title="Tissue origin for the sample" style="width: 15%">Tissue</th>
+            <th data-bs-toggle='tooltip' data-bs-container='body'
+              title="Pin the SMN copy number result for this sample to the case" style="width: 5%">Pin</th>
           </tr>
         </thead>
         <tbody>
@@ -396,6 +405,13 @@
               <td>{{ ind.predicted_ancestry or 'N/A' }}</td>
               <td>
                 {{ ind.tissue_type }}
+              </td>
+              <td>
+                {# This table is inside a form, so the button must not make a form of its own #}
+                {% set smn_finding_id = smn_finding_ids.get(ind.individual_id) %}
+                {% if smn_finding_id %}
+                  {{ pin_finding_button(institute, case, smn_finding_id, smn_finding_id in pinned_finding_ids, standalone=False) }}
+                {% endif %}
               </td>
             </tr>
           {% endfor %}

@@ -1,0 +1,89 @@
+{% from "utils.html" import single_comment %}
+
+{# Button to pin or unpin a finding. It posts the id of the finding to the pin or unpin route
+   with formaction, so that it can be used inside another form (e.g. a table that is wrapped in
+   a form) as well as on its own. Pass standalone=False to use it inside an existing form. #}
+{% macro pin_finding_button(institute, case, finding_id, pinned, standalone=True) %}
+  {% if standalone %}<form method="POST" class="d-inline">{% endif %}
+    <button type="submit"
+            class="btn btn-sm {{ 'btn-primary' if pinned else 'btn-outline-secondary' }}"
+            formmethod="post"
+            formaction="{{ url_for('findings.unpin_finding' if pinned else 'findings.pin_finding', institute_id=institute._id, case_name=case.display_name) }}"
+            name="finding_id"
+            value="{{ finding_id }}"
+            data-bs-toggle="tooltip"
+            title="{{ 'Unpin this finding' if pinned else 'Pin this finding to the case' }}">
+      <i class="fa fa-map-pin"></i> {{ 'Pinned' if pinned else 'Pin' }}
+    </button>
+  {% if standalone %}</form>{% endif %}
+{% endmacro %}
+
+{% macro finding_status_badge(status) %}
+  {% set colors = {"pathological": "danger", "sma": "danger", "intermediate": "warning", "carrier": "warning", "normal": "success"} %}
+  {% if status %}
+    <span class="badge bg-{{ colors.get(status, 'secondary') }}">{{ status|capitalize }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro finding_state_badge(state) %}
+  {% if state == "changed" %}
+    <span class="badge bg-warning" data-bs-toggle="tooltip" title="The data for this finding differs from when it was pinned, for instance after the case was reloaded">Changed since pinned</span>
+  {% elif state == "missing" %}
+    <span class="badge bg-danger" data-bs-toggle="tooltip" title="The current case data does not contain this finding">Not in current data</span>
+  {% elif state == "unknown_type" %}
+    <span class="badge bg-secondary" data-bs-toggle="tooltip" title="This version of Scout does not know this type of finding">Unknown type</span>
+  {% endif %}
+{% endmacro %}
+
+{# Panel with the findings pinned for a case, with their comments. Findings are pinned items
+   that are not variants, such as SMN copy number and Paraphase dark regions. #}
+{% macro pinned_findings_panel(institute, case, findings, current_user) %}
+  <div class="card mt-3" id="pinned-findings">
+    <div class="d-flex align-items-center" data-bs-toggle="tooltip" title="Pinned results that are not variants, such as SMN copy number and Paraphase dark regions">
+      <h6><span class="fa fa-map-pin ms-3 mt-2"></span>&nbsp;Findings pinned ({{ findings|length }})</h6>
+    </div>
+    <ul class="list-group">
+      {% for finding in findings %}
+        {% set finding_index = loop.index %}
+        <li class="list-group-item">
+          <div class="row">
+            <div class="col">
+              {% if finding.endpoint %}
+                <a href="{{ url_for(finding.endpoint, institute_id=institute._id, case_name=case.display_name) }}">{{ finding.label }}</a>
+              {% else %}
+                {{ finding.label }}
+              {% endif %}
+              <span class="badge bg-secondary">{{ finding.type_title }}</span>
+              {{ finding_status_badge(finding.current.status if finding.current else finding.snapshot.get("status")) }}
+              {{ finding_state_badge(finding.state) }}
+              <div class="small text-muted">
+                {% if finding.current %}
+                  {{ finding.current.summary }}
+                {% else %}
+                  Not available in the current case data
+                {% endif %}
+              </div>
+              <div class="small text-muted">
+                Pinned{% if finding.pinned_by %} by {{ finding.pinned_by }}{% endif %}{% if finding.pinned_at %} on {{ finding.pinned_at.strftime('%y-%m-%d %H:%M') }}{% endif %}
+              </div>
+            </div>
+            <div class="col-auto">
+              {{ pin_finding_button(institute, case, finding.finding_id, True) }}
+            </div>
+          </div>
+          {% for comment in finding.comments %}
+            {# comment indexes are made unique per finding, they are used for modal ids #}
+            {{ single_comment(institute, case, current_user, comment, 1000 + finding_index * 100 + loop.index) }}
+          {% endfor %}
+          <form action="{{ url_for('findings.comment_finding', institute_id=institute._id, case_name=case.display_name) }}" method="POST" class="mt-2">
+            <input type="hidden" name="finding_id" value="{{ finding.finding_id }}">
+            <div class="input-group input-group-sm">
+              <textarea class="form-control" name="content" rows="1" placeholder="Comment on this finding (Markdown)"></textarea>
+              <button class="btn btn-secondary" type="submit">Comment</button>
+            </div>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endmacro %}
