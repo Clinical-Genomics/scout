@@ -4,6 +4,7 @@
 {% from "variants/components.html" import fusion_variants_header, default_fusion_variant_cells %}
 {% from "variant/variant_details.html" import frequencies_table, old_observations_table %}
 {% from "variant/components.html" import clinsig_table, variant_transcripts  %}
+{% from "findings/macros.html" import finding_status_badge, finding_state_badge %}
 
 {% extends "report_base.html" %}
 
@@ -70,6 +71,7 @@
    {{ gene_panels_panel()}}
    {{ causatives_panel()}}
    {{ pinned_panel() }}
+   {{ findings_panel() }}
    {{ classified_panel() }}
    {% if cancer %}{{ ccv_classified_panel() }}{% endif %}
    {{ tagged_panel() }}
@@ -374,6 +376,71 @@
     {% endif %}
   </div>
 </div>
+{% endmacro %}
+
+{# Findings are pinned results that are not variants, e.g. SMN copy number and Paraphase dark
+   regions. The panel is left out of the report if nothing is pinned. #}
+{% macro findings_panel() %}
+{% if findings %}
+<div class="card border-info mb-3" style="border-width: 5px; display: block;">
+  <div class="card-header bg-info text-white" style="border-top-left-radius: 0; border-top-right-radius: 0;">
+    <a id="pinned_findings"><strong>Pinned Findings</strong></a>
+  </div>
+  <div class="card-body">
+    {% for finding in findings %}
+      <div class="mb-3">
+        <strong>{{ finding.label }}</strong>
+        <span class="badge bg-secondary text-white">{{ finding.type_title }}</span>
+        {{ finding_status_badge(finding.current.status if finding.current else finding.snapshot.get("status")) }}
+        {{ finding_state_badge(finding.state) }}
+        <div>
+          {% if finding.current %}
+            {{ finding.current.summary }}
+          {% else %}
+            Not available in the current case data
+          {% endif %}
+        </div>
+        {% if finding.state != "current" and finding.snapshot %}
+          <div class="small text-muted">As pinned: {{ snapshot_text(finding.snapshot) }}</div>
+        {% endif %}
+        <div class="small text-muted">
+          Pinned{% if finding.pinned_by %} by {{ finding.pinned_by }}{% endif %}{% if finding.pinned_at %} on {{ finding.pinned_at.strftime('%Y-%m-%d') }}{% endif %}
+        </div>
+        {% if finding.comments %}
+          <table role="presentation" class="table table-sm mt-2" style="background-color: transparent">
+            <tbody>
+              {% for comment in finding.comments %}
+                <tr>
+                  <td style="width:30%;">{{ comment.created_at.strftime('%Y-%m-%d') }} {{ comment.user_name }}
+                    {% if comment.created_at < comment.updated_at %}
+                      <span class="badge bg-secondary text-white">edited</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-break">{{ comment.content|markdown }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      </div>
+      {% if not loop.last %}<hr>{% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endmacro %}
+
+{# Show the data a finding had when it was pinned, as key: value pairs. #}
+{% macro snapshot_text(snapshot) %}
+  {% for key, value in snapshot.items() %}
+    {{ key }}:
+    {% if value is mapping %}
+      {% for sub_key, sub_value in value.items() %}{{ sub_key }}={{ sub_value }}{% if not loop.last %}, {% endif %}{% endfor %}
+    {% else %}
+      {{ value }}
+    {% endif %}
+    {% if not loop.last %};{% endif %}
+  {% endfor %}
 {% endmacro %}
 
 {% macro classified_panel() %}

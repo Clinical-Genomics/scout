@@ -842,6 +842,7 @@ def case_report_content(store: MongoAdapter, institute_obj: dict, case_obj: dict
     data["limit_dismissed"] = 15
 
     case_report_variants(store, case_obj, institute_obj, data)
+    data["findings"] = pinned_findings_overview(store, institute_obj, case_obj)
 
     return data
 

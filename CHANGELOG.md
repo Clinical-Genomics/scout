@@ -18,7 +18,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
 - Backend for pinning and commenting "findings", pinnable items that are not variant documents (e.g. SMN and Paraphase dark region results). Pinned findings are embedded in the case under `pinned_findings`, separate from `suspects`, and their events use the new `finding` event category. The finding type is an open string, so new types need no change to storage or events (#5285)
 - Registry of finding types in `scout.utils.findings`, with types for SMN copy number (one finding per sample) and Paraphase dark regions. A type describes how to read a finding from the case data, so a pin can be checked against the data, and shown as changed or missing after a case reload (#5285)
-- Pin SMN copy number results (per sample) and Paraphase dark regions from the dark regions page, comment on pinned findings, and see them in a "Findings pinned" panel on the case page (#5285)
+- Pin SMN copy number results (per sample) and Paraphase dark regions from the dark regions page, comment on pinned findings, and see them in a "Findings pinned" panel on the case page and in a "Pinned Findings" section of the case report (#5285)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
