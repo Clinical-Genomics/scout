@@ -52,10 +52,19 @@
           <div class="row">
             <span class="fw-bold">{{ individual.display_name }}</span><span>({{ individual.individual_id }})</span>
           </div>
-          <div class="row">{{individual.svg}}</div>
-          {% if individual.waterfall_svg %}
-            <div class="row"><span class="text-muted">Waterfall plot</span></div>
-            <div class="row">{{individual.waterfall_svg}}</div>
+          {% if individual.waterfall_svg is defined %}
+            <div class="trgt-plots">
+              <figure class="trgt-plot">
+                <figcaption class="text-muted">Allele plot</figcaption>
+                {{individual.svg}}
+              </figure>
+              <figure class="trgt-plot">
+                <figcaption class="text-muted">Waterfall plot</figcaption>
+                {{individual.waterfall_svg}}
+              </figure>
+            </div>
+          {% else %}
+            <div class="row reviewer-plot">{{individual.svg}}</div>
           {% endif %}
         {% endfor %}
       </div>
