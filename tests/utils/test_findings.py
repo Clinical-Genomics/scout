@@ -14,9 +14,9 @@ from scout.utils.findings import (
     finding_state,
     get_finding_type,
     register_finding_type,
-    resolve_finding,
 )
 from scout.utils.findings import registry as registry_module
+from scout.utils.findings import resolve_finding
 from scout.utils.findings.paraphase import case_level_status, region_entries
 
 
