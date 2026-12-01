@@ -56,10 +56,8 @@ def _reason(status_matches: Optional[list]) -> Optional[str]:
     return None
 
 
-def resolve_paraphase(case_obj: dict, key: str, sample: Optional[str]) -> Optional[dict]:
-    """Read a Paraphase region from the case data. Regions are case level, not per sample."""
-    if sample is not None:
-        return None
+def resolve_paraphase(case_obj: dict, key: str) -> Optional[dict]:
+    """Read a Paraphase region from the case data, as one finding at case level."""
     entries = region_entries(case_obj, key)
     if not entries:
         return None
@@ -78,12 +76,12 @@ def resolve_paraphase(case_obj: dict, key: str, sample: Optional[str]) -> Option
     }
 
 
-def paraphase_keys(case_obj: dict) -> list[tuple[str, Optional[str]]]:
+def paraphase_keys(case_obj: dict) -> list[str]:
     """List the Paraphase regions in the case data, sorted by name."""
     region_names = set()
     for individual in case_obj.get("individuals", []):
         region_names.update(individual.get("paraphrase") or {})
-    return [(region_name, None) for region_name in sorted(region_names)]
+    return sorted(region_names)
 
 
 PARAPHASE_FINDING_TYPE = FindingType(

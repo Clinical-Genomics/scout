@@ -435,7 +435,7 @@
   {% for key, value in snapshot.items() %}
     {{ key }}:
     {% if value is mapping %}
-      {% for sub_key, sub_value in value.items() %}{{ sub_key }}={{ sub_value }}{% if not loop.last %}, {% endif %}{% endfor %}
+      {% for sub_key, sub_value in value.items() %}{{ sub_key }}={% if sub_value is mapping %}({% for inner_key, inner_value in sub_value.items() %}{{ inner_key }} {{ inner_value }}{% if not loop.last %}, {% endif %}{% endfor %}){% else %}{{ sub_value }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
     {% else %}
       {{ value }}
     {% endif %}

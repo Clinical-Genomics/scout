@@ -80,12 +80,12 @@ def test_pin_finding_twice_is_idempotent(adapter, institute_obj, case_obj, user_
 
 
 def test_pin_several_findings(adapter, institute_obj, case_obj, user_obj):
-    """Test that findings of different types, and of the same type for different samples, coexist."""
+    """Test that findings of different types, and of the same type with different keys, coexist."""
     _setup(adapter, institute_obj, case_obj, user_obj)
     findings = [
         build_finding("paraphase", "pms2", label="Paraphase PMS2"),
-        build_finding("smn", "smn1", label="SMN1 sample 1", sample="s1"),
-        build_finding("smn", "smn1", label="SMN1 sample 2", sample="s2"),
+        build_finding("smn", "cn", label="SMN copy number"),
+        build_finding("paraphase", "gba", label="Paraphase GBA"),
         build_finding("brand_new_type", "x", label="A type the adapter has never heard of"),
     ]
     for finding in findings:
@@ -99,7 +99,7 @@ def test_pin_several_findings(adapter, institute_obj, case_obj, user_obj):
 def test_unpin_finding(adapter, institute_obj, case_obj, user_obj):
     """Test unpinning a finding."""
     _setup(adapter, institute_obj, case_obj, user_obj)
-    keep = build_finding("smn", "smn1", label="SMN1", sample="s1")
+    keep = build_finding("smn", "cn", label="SMN copy number")
     remove = _paraphase_finding()
     adapter.pin_finding(institute_obj, case_obj, user_obj, LINK, keep)
     adapter.pin_finding(institute_obj, case_obj, user_obj, LINK, remove)
@@ -177,7 +177,7 @@ def test_finding_events(adapter, institute_obj, case_obj, user_obj):
     """Test fetching the events of findings, for all findings, one finding, or comments only."""
     _setup(adapter, institute_obj, case_obj, user_obj)
     pms2 = _paraphase_finding()
-    smn = build_finding("smn", "smn1", label="SMN1", sample="s1")
+    smn = build_finding("smn", "cn", label="SMN copy number")
     adapter.pin_finding(institute_obj, case_obj, user_obj, LINK, pms2)
     adapter.comment_finding(institute_obj, case_obj, user_obj, LINK, pms2, content="on pms2")
     adapter.comment_finding(institute_obj, case_obj, user_obj, LINK, smn, content="on smn")

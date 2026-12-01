@@ -56,7 +56,7 @@ def test_pin_and_unpin_findings_real_db(real_adapter, institute_obj, case_obj, u
     """Test pinning several findings and unpinning one of them, on a real database."""
     adapter = real_adapter
     _setup(adapter, institute_obj, case_obj, user_obj)
-    keep = build_finding("smn", "cn", label="SMN", sample="s1")
+    keep = build_finding("smn", "cn", label="SMN copy number")
     remove = build_finding("paraphase", "pms2", label="Paraphase PMS2")
     for finding in (keep, remove):
         adapter.pin_finding(institute_obj, case_obj, user_obj, LINK, finding)
@@ -106,7 +106,7 @@ def test_simultaneous_pins_of_different_findings(real_adapter, institute_obj, ca
     adapter = real_adapter
     _setup(adapter, institute_obj, case_obj, user_obj)
     findings = [
-        build_finding("smn", "cn", label=f"SMN sample {number}", sample=f"sample_{number}")
+        build_finding("paraphase", f"region_{number}", label=f"Paraphase region {number}")
         for number in range(THREADS)
     ]
 

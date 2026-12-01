@@ -24,11 +24,11 @@ class FindingType:
     Attributes:
         name(str): Lowercase slug, stored as the type of each finding of this kind
         title(str): Name to show in the interface
-        resolve(Callable): (case_obj, key, sample) -> dict or None. Reads a finding from the case
+        resolve(Callable): (case_obj, key) -> dict or None. Reads a finding from the case
             data. The dict has "label"(str), "status"(str or None), "summary"(str) and
             "snapshot"(dict, what is saved when pinning and compared to later). None means that the
             case data does not contain the finding. Must not access the database.
-        keys(Callable): (case_obj) -> list of (key, sample) tuples. The findings of this type that
+        keys(Callable): (case_obj) -> list of keys. The findings of this type that
             the case data contains, for the interface to offer for pinning. Must not access the
             database.
         endpoint(str): Optional name of the page that shows findings of this type, e.g.
@@ -37,8 +37,8 @@ class FindingType:
 
     name: str
     title: str
-    resolve: Callable[[dict, str, Optional[str]], Optional[dict]]
-    keys: Callable[[dict], list[tuple[str, Optional[str]]]]
+    resolve: Callable[[dict, str], Optional[dict]]
+    keys: Callable[[dict], list[str]]
     endpoint: Optional[str] = None
 
 
@@ -66,9 +66,7 @@ def get_finding_type(name: str) -> Optional[FindingType]:
     return FINDING_TYPES.get(name)
 
 
-def resolve_finding(
-    case_obj: dict, finding_type: str, key: str, sample: Optional[str] = None
-) -> Optional[dict]:
+def resolve_finding(case_obj: dict, finding_type: str, key: str) -> Optional[dict]:
     """Read the current state of a finding from the case data.
 
     Returns:
@@ -78,12 +76,10 @@ def resolve_finding(
     registered = get_finding_type(finding_type)
     if registered is None:
         return None
-    return registered.resolve(case_obj, key, sample)
+    return registered.resolve(case_obj, key)
 
 
-def finding_from_case(
-    case_obj: dict, finding_type: str, key: str, sample: Optional[str] = None
-) -> Optional[dict]:
+def finding_from_case(case_obj: dict, finding_type: str, key: str) -> Optional[dict]:
     """Build a finding from the case data, ready to pin.
 
     Using this, and not building a finding from request data, makes sure that only findings the
@@ -93,12 +89,10 @@ def finding_from_case(
     Returns:
         finding(dict) as built by build_finding, or None if the case does not contain it
     """
-    state = resolve_finding(case_obj, finding_type, key, sample)
+    state = resolve_finding(case_obj, finding_type, key)
     if state is None:
         return None
-    return build_finding(
-        finding_type, key, label=state["label"], sample=sample, snapshot=state["snapshot"]
-    )
+    return build_finding(finding_type, key, label=state["label"], snapshot=state["snapshot"])
 
 
 def available_findings(case_obj: dict, finding_type: Optional[str] = None) -> list[dict]:
@@ -116,17 +110,13 @@ def available_findings(case_obj: dict, finding_type: Optional[str] = None) -> li
     for registered in types:
         if registered is None:
             continue
-        for key, sample in registered.keys(case_obj):
-            state = registered.resolve(case_obj, key, sample)
+        for key in registered.keys(case_obj):
+            state = registered.resolve(case_obj, key)
             if state is None:
                 continue
             try:
                 finding = build_finding(
-                    registered.name,
-                    key,
-                    label=state["label"],
-                    sample=sample,
-                    snapshot=state["snapshot"],
+                    registered.name, key, label=state["label"], snapshot=state["snapshot"]
                 )
             except ValueError as error:
                 # One odd key in the data must not take down the page that lists the findings
@@ -150,9 +140,7 @@ def finding_state(case_obj: dict, pinned_finding: dict) -> str:
     """
     if get_finding_type(pinned_finding["type"]) is None:
         return STATE_UNKNOWN_TYPE
-    state = resolve_finding(
-        case_obj, pinned_finding["type"], pinned_finding["key"], pinned_finding.get("sample")
-    )
+    state = resolve_finding(case_obj, pinned_finding["type"], pinned_finding["key"])
     if state is None:
         return STATE_MISSING
     if state["snapshot"] != pinned_finding.get("snapshot", {}):

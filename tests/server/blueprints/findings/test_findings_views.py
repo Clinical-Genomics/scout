@@ -92,7 +92,9 @@ def test_pin_finding_twice(app, institute_obj, case_obj):
     "finding_id, status",
     [
         ("paraphase|NOT_A_REGION", 404),
-        ("smn|cn|not_a_sample", 404),
+        ("smn|smn1", 404),
+        # Findings are case level, an id naming a sample is malformed
+        ("smn|cn|not_a_sample", 400),
         ("no_such_type|x", 404),
         ("malformed", 400),
         ("", 400),
@@ -140,7 +142,6 @@ def test_unpin_finding_that_left_the_case_data(app, institute_obj, case_obj):
                             "finding_id": "paraphase|GONE",
                             "type": "paraphase",
                             "key": "GONE",
-                            "sample": None,
                             "label": "Paraphase GONE",
                             "snapshot": {},
                         },
@@ -148,7 +149,6 @@ def test_unpin_finding_that_left_the_case_data(app, institute_obj, case_obj):
                             "finding_id": "future|x",
                             "type": "future",
                             "key": "x",
-                            "sample": None,
                             "label": "From the future",
                             "snapshot": {},
                         },
@@ -247,7 +247,7 @@ def test_unknown_case_is_not_found(app, institute_obj):
 
 
 def test_dark_regions_page_has_pin_buttons(app, institute_obj, case_obj):
-    """Test that the dark regions page offers pin buttons for SMN samples and regions."""
+    """Test that the dark regions page offers pin buttons for SMN and for each region."""
     with app.test_client() as client:
         _login(client)
         paraphase_id = _finding_id(case_obj, "paraphase")
@@ -279,21 +279,25 @@ def test_dark_regions_page_shows_pinned_state(app, institute_obj, case_obj):
         assert b"Pinned" in resp.data
 
 
-def test_smn_pin_button_is_not_a_nested_form(app, institute_obj, case_obj):
-    """Test that the SMN table, which is inside a form, gets no form of its own for the pin button.
+def test_smn_has_one_pin_button_for_the_case(app, institute_obj, case_obj):
+    """Test that SMN copy number is pinned once for the case, not once per sample.
 
-    Browsers drop a form that is nested in another form, which would break the button.
+    Like variants, findings are pinned at case level. The button is outside the form of the
+    individuals table, since browsers drop a form that is nested in another form.
     """
     with app.test_client() as client:
         _login(client)
         smn_id = _finding_id(case_obj, "smn")
+        assert smn_id == "smn|cn"
 
-        html = client.get(_url("dark_regions.sma", institute_obj, case_obj)).data.decode()
+        html = client.get(_unfiltered_dark_regions_url(institute_obj, case_obj)).data.decode()
 
+        # THEN there is a single SMN pin button
+        assert html.count(f'value="{smn_id}"') == 1
+        # AND it is not in the individuals table, which is wrapped in a form
         button_start = html.index(f'value="{smn_id}"')
-        row_start = html.rindex("<tr", 0, button_start)
-        row_end = html.index("</tr>", button_start)
-        assert "<form" not in html[row_start:row_end]
+        table_form_start = html.index(_url("cases.update_individual", institute_obj, case_obj))
+        assert html.index("</form>", table_form_start) < button_start
 
 
 def test_case_page_without_pins_has_no_findings_panel(app, institute_obj, case_obj):
@@ -335,11 +339,9 @@ def test_case_page_shows_changed_pin(app, institute_obj, case_obj):
         client.post(
             _url("findings.pin_finding", institute_obj, case_obj), data={"finding_id": finding_id}
         )
-        # WHEN the case data changes, as when a case is reloaded with a new SMN result
-        _, _, sample = finding_id.split("|")
+        # WHEN the case data of one sample changes, as when a case is reloaded with a new result
         store.case_collection.update_one(
-            {"_id": case_obj["_id"], "individuals.individual_id": sample},
-            {"$set": {"individuals.$.smn1_cn": 99}},
+            {"_id": case_obj["_id"]}, {"$set": {"individuals.0.smn1_cn": 99}}
         )
 
         resp = client.get(_url("cases.case", institute_obj, case_obj))

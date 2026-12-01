@@ -77,7 +77,7 @@ def test_get_unknown_finding_type():
     assert get_finding_type("no_such_type") is None
 
 
-def _resolve_ogm(case_obj, key, sample):
+def _resolve_ogm(case_obj, key):
     """Resolve a made-up optical mapping finding from a list of keys in the case."""
     if key not in case_obj.get("ogm", []):
         return None
@@ -90,7 +90,7 @@ def _resolve_ogm(case_obj, key, sample):
 
 
 def _ogm_keys(case_obj):
-    return [(key, None) for key in case_obj.get("ogm", [])]
+    return list(case_obj.get("ogm", []))
 
 
 def _new_type(name="optical_mapping"):
@@ -139,20 +139,36 @@ def test_new_type_works_without_changes_elsewhere(monkeypatch, findings_case):
 
 
 def test_resolve_smn(findings_case):
-    """Test reading the SMN finding of a sample."""
-    state = resolve_finding(findings_case, "smn", "cn", "proband")
+    """Test reading the SMN finding, one for the case with the values of each sample."""
+    state = resolve_finding(findings_case, "smn", "cn")
 
-    assert state["label"] == "SMN copy number Proband"
+    assert state["label"] == "SMN copy number"
+    # The status is the most severe of the samples: the proband is a carrier
     assert state["status"] == "carrier"
     assert state["snapshot"] == {
         "status": "carrier",
-        "smn1_cn": 1,
-        "smn2_cn": 2,
-        "smn2delta78_cn": None,
-        "smn_27134_cn": 0,
+        "per_sample": {
+            "proband": {
+                "status": "carrier",
+                "smn1_cn": 1,
+                "smn2_cn": 2,
+                "smn2delta78_cn": None,
+                "smn_27134_cn": 0,
+            },
+            "mother": {
+                "status": "normal",
+                "smn1_cn": 2,
+                "smn2_cn": 2,
+                "smn2delta78_cn": 0,
+                "smn_27134_cn": 0,
+            },
+        },
     }
-    # AND no-calls are shown as such, not as the string None
-    assert state["summary"] == "SMN1 CN 1, SMN2 CN 2, SMN2Δ7-8 CN no-call, g.27134T>G CN 0"
+    # AND each sample is summarized, with no-calls shown as such, not as the string None
+    assert state["summary"] == (
+        "Proband (carrier): SMN1 CN 1, SMN2 CN 2, SMN2Δ7-8 CN no-call, g.27134T>G CN 0; "
+        "Mother (normal): SMN1 CN 2, SMN2 CN 2, SMN2Δ7-8 CN 0, g.27134T>G CN 0"
+    )
 
 
 @pytest.mark.parametrize(
@@ -166,33 +182,59 @@ def test_resolve_smn(findings_case):
         (False, None, "unknown"),
     ],
 )
-def test_smn_status(findings_case, is_sma, is_carrier, expected):
-    """Test the status derived from the SMA affected and carrier predictions."""
+def test_smn_sample_status(findings_case, is_sma, is_carrier, expected):
+    """Test the status of a sample derived from the SMA affected and carrier predictions."""
     findings_case["individuals"][0].update(is_sma=is_sma, is_sma_carrier=is_carrier)
-    assert resolve_finding(findings_case, "smn", "cn", "proband")["status"] == expected
+    state = resolve_finding(findings_case, "smn", "cn")
+    assert state["snapshot"]["per_sample"]["proband"]["status"] == expected
 
 
 @pytest.mark.parametrize(
-    "key, sample",
-    [("cn", "stranger"), ("cn", None), ("smn1", "proband"), ("", "proband")],
+    "proband_status, mother_status, expected",
+    [
+        ((True, False), (False, False), "sma"),
+        ((False, False), (False, True), "carrier"),
+        ((False, False), (None, None), "normal"),
+        ((None, None), (None, None), "unknown"),
+    ],
 )
-def test_resolve_smn_not_in_case(findings_case, key, sample):
-    """Test that unknown samples, a missing sample, and unknown keys do not resolve."""
-    assert resolve_finding(findings_case, "smn", key, sample) is None
+def test_smn_status_is_most_severe_of_samples(
+    findings_case, proband_status, mother_status, expected
+):
+    """Test that the status of the finding is the most severe status of any sample."""
+    for individual, (is_sma, is_carrier) in zip(
+        findings_case["individuals"], (proband_status, mother_status)
+    ):
+        individual.update(is_sma=is_sma, is_sma_carrier=is_carrier)
+    assert resolve_finding(findings_case, "smn", "cn")["status"] == expected
+
+
+@pytest.mark.parametrize("key", ["smn1", "", "proband"])
+def test_resolve_smn_unknown_key(findings_case, key):
+    """Test that keys other than the copy number key do not resolve."""
+    assert resolve_finding(findings_case, "smn", key) is None
 
 
 def test_resolve_smn_without_smn_data(findings_case):
     """Test that nothing resolves for a case that has no SMN file."""
     del findings_case["smn_tsv"]
-    assert resolve_finding(findings_case, "smn", "cn", "proband") is None
+    assert resolve_finding(findings_case, "smn", "cn") is None
     assert available_findings(findings_case, "smn") == []
 
 
-def test_available_smn_findings_one_per_individual(findings_case):
-    """Test that there is one SMN finding for each individual."""
+def test_resolve_smn_without_individuals(findings_case):
+    """Test that a case with an SMN file but no individuals has no SMN finding."""
+    findings_case["individuals"] = []
+    assert resolve_finding(findings_case, "smn", "cn") is None
+    assert available_findings(findings_case, "smn") == []
+
+
+def test_available_smn_findings_one_per_case(findings_case):
+    """Test that there is a single SMN finding for the case, not one per individual."""
     available = available_findings(findings_case, "smn")
-    assert [f["finding_id"] for f in available] == ["smn|cn|proband", "smn|cn|mother"]
-    assert [f["status"] for f in available] == ["carrier", "normal"]
+    assert [f["finding_id"] for f in available] == ["smn|cn"]
+    assert [f["status"] for f in available] == ["carrier"]
+    assert "sample" not in available[0]
 
 
 # ---------------------------- Paraphase ----------------------------
@@ -237,10 +279,10 @@ def test_paraphase_status_unknown_value_is_ignored(findings_case):
     assert state["status"] is None
 
 
-@pytest.mark.parametrize("key, sample", [("NOPE", None), ("PMS2", "proband"), ("pms2", None)])
-def test_resolve_paraphase_not_in_case(findings_case, key, sample):
-    """Test that unknown regions do not resolve, and that regions are not sample specific."""
-    assert resolve_finding(findings_case, "paraphase", key, sample) is None
+@pytest.mark.parametrize("key", ["NOPE", "pms2"])
+def test_resolve_paraphase_not_in_case(findings_case, key):
+    """Test that unknown regions do not resolve, and that region names are case sensitive."""
+    assert resolve_finding(findings_case, "paraphase", key) is None
 
 
 def test_available_paraphase_findings(findings_case):
@@ -271,19 +313,19 @@ def test_finding_from_case(findings_case):
 
 
 @pytest.mark.parametrize(
-    "finding_type, key, sample",
-    [("no_such_type", "x", None), ("paraphase", "NOPE", None), ("smn", "cn", "stranger")],
+    "finding_type, key",
+    [("no_such_type", "x"), ("paraphase", "NOPE"), ("smn", "smn1")],
 )
-def test_finding_from_case_not_available(findings_case, finding_type, key, sample):
+def test_finding_from_case_not_available(findings_case, finding_type, key):
     """Test that findings the case does not contain can not be built, so can not be pinned."""
-    assert finding_from_case(findings_case, finding_type, key, sample) is None
+    assert finding_from_case(findings_case, finding_type, key) is None
 
 
 def test_available_findings_of_all_types(findings_case):
     """Test listing the findings of all types, with status and summary for the interface."""
     available = available_findings(findings_case)
     assert {f["type"] for f in available} == {"smn", "paraphase"}
-    assert len(available) == 4  # two SMN samples and two Paraphase regions
+    assert len(available) == 3  # one SMN finding and two Paraphase regions
     assert all("status" in f and "summary" in f for f in available)
 
 
@@ -294,13 +336,13 @@ def test_available_findings_unknown_type(findings_case):
 
 def test_finding_state_current(findings_case):
     """Test that a finding is current if the case data is as when it was pinned."""
-    finding = finding_from_case(findings_case, "smn", "cn", "proband")
+    finding = finding_from_case(findings_case, "smn", "cn")
     assert finding_state(findings_case, finding) == STATE_CURRENT
 
 
 def test_finding_state_changed(findings_case):
     """Test that a pin is reported as changed when a reload changes the data."""
-    finding = finding_from_case(findings_case, "smn", "cn", "proband")
+    finding = finding_from_case(findings_case, "smn", "cn")
     reloaded_case = deepcopy(findings_case)
     reloaded_case["individuals"][0]["smn1_cn"] = 0
     assert finding_state(reloaded_case, finding) == STATE_CHANGED

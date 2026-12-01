@@ -49,11 +49,13 @@ def test_get_finding_from_case_data(plain_case):
 def test_get_finding_not_in_case_data(plain_case):
     """Test that a finding that the case does not contain can not be fetched."""
     assert get_finding(plain_case, "paraphase|NOPE") is None
-    assert get_finding(plain_case, "smn|cn|stranger") is None
+    assert get_finding(plain_case, "smn|smn1") is None
     assert get_finding(plain_case, "no_such_type|x") is None
 
 
-@pytest.mark.parametrize("bad_id", ["", "nopipe", "a|b|c|d", "Bad Type|x", "paraphase|", None])
+@pytest.mark.parametrize(
+    "bad_id", ["", "nopipe", "a|b|c|d", "smn|cn|proband", "Bad Type|x", "paraphase|", None]
+)
 def test_get_finding_malformed_id(plain_case, bad_id):
     """Test that a malformed id is an error, not just a missing finding."""
     with pytest.raises(ValueError):
@@ -68,7 +70,6 @@ def test_get_finding_falls_back_to_pinned_entry(plain_case):
             "finding_id": "paraphase|GONE",
             "type": "paraphase",
             "key": "GONE",
-            "sample": None,
             "label": "Paraphase GONE",
             "snapshot": {"status": "normal"},
             "pinned_by": "someone",
@@ -83,7 +84,6 @@ def test_get_finding_falls_back_to_pinned_entry(plain_case):
         "finding_id": "paraphase|GONE",
         "type": "paraphase",
         "key": "GONE",
-        "sample": None,
         "label": "Paraphase GONE",
         "snapshot": {"status": "normal"},
     }
@@ -119,7 +119,7 @@ def test_dark_region_findings(plain_case):
 
     assert dark_region_findings(plain_case) == {
         "pinned_finding_ids": {"paraphase|PMS2"},
-        "smn_finding_ids": {"proband": "smn|cn|proband"},
+        "smn_finding_id": "smn|cn",
         "paraphase_finding_ids": {"PMS2": "paraphase|PMS2"},
     }
 
@@ -139,13 +139,14 @@ def test_demo_case_findings_are_available(real_populated_database):
     smn = available_findings(case_obj, "smn")
     paraphase = available_findings(case_obj, "paraphase")
 
-    # THEN there is an SMN finding for each individual
-    assert {finding["sample"] for finding in smn} == {
+    # THEN there is one SMN finding for the case, with the values of each individual
+    assert [finding["finding_id"] for finding in smn] == ["smn|cn"]
+    assert set(smn[0]["snapshot"]["per_sample"]) == {
         individual["individual_id"] for individual in case_obj["individuals"]
     }
     # AND the Paraphase regions of the case are found, case level
     assert "rccx" in {finding["key"] for finding in paraphase}
-    assert all(finding["sample"] is None for finding in paraphase)
+    assert all("sample" not in finding for finding in smn + paraphase)
     # AND every finding has a label, a status and a summary to show
     for finding in smn + paraphase:
         assert finding["label"]
@@ -154,14 +155,12 @@ def test_demo_case_findings_are_available(real_populated_database):
 
 
 def test_demo_case_dark_region_findings(real_populated_database):
-    """Test that the dark regions page data has an id for each individual and region."""
+    """Test that the dark regions page data has one SMN id and an id for each region."""
     case_obj = real_populated_database.case("internal_id")
 
     ids = dark_region_findings(case_obj)
 
-    assert set(ids["smn_finding_ids"]) == {
-        individual["individual_id"] for individual in case_obj["individuals"]
-    }
+    assert ids["smn_finding_id"] == "smn|cn"
     assert "rccx" in ids["paraphase_finding_ids"]
     assert ids["pinned_finding_ids"] == set()
 
@@ -211,7 +210,7 @@ def test_overview_comments_belong_to_their_finding(real_populated_database):
     adapter = real_populated_database
     case_obj = adapter.case("internal_id")
     institute_obj, user_obj, first = _pin(adapter, case_obj, "paraphase|rccx")
-    second = build_finding("smn", "cn", label="SMN", sample="other")
+    second = build_finding("smn", "cn", label="SMN copy number")
     adapter.pin_finding(institute_obj, case_obj, user_obj, LINK, second)
     adapter.comment_finding(institute_obj, case_obj, user_obj, LINK, second, content="on second")
     case_obj = adapter.case("internal_id")
@@ -222,7 +221,7 @@ def test_overview_comments_belong_to_their_finding(real_populated_database):
     }
 
     assert overview["paraphase|rccx"]["comments"] == []
-    assert [c["content"] for c in overview["smn|cn|other"]["comments"]] == ["on second"]
+    assert [c["content"] for c in overview["smn|cn"]["comments"]] == ["on second"]
 
 
 def test_overview_reports_missing_and_unknown_pins(real_populated_database):
@@ -247,3 +246,9 @@ def test_overview_reports_missing_and_unknown_pins(real_populated_database):
     assert overview["future_type|x"]["state"] == "unknown_type"
     assert overview["future_type|x"]["type_title"] == "future_type"
     assert overview["future_type|x"]["endpoint"] is None
+
+
+def test_dark_region_findings_without_smn_data(plain_case):
+    """Test that there is no SMN pin button for a case without SMN data."""
+    del plain_case["smn_tsv"]
+    assert dark_region_findings(plain_case)["smn_finding_id"] is None

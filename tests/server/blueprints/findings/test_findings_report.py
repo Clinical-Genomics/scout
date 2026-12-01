@@ -75,10 +75,8 @@ def test_report_shows_that_a_pinned_finding_changed(app, institute_obj, case_obj
         client.get(url_for("auto_login"))
         finding_id = _finding_id(case_obj, "smn")
         _pin(client, institute_obj, case_obj, finding_id)
-        sample = finding_id.split("|")[2]
         store.case_collection.update_one(
-            {"_id": case_obj["_id"], "individuals.individual_id": sample},
-            {"$set": {"individuals.$.smn1_cn": 99}},
+            {"_id": case_obj["_id"]}, {"$set": {"individuals.0.smn1_cn": 99}}
         )
 
         html = _report(client, institute_obj, case_obj)
@@ -87,6 +85,9 @@ def test_report_shows_that_a_pinned_finding_changed(app, institute_obj, case_obj
         # AND the data as pinned is shown next to the current data
         assert "As pinned:" in html
         assert "SMN1 CN 99" in html
+        # AND the values per sample, as pinned, are shown as text, not as a Python dictionary
+        assert "smn1_cn" in html
+        assert "{&#39;" not in html
 
 
 def test_report_shows_pins_that_left_the_case_data_or_are_of_unknown_type(
@@ -104,7 +105,6 @@ def test_report_shows_pins_that_left_the_case_data_or_are_of_unknown_type(
                             "finding_id": "paraphase|GONE",
                             "type": "paraphase",
                             "key": "GONE",
-                            "sample": None,
                             "label": "Paraphase GONE",
                             "snapshot": {"status": "pathological", "per_sample": {"a": "normal"}},
                         },
@@ -112,7 +112,6 @@ def test_report_shows_pins_that_left_the_case_data_or_are_of_unknown_type(
                             "finding_id": "future|x",
                             "type": "future",
                             "key": "x",
-                            "sample": None,
                             "label": "A finding from the future",
                             "snapshot": {},
                         },

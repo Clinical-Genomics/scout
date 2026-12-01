@@ -8,7 +8,7 @@ from scout.build.finding import (
 )
 
 
-def test_build_finding_id_without_sample():
+def test_build_finding_id():
     """Test that the finding id is made of type and key."""
     # GIVEN a finding type and a key
     # WHEN building the id
@@ -17,19 +17,15 @@ def test_build_finding_id_without_sample():
     assert finding_id == "paraphase|pms2"
 
 
-def test_build_finding_id_with_sample():
-    """Test that a sample specific finding id includes the sample."""
-    assert build_finding_id("smn", "smn1", "sample_1") == "smn|smn1|sample_1"
-
-
 def test_build_finding_id_is_stable():
     """Test that the same input gives the same id, which is what lets pins survive reloads."""
-    assert build_finding_id("smn", "smn1", "s1") == build_finding_id("smn", "smn1", "s1")
+    assert build_finding_id("smn", "cn") == build_finding_id("smn", "cn")
 
 
-def test_build_finding_id_sample_distinguishes_findings():
-    """Test that different samples give different ids."""
-    assert build_finding_id("smn", "smn1", "s1") != build_finding_id("smn", "smn1", "s2")
+def test_build_finding_id_has_no_sample():
+    """Test that findings are case level, like variants: an id can not name a sample."""
+    with pytest.raises(TypeError):
+        build_finding_id("smn", "cn", "sample_1")
 
 
 @pytest.mark.parametrize("new_type", ["optical_mapping", "future_type2", "a"])
@@ -52,27 +48,17 @@ def test_build_finding_id_invalid_key(bad_key):
         build_finding_id("paraphase", bad_key)
 
 
-@pytest.mark.parametrize("bad_sample", ["", 5, "a|b"])
-def test_build_finding_id_invalid_sample(bad_sample):
-    """Test that a sample, if given, has to be a valid non-empty string."""
-    with pytest.raises(ValueError):
-        build_finding_id("smn", "smn1", bad_sample)
-
-
 def test_build_finding():
     """Test building a finding."""
     # GIVEN a snapshot
     snapshot = {"status": "pathological"}
     # WHEN building a finding
-    finding = build_finding(
-        "paraphase", "pms2", label="Paraphase PMS2", sample=None, snapshot=snapshot
-    )
-    # THEN all the fields are set
+    finding = build_finding("paraphase", "pms2", label="Paraphase PMS2", snapshot=snapshot)
+    # THEN all the fields are set, and there is no sample
     assert finding == {
         "finding_id": "paraphase|pms2",
         "type": "paraphase",
         "key": "pms2",
-        "sample": None,
         "label": "Paraphase PMS2",
         "snapshot": snapshot,
     }
@@ -80,9 +66,8 @@ def test_build_finding():
 
 def test_build_finding_defaults_to_empty_snapshot():
     """Test that the snapshot defaults to an empty dict."""
-    finding = build_finding("smn", "smn1", label="SMN1", sample="s1")
+    finding = build_finding("smn", "cn", label="SMN copy number")
     assert finding["snapshot"] == {}
-    assert finding["sample"] == "s1"
 
 
 @pytest.mark.parametrize("bad_label", ["", None, 5])
@@ -99,18 +84,31 @@ def test_build_finding_invalid_snapshot():
 
 
 @pytest.mark.parametrize(
-    "finding_type, key, sample",
-    [("paraphase", "pms2", None), ("smn", "cn", "sample_1"), ("optical_mapping", "chr4", None)],
+    "finding_type, key",
+    [("paraphase", "pms2"), ("smn", "cn"), ("optical_mapping", "chr4")],
 )
-def test_parse_finding_id_round_trip(finding_type, key, sample):
+def test_parse_finding_id_round_trip(finding_type, key):
     """Test that parsing gives back the parts the id was built from."""
-    finding_id = build_finding_id(finding_type, key, sample)
-    assert parse_finding_id(finding_id) == (finding_type, key, sample)
+    finding_id = build_finding_id(finding_type, key)
+    assert parse_finding_id(finding_id) == (finding_type, key)
 
 
 @pytest.mark.parametrize(
     "bad_id",
-    ["", "nopipe", "a|b|c|d", "|key", "Type|key", "type||sample", "type|key|", "type|", None, 5],
+    [
+        "",
+        "nopipe",
+        "a|b|c|d",
+        "|key",
+        "Type|key",
+        "type||sample",
+        "type|key|",
+        "type|",
+        # Findings used to be able to name a sample; such ids are no longer valid
+        "smn|cn|sample_1",
+        None,
+        5,
+    ],
 )
 def test_parse_finding_id_malformed(bad_id):
     """Test that ids that could not have been built are rejected."""

@@ -14,7 +14,7 @@ from scout.utils.findings import (
 
 LOG = logging.getLogger(__name__)
 
-PINNED_FINDING_FIELDS = ("finding_id", "type", "key", "sample", "label", "snapshot")
+PINNED_FINDING_FIELDS = ("finding_id", "type", "key", "label", "snapshot")
 
 
 def get_finding(case_obj: dict, finding_id: str, allow_pinned: bool = False) -> Optional[dict]:
@@ -36,8 +36,8 @@ def get_finding(case_obj: dict, finding_id: str, allow_pinned: bool = False) -> 
     Raises:
         ValueError: If finding_id is not a well formed finding id
     """
-    finding_type, key, sample = parse_finding_id(finding_id)
-    finding = finding_from_case(case_obj, finding_type, key, sample)
+    finding_type, key = parse_finding_id(finding_id)
+    finding = finding_from_case(case_obj, finding_type, key)
     if finding or not allow_pinned:
         return finding
 
@@ -84,9 +84,7 @@ def pinned_findings_overview(
             dict(
                 pinned,
                 state=finding_state(case_obj, pinned),
-                current=resolve_finding(
-                    case_obj, pinned["type"], pinned["key"], pinned.get("sample")
-                ),
+                current=resolve_finding(case_obj, pinned["type"], pinned["key"]),
                 type_title=finding_type.title if finding_type else pinned["type"],
                 endpoint=finding_type.endpoint if finding_type else None,
                 comments=comments.get(pinned["finding_id"], []),
@@ -101,17 +99,16 @@ def dark_region_findings(case_obj: dict) -> dict:
     Returns:
         dict with
             pinned_finding_ids(set): ids of the findings pinned for the case
-            smn_finding_ids(dict): SMN finding id for each individual id
+            smn_finding_id(str): id of the SMN copy number finding, or None if there is none
             paraphase_finding_ids(dict): Paraphase finding id for each region name
     """
     return {
         "pinned_finding_ids": {
             pinned["finding_id"] for pinned in case_obj.get("pinned_findings", [])
         },
-        "smn_finding_ids": {
-            finding["sample"]: finding["finding_id"]
-            for finding in available_findings(case_obj, "smn")
-        },
+        "smn_finding_id": next(
+            (finding["finding_id"] for finding in available_findings(case_obj, "smn")), None
+        ),
         "paraphase_finding_ids": {
             finding["key"]: finding["finding_id"]
             for finding in available_findings(case_obj, "paraphase")

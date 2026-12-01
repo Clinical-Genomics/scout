@@ -25,10 +25,10 @@ There's a list of "Strong candidates" on the page. This list is curated by the c
 ### Pinned findings
 Some results are not variants, and can therefore not be pinned in the variants list. These are called *findings*. Currently the SMN copy number results and the Paraphase dark regions on the "SMN - Dark regions" page can be pinned:
 
-- **SMN copy number:** one finding per sample, with the SMN1, SMN2, SMN2Δ7-8 and g.27134T>G copy numbers and the SMA affected and carrier predictions. A copy number of "no-call" means that the caller made no call.
+- **SMN copy number:** one finding for the case, with the SMN1, SMN2, SMN2Δ7-8 and g.27134T>G copy numbers and the SMA affected and carrier predictions of each sample. Its status is the most severe status of any sample: SMA, then carrier, then normal. A copy number of "no-call" means that the caller made no call.
 - **Paraphase dark region:** one finding per region. The status is the most severe status among the affected individuals, as shown on the page.
 
-Click **Pin** next to the sample or region to pin it, and **Pinned** to remove the pin. Pinned findings are listed in a "Findings pinned" panel on the case page, which is shown once something is pinned. In the panel you can leave comments on a finding, edit or remove your own comments, and unpin it. Pinning and unpinning are shown in the case activity. Comments on findings are shown in the "Findings pinned" panel and in the report, not among the case comments.
+Like variants, findings are pinned for the whole case, not for a single individual. Click **Pin** below the SMN copy number table, or in an expanded dark region, to pin it, and **Pinned** to remove the pin. Pinned findings are listed in a "Findings pinned" panel on the case page, which is shown once something is pinned. In the panel you can leave comments on a finding, edit or remove your own comments, and unpin it. Pinning and unpinning are shown in the case activity. Comments on findings are shown in the "Findings pinned" panel and in the report, not among the case comments.
 
 Findings are included in the case report in a "Pinned Findings" section after the pinned variants, with their comments. The section is left out if nothing is pinned.
 

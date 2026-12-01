@@ -3,10 +3,19 @@ from typing import Optional
 from scout.utils.findings.registry import FindingType
 
 SMN_TYPE = "smn"
-# SMNCopyNumberCaller reports one row per sample, so there is a single finding per sample
+# SMNCopyNumberCaller results are one finding for the case, with the values of each sample
 SMN_CN_KEY = "cn"
 
 NO_CALL = "no-call"
+SMN_CN_FIELDS = ("smn1_cn", "smn2_cn", "smn2delta78_cn", "smn_27134_cn")
+SMN_CN_LABELS = {
+    "smn1_cn": "SMN1 CN",
+    "smn2_cn": "SMN2 CN",
+    "smn2delta78_cn": "SMN2Δ7-8 CN",
+    "smn_27134_cn": "g.27134T>G CN",
+}
+# The most severe status of the samples is the status of the finding
+SMN_STATUS_SEVERITY = {"unknown": 0, "normal": 1, "carrier": 2, "sma": 3}
 
 
 def _format_cn(copy_number: Optional[int]) -> str:
@@ -25,49 +34,57 @@ def _smn_status(individual: dict) -> str:
     return "unknown"
 
 
-def _smn_individual(case_obj: dict, sample: Optional[str]) -> Optional[dict]:
-    """Return the individual of a case with SMN copy number data, or None."""
-    if not case_obj.get("smn_tsv") or sample is None:
+def _sample_summary(individual: dict, sample_snapshot: dict) -> str:
+    """Describe the SMN results of one sample, e.g. "proband (sma): SMN1 CN 0, ..."."""
+    copy_numbers = ", ".join(
+        f"{SMN_CN_LABELS[field]} {_format_cn(sample_snapshot[field])}" for field in SMN_CN_FIELDS
+    )
+    name = individual.get("display_name") or individual["individual_id"]
+    return f"{name} ({sample_snapshot['status']}): {copy_numbers}"
+
+
+def resolve_smn(case_obj: dict, key: str) -> Optional[dict]:
+    """Read the SMN copy number finding from the case data.
+
+    The finding is at case level, like a variant: the values of each sample are part of it, and
+    its status is the most severe status of the samples.
+
+    Args:
+        case_obj(dict)
+        key(str): Only SMN_CN_KEY is a valid key
+
+    Returns:
+        dict with label, status, summary and snapshot, or None if the case has no SMN data
+    """
+    if key != SMN_CN_KEY or not case_obj.get("smn_tsv"):
         return None
-    for individual in case_obj.get("individuals", []):
-        if individual.get("individual_id") == sample:
-            return individual
-    return None
-
-
-def resolve_smn(case_obj: dict, key: str, sample: Optional[str]) -> Optional[dict]:
-    """Read the SMN copy number finding of one sample from the case data."""
-    individual = _smn_individual(case_obj, sample)
-    if individual is None or key != SMN_CN_KEY:
+    individuals = [ind for ind in case_obj.get("individuals", []) if ind.get("individual_id")]
+    if not individuals:
         return None
 
-    status = _smn_status(individual)
-    snapshot = {
-        "status": status,
-        "smn1_cn": individual.get("smn1_cn"),
-        "smn2_cn": individual.get("smn2_cn"),
-        "smn2delta78_cn": individual.get("smn2delta78_cn"),
-        "smn_27134_cn": individual.get("smn_27134_cn"),
-    }
-    summary = (
-        f"SMN1 CN {_format_cn(snapshot['smn1_cn'])}, "
-        f"SMN2 CN {_format_cn(snapshot['smn2_cn'])}, "
-        f"SMN2Δ7-8 CN {_format_cn(snapshot['smn2delta78_cn'])}, "
-        f"g.27134T>G CN {_format_cn(snapshot['smn_27134_cn'])}"
+    per_sample = {}
+    summaries = []
+    for individual in individuals:
+        sample_snapshot = {"status": _smn_status(individual)}
+        sample_snapshot.update({field: individual.get(field) for field in SMN_CN_FIELDS})
+        per_sample[individual["individual_id"]] = sample_snapshot
+        summaries.append(_sample_summary(individual, sample_snapshot))
+
+    status = max(
+        (sample_snapshot["status"] for sample_snapshot in per_sample.values()),
+        key=SMN_STATUS_SEVERITY.get,
     )
     return {
-        "label": f"SMN copy number {individual.get('display_name') or sample}",
+        "label": "SMN copy number",
         "status": status,
-        "summary": summary,
-        "snapshot": snapshot,
+        "summary": "; ".join(summaries),
+        "snapshot": {"status": status, "per_sample": per_sample},
     }
 
 
-def smn_keys(case_obj: dict) -> list[tuple[str, Optional[str]]]:
-    """List the SMN copy number findings of a case: one per individual, if there is SMN data."""
-    if not case_obj.get("smn_tsv"):
-        return []
-    return [(SMN_CN_KEY, individual["individual_id"]) for individual in case_obj["individuals"]]
+def smn_keys(case_obj: dict) -> list[str]:
+    """List the SMN copy number findings of a case: a single one, if there is SMN data."""
+    return [SMN_CN_KEY] if case_obj.get("smn_tsv") else []
 
 
 SMN_FINDING_TYPE = FindingType(

@@ -345,6 +345,11 @@
             IGV DNA SMN2
           </a>
         </span>
+        {% if smn_finding_id %}
+          <span class="me-3">
+            {{ pin_finding_button(institute, case, smn_finding_id, smn_finding_id in pinned_finding_ids) }}
+          </span>
+        {% endif %}
       </span>
 
       {{ modal_synopsis() }}
@@ -380,8 +385,6 @@
              title="Ancestry prediction from peddy" style="width: 10%">Ancestry (pred.)</th>
              <th data-bs-toggle='tooltip' data-bs-container='body'
               title="Tissue origin for the sample" style="width: 15%">Tissue</th>
-            <th data-bs-toggle='tooltip' data-bs-container='body'
-              title="Pin the SMN copy number result for this sample to the case" style="width: 5%">Pin</th>
           </tr>
         </thead>
         <tbody>
@@ -405,13 +408,6 @@
               <td>{{ ind.predicted_ancestry or 'N/A' }}</td>
               <td>
                 {{ ind.tissue_type }}
-              </td>
-              <td>
-                {# This table is inside a form, so the button must not make a form of its own #}
-                {% set smn_finding_id = smn_finding_ids.get(ind.individual_id) %}
-                {% if smn_finding_id %}
-                  {{ pin_finding_button(institute, case, smn_finding_id, smn_finding_id in pinned_finding_ids, standalone=False) }}
-                {% endif %}
               </td>
             </tr>
           {% endfor %}

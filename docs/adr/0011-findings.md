@@ -32,9 +32,12 @@ copy number calls, so the solution should not be specific to dark regions.
 Add *findings*: items that can be pinned, commented and reported, and are not variants. They do not
 replace converting to variants, and can be used until that exists.
 
-- A finding has a stable id built from what it is, `type|key` or `type|key|sample`, for instance
-  `paraphase|PMS2` or `smn|cn|<individual id>` (`scout/build/finding.py`). Because the id does not
-  depend on where the data is stored, it survives a case reload.
+- A finding has a stable id built from what it is, `type|key`, for instance `paraphase|PMS2` or
+  `smn|cn` (`scout/build/finding.py`). Because the id does not depend on where the data is stored,
+  it survives a case reload.
+- A finding is pinned at case level, like a variant. A result that concerns several samples is one
+  finding: the values of each sample are part of its snapshot, not of its identity. There is no way
+  to pin a result for one sample only, so there is one level of pinning, not two.
 - Pinned findings are embedded in the case document as `pinned_findings`, apart from `suspects`,
   which only holds variant ids. Each holds the identity, a label, a snapshot of its data when it was
   pinned, and who pinned it and when. No migration is needed.
@@ -54,9 +57,12 @@ replace converting to variants, and can be used until that exists.
   or *unknown type*. Pins that are missing or of an unknown type can still be commented and
   unpinned.
 
-SMN copy number is one finding per sample, since the caller writes one row per sample and the SMA
-calls apply to the whole row. Paraphase is one finding per region, at case level, with the most
-severe status among the affected individuals, as on the dark regions page.
+SMN copy number is one finding for the case, with the copy numbers and SMA calls of each sample,
+and the most severe status of any sample (SMA, then carrier, then normal). Paraphase is one finding
+per region, with the most severe status among the affected individuals, as on the dark regions
+page. Pinning per sample was considered for SMN, since the caller writes one row per sample, but
+was rejected: it gave two levels of pinning on the same page, and a pin per individual is unlike
+how variants are pinned.
 
 ### Adding a finding type
 
@@ -77,8 +83,8 @@ The routes, the case page panel, and the case report need no change.
   better loaded as variants.
 - `resolve` and `keys` only read the case document. Data that lives elsewhere has to be in the case
   document first.
-- A finding is identified by type, key and sample. A key or sample can not contain `|`, and findings
-  with such keys are left out of the lists.
+- A finding is identified by type and key. A key can not contain `|`, and findings with such keys
+  are left out of the lists. Ids naming a sample, `type|key|sample`, are not valid.
 - The case level status of a Paraphase region is decided in one place,
   `case_level_status` in `scout/utils/findings/paraphase.py`, which both findings and the dark
   regions page use, so they can not disagree. A test compares them on the demo case.
