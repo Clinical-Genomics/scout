@@ -11,6 +11,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Added a decision (ADR) log directory, and some reverse-engineered ADRs for earlier design decisions (#6739)
 - Variant events in the case activity panel show gene and HGVS next to the genomic coordinates (#6736)
 - Copyable transcript HGVS (e.g. `NM_000059.4:c.29_31del`) for the representative transcript in the variant page summary (#6740)
+- "Under verification" status for variants with verification ordered, for the lab to mark that the verification is in progress (#1873)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
