@@ -31,7 +31,6 @@ UPDATE_DICT = {
     "reviewer.vcf": "path",
     "reviewer.catalog": "path",
     "reviewer.reference": "path",
-    "reviewer.reference_index": "path",
     "reviewer.trgt": "bool",
     "rhocall_bed": "path",
     "rhocall_wig": "path",

@@ -143,7 +143,6 @@ See e.g. [User guide - Cases - Cytogenomics](../user-guide/cases.md#Cytogenomics
 | `reviewer.vcf`             | Path      |
 | `reviewer.catalog`         | Path      |
 | `reviewer.reference`       | Path      |
-| `reviewer.reference_index` | Path      |
 | `reviewer.trgt`            | Bool      |
 
 `reviewer.trgt` takes `true` or `false` (also `yes`/`no`, `1`/`0`), e.g.
