@@ -4,6 +4,7 @@ import json
 import logging
 import threading
 
+import pytest
 import responses
 from flask import get_flashed_messages, url_for
 from flask_login import current_user
@@ -685,5 +686,45 @@ def test_str_variant_reviewer_service_error(app, monkeypatch):
     individual = data["individuals"][0]
     assert str(individual["svg"]) == "<SVG></SVG>"
     assert str(individual["waterfall_svg"]) == "<SVG></SVG>"
-    assert len(flashed) == 2
-    assert all("service down" in message for message in flashed)
+    assert flashed == [
+        "Individual 0 plot: An error occurred while connecting to Scout-REViewer-Service: service down",
+        "Individual 0 waterfall plot: An error occurred while connecting to Scout-REViewer-Service: service down",
+    ]
+
+
+@pytest.mark.parametrize(
+    "status, body, message",
+    [
+        (
+            500,
+            {"detail": "trgt failed with exit code 1:\n[ERROR] - Unable to find locus HD_HTT"},
+            "trgt failed with exit code 1:\n[ERROR] - Unable to find locus HD_HTT",
+        ),
+        (
+            422,
+            {"detail": [{"loc": ["body", "locus"], "msg": "Field required", "type": "missing"}]},
+            "body.locus: Field required",
+        ),
+        (502, "<html>Bad Gateway</html>", "502 Bad Gateway"),
+    ],
+)
+@responses.activate
+def test_str_variant_reviewer_service_error_message(app, monkeypatch, status, body, message):
+    # GIVEN a REViewer service that fails to make the plot, with an error message
+    monkeypatch.setitem(app.config, "SCOUT_REVIEWER_URL", REVIEWER_URL)
+    if isinstance(body, dict):
+        responses.add(responses.POST, f"{REVIEWER_URL}/reviewer", json=body, status=status)
+    else:
+        responses.add(responses.POST, f"{REVIEWER_URL}/reviewer", body=body, status=status)
+    case_obj = reviewer_case(reviewer_data("sr"))
+
+    # WHEN collecting the STR reviewer page data
+    with app.test_request_context():
+        data = str_variant_reviewer(StrVariantStore(), case_obj, "variant_id")
+        flashed = get_flashed_messages(with_categories=True)
+
+    # THEN the plot is empty rather than the error response, and the service's message is shown
+    assert str(data["individuals"][0]["svg"]) == "<SVG></SVG>"
+    assert flashed == [
+        ("warning", f"Individual 0 plot: Scout-REViewer-Service could not make the plot: {message}")
+    ]
