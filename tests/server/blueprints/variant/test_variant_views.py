@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import json
 from urllib.parse import urlencode
 
 import pytest
@@ -385,6 +386,64 @@ def test_str_reviewer_variant(app, institute_obj, case_obj, str_variant_obj):
         )
         # THEN the REViewer page should return a page
         assert resp.status_code == 200
+
+
+@responses.activate
+def test_str_reviewer_variant_trgt_waterfall(
+    app, institute_obj, case_obj, str_variant_obj, monkeypatch
+):
+    # GIVEN a configured REViewer service that answers with a plot per plot type
+    reviewer_url = "http://reviewer.test"
+    monkeypatch.setitem(app.config, "SCOUT_REVIEWER_URL", reviewer_url)
+
+    def plot(request):
+        plot_type = json.loads(request.body).get("plot_type", "allele")
+        return 200, {}, f"<svg><text>{plot_type}-plot</text></svg>"
+
+    responses.add_callback(responses.POST, f"{reviewer_url}/trgt", callback=plot)
+
+    # GIVEN a case individual with TRGT data, and an STR variant
+    store.case_collection.update_one(
+        {"_id": case_obj["_id"]},
+        {
+            "$set": {
+                "individuals.0.reviewer": {
+                    "alignment": "/data/lr.bam",
+                    "alignment_index": "/data/lr.bam.bai",
+                    "vcf": "/data/lr.vcf.gz",
+                    "trgt": True,
+                }
+            }
+        },
+    )
+    assert store.variant_collection.insert_one(str_variant_obj)
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN opening the STR reviewer page
+        resp = client.get(
+            url_for(
+                "variant.reviewer_aln",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+                variant_id=str_variant_obj["document_id"],
+            )
+        )
+        stylesheet_url = url_for("variant.static", filename="str_variant_reviewer.css")
+        stylesheet = client.get(stylesheet_url)
+
+    # THEN the page shows the allele plot followed by the waterfall plot
+    assert resp.status_code == 200
+    page = resp.data.decode()
+    assert "Waterfall plot" in page
+    assert page.index("allele-plot") < page.index("waterfall-plot")
+
+    # THEN the page links the plot stylesheet of the variant blueprint, which is served
+    assert stylesheet_url in page
+    assert stylesheet.status_code == 200
+    assert b".trgt-plots" in stylesheet.data
+    stylesheet.close()
 
 
 def test_variant_update_manual_rank(

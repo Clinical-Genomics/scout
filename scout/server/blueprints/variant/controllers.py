@@ -1,5 +1,6 @@
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional, Set, Tuple
 
 import requests
@@ -63,6 +64,7 @@ from .utils import (
     is_affected,
     populate_dismiss_variant_choices,
     predictions,
+    sort_compounds,
 )
 
 LOG = logging.getLogger(__name__)
@@ -305,16 +307,13 @@ def variant(
         acmg_code = ACMG_MAP[variant_obj["acmg_classification"]]
         variant_obj["acmg_classification"] = ACMG_COMPLETE_MAP[acmg_code]
 
-    # sort compounds on combined rank score
     compounds = variant_obj.get("compounds", [])
     if compounds:
         # Gather display information for the compounds
         for compound_obj in compounds:
             compound_obj.update(predictions(compound_obj.get("genes", [])))
 
-        variant_obj["compounds"] = sorted(
-            variant_obj["compounds"], key=lambda compound: -compound["combined_score"]
-        )
+        variant_obj["compounds"] = sort_compounds(compounds, variant_obj.get("category"))
 
     variant_obj["end_position"] = end_position(variant_obj)
     set_edge_genes(store, case_obj, variant_obj)
@@ -686,16 +685,30 @@ def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> Di
     return obs_data
 
 
+def _reviewer_service_svg(url: str, query: dict) -> Tuple[Markup, Optional[str]]:
+    """POST a query to Scout-REViewer-service. Return the svg, and an error message if the request failed."""
+    try:
+        resp = requests.post(url, json=query)
+        return Markup(resp.text), None
+    except Exception as err:
+        return Markup("<SVG></SVG>"), str(err)
+
+
 def str_variant_reviewer(
     store: MongoAdapter,
     case_obj: dict,
     variant_id: str,
 ) -> dict:
     """Controller populating data and calling REViewer Service to fetch svg.
+
+    Individuals with TRGT data get a waterfall plot as well as the allele plot. All plots
+    for the page are requested in parallel.
+
     Returns:
         data(dict): {"individuals": list(dict())}}
             individual dicts being dict with keys:
                 svg(str): image Markup text
+                waterfall_svg(str): TRGT waterfall plot Markup text, only for TRGT individuals
                 display_name(str): display name
                 individual_id(str): internal id
     """
@@ -707,16 +720,17 @@ def str_variant_reviewer(
     base_url = current_app.config.get("SCOUT_REVIEWER_URL")
 
     display_individuals = []
+    plot_requests = []  # (display individual, svg key, url, query)
     for ind in case_obj.get("individuals"):
         display_individual = {
             "display_name": ind.get("display_name"),
             "individual_id": ind.get("individual_id"),
         }
+        display_individuals.append(display_individual)
 
         ind_reviewer = ind.get("reviewer")
         if not base_url or not str_repid or not ind_reviewer:
             display_individual["svg"] = Markup("<SVG></SVG>")
-            display_individuals.append(display_individual)
             continue
 
         srs_query_data = {
@@ -728,24 +742,36 @@ def str_variant_reviewer(
         if ind_reviewer.get("reference"):
             srs_query_data["reference"] = ind_reviewer.get("reference")
 
-        if ind_reviewer.get("trgt"):
-            url = base_url + "/trgt"
-        else:
-            url = base_url + "/reviewer"
-
         if ind_reviewer.get("alignment_index"):
             srs_query_data["reads_index"] = ind_reviewer.get("alignment_index")
         elif ind_reviewer.get("alignment") and os.path.exists(ind_reviewer["alignment"] + ".bai"):
             srs_query_data["reads_index"] = f"{ind_reviewer['alignment']}.bai"
 
-        try:
-            resp = requests.post(url, json=srs_query_data)
-            display_individual["svg"] = Markup(resp.text)
-        except Exception as err:
-            flash(f"An error occurred while connecting to Scout-REViewer-Service: {err}")
-            display_individual["svg"] = Markup("<SVG></SVG>")
+        if ind_reviewer.get("trgt"):
+            url = base_url + "/trgt"
+            plot_requests.append((display_individual, "svg", url, srs_query_data))
+            plot_requests.append(
+                (
+                    display_individual,
+                    "waterfall_svg",
+                    url,
+                    {**srs_query_data, "plot_type": "waterfall"},
+                )
+            )
+        else:
+            plot_requests.append(
+                (display_individual, "svg", base_url + "/reviewer", srs_query_data)
+            )
 
-        display_individuals.append(display_individual)
+    if plot_requests:
+        with ThreadPoolExecutor(max_workers=min(len(plot_requests), 8)) as executor:
+            results = executor.map(
+                lambda plot_request: _reviewer_service_svg(*plot_request[2:]), plot_requests
+            )
+            for (display_individual, svg_key, _, _), (svg, error) in zip(plot_requests, results):
+                display_individual[svg_key] = svg
+                if error:
+                    flash(f"An error occurred while connecting to Scout-REViewer-Service: {error}")
 
     return {
         "individuals": display_individuals,
