@@ -421,3 +421,8 @@ tr[data-href] {
     flex: 0 0 12.5%;
     max-width: 12.5%;
 }
+
+/* Keep line breaks in flashed messages, e.g. multi-line tool output from Scout-REViewer-service */
+.flash-message {
+    white-space: pre-line;
+}
