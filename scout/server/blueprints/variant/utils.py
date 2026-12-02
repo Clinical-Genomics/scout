@@ -171,7 +171,6 @@ def update_transcripts_information(
             hgnc_gene=hgnc_gene,
             genome_build=genome_build,
         )
-        variant_obj["has_refseq"] = True
 
 
 def is_primary_transcript(
@@ -308,8 +307,6 @@ def add_gene_info(
 
     # Loop over the genes in the variant object to add information
     # from hgnc_genes and panel genes to the variant object
-    # Add a variable that checks if there are any refseq transcripts
-    variant_obj["has_refseq"] = False
     variant_obj["disease_associated_transcripts"] = []
     all_models = set()
 
