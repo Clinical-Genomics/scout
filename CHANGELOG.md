@@ -8,6 +8,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Changed
 - Remove the deprecated `--remove-admin` option from the update user command (#6722)
 - The functionality for adding and removing VCF variants from a case page in a Beacon database has been removed (#6720)
+- Startup reads only the supplied Python configuration file, or `scout/server/config.py` when none is supplied. Removed YAML startup configuration and `-c/--config`; YAML case-loading files are unchanged. ()
 
 ## [unreleased]
 ### Added

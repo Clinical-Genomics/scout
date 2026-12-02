@@ -4,7 +4,29 @@ This document will explain how we like to run Scout in both development and prod
 
 ## Config
 
-In order to run the web server, it is usually necessary to provide a number of parameters. All available parameters should be specified in a python-formatted configuration file. This config file is passed as a parameter when the application is launched. The following example of a config file is is used for running the development server (read further down):
+Scout loads exactly one Python configuration file, containing uppercase settings:
+
+- With `scout --flask-config /path/to/config.py ...`, or `SCOUT_CONFIG=/path/to/config.py`
+  for the WSGI entry point, only that file is loaded. It does **not** inherit settings from
+  `scout/server/config.py`.
+- Without an explicit configuration file, Scout loads `scout/server/config.py`.
+
+Non-None CLI options override settings in the selected file. MongoDB environment variables
+still override the corresponding connection settings. Flask and individual extensions also retain
+their own built-in defaults; these do not come from another Scout configuration file.
+
+YAML server configuration and the former `-c/--config` option are no longer supported.
+To migrate, convert settings to uppercase Python assignments and use `-f/--flask-config`.
+For example, YAML `mongodb: scout` becomes `MONGO_DBNAME = "scout"`; `host`, `port`, `username`,
+`password` and `mongo_uri` become `MONGO_HOST`, `MONGO_PORT`, `MONGO_USERNAME`,
+`MONGO_PASSWORD` and `MONGO_URI`. `omim_api_key` becomes `OMIM_API_KEY`.
+Copy any settings you need from `scout/server/config.py` into your own file, including
+`SECRET_KEY`, which is required for sessions. A missing or invalid explicit file fails startup;
+Scout does not fall back to the bundled file.
+
+YAML **case-loading** files passed to `scout load case` are unaffected and remain supported.
+
+The following example configuration can be used for running the development server (read further down):
 
 ```python
 # -*- coding: utf-8 -*-
@@ -169,7 +191,10 @@ FLASK_DEBUG=1 \
 SCOUT_CONFIG="/full/path/to/flask.conf.py" \
 flask run
 ```
-The server can also be started from the scout cli with the command `scout serve`. The default config file that will be used when no other configuration option is provided will be the one present under scout/server/config.py. To use an alternative flask config, you can use the `-f/ --flask_config` option. Example: `scout -f path/to/flask.conf.py serve`.
+The server can also be started from the Scout CLI with the deprecated command `scout serve`.
+To use a different Python config, use `-f/--flask-config`, for example:
+`scout -f path/to/flask.conf.py serve`. This file replaces `scout/server/config.py`.
+Both CLI and WSGI startup use the bundled file when no explicit file is provided.
 
 
 ## Production
@@ -186,7 +211,10 @@ gunicorn \
     scout.server.auto:app
 ```
 
-Note that while it might still be necessary to provide a `SCOUT_CONFIG` environment variable pointing to python config file to run a full web server, some parameters like those used to connect to MongoDB (`MONGO_HOST`, `MONGO_DBNAME`, `MONGO_PORT`, `MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_URI`) can be also be passed as environment variables. In that case they will have precedence over those provided in the config file.
+`SCOUT_CONFIG` is optional; omit it to use `scout/server/config.py`. MongoDB connection
+parameters (`MONGO_HOST`, `MONGO_DBNAME`, `MONGO_PORT`, `MONGO_USERNAME`, `MONGO_PASSWORD`,
+`MONGO_URI`) can also be passed as environment variables. They take precedence over the
+corresponding connection settings in the config file or CLI.
 
 If you are running a larger environment, where this is one component, we encourage a reverse proxy configuration where Scout is served by Gunicorn, and reverse proxied by [NGINX](https://nginx.org/en/). Then NGINX will handle the secure communication.
 

@@ -19,6 +19,7 @@ Scout: what was decided, why, and what follows from it. They complement the
 | [0008](0008-representative-transcript-hgvs.md) | Representative transcript and the HGVS reference sequence | Accepted |
 | [0009](0009-brief-hgvs.md) | Brief HGVS shows p. for protein-altering variants, c. otherwise | Accepted |
 | [0010](0010-variants-by-id-lookup.md) | Look up variants by id separately from the filtered variants query | Accepted |
+| [0011](0011-single-startup-config.md) | Load one Python startup configuration file | Accepted |
 
 Records 0001–0007 were written retrospectively from issues, pull requests and the code. Where the
 original reasoning was not written down, the record says so.

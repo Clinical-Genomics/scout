@@ -1,4 +1,55 @@
-from scout.server.app import CHANJO_REPORT_PUBLIC_ENDPOINTS
+import runpy
+from pathlib import Path
+
+import pytest
+from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from scout.server.app import CHANJO_REPORT_PUBLIC_ENDPOINTS, create_app
+
+
+def test_app_explicit_config_replaces_defaults(tmp_path: Path, mocker) -> None:
+    """The factory uses only the supplied file, preserving explicit None settings."""
+    config_path = tmp_path / "config.py"
+    config_path.write_text(
+        "MONGO_DBNAME = 'custom'\nREMEMBER_COOKIE_NAME = None\nSESSION_TIMEOUT_MINUTES = 5\n"
+    )
+    mocker.patch("scout.server.app.configure_extensions")
+
+    app = create_app(config_file=config_path, config={"TESTING": True, "MONGO_DBNAME": None})
+
+    assert app.config["MONGO_DBNAME"] == "custom"
+    assert app.config["REMEMBER_COOKIE_NAME"] is None
+    assert "PHENOPACKET_API_URL" not in app.config
+    assert "BOOTSTRAP_SERVE_LOCAL" not in app.config
+    assert app.config["PERMANENT_SESSION_LIFETIME"].total_seconds() == 300
+
+
+def test_app_no_config_uses_defaults(mocker) -> None:
+    """Dictionary overrides do not prevent loading the bundled fallback file."""
+    mocker.patch("scout.server.app.configure_extensions")
+
+    app = create_app(config={"TESTING": True, "MONGO_DBNAME": "override"})
+
+    assert app.config["MONGO_DBNAME"] == "override"
+    assert app.config["REMEMBER_COOKIE_NAME"] == "scout_remember_me"
+
+
+@pytest.mark.parametrize("config_path", [None, "/example/config.py"])
+def test_auto_config_selection(config_path: str | None, monkeypatch, mocker) -> None:
+    """WSGI startup supports both an explicit SCOUT_CONFIG and the bundled fallback."""
+    if config_path is None:
+        monkeypatch.delenv("SCOUT_CONFIG", raising=False)
+    else:
+        monkeypatch.setenv("SCOUT_CONFIG", config_path)
+    app = Flask("test-auto")
+    factory = mocker.patch("scout.server.app.create_app", return_value=app)
+
+    result = runpy.run_module("scout.server.auto")
+
+    factory.assert_called_once_with(config_file=config_path)
+    assert result["app"] is app
+    assert isinstance(app.wsgi_app, ProxyFix)
 
 
 def test_app_human_longint_filter_non_numeric_str(mock_app):
