@@ -51,10 +51,6 @@ class VariantHandler(VariantLoader):
         """
         gene_panels = gene_panels or []
 
-        # Add a variable that checks if there are any refseq transcripts
-        variant_obj["has_refseq"] = False
-        # We need to check if there are any additional information in the gene panels
-
         # extra_info will hold information from gene panels
         # Collect all extra info from the panels in a dictionary with hgnc_id as keys
         extra_info = {}
@@ -146,7 +142,6 @@ class VariantHandler(VariantLoader):
 
                 refseq_id = hgnc_transcript["refseq_id"]
                 transcript["refseq_id"] = refseq_id
-                variant_obj["has_refseq"] = True
                 # Check if the refseq id are disease associated
                 if refseq_id in disease_associated_no_version:
                     transcript["is_disease_associated"] = True
@@ -405,8 +400,8 @@ class VariantHandler(VariantLoader):
             case_obj = self.case(case_id=case_id, projection=CASE_VERIFIED_PROJECTION)
             if not case_obj or not var_obj:
                 continue  # Take into account that stuff might have been removed from database
-            if var_obj.get("validation") is None or var_obj.get("validation") == "Not validated":
-                continue
+            if var_obj.get("validation") not in ["True positive", "False positive"]:
+                continue  # Not validated, or still under verification
 
             var_obj["case_obj"] = {
                 "display_name": case_obj["display_name"],
