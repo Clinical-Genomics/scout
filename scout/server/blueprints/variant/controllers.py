@@ -685,13 +685,38 @@ def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> Di
     return obs_data
 
 
+def _reviewer_service_error(resp: requests.Response) -> str:
+    """Return the message of a failed Scout-REViewer-service response.
+
+    The service answers with {"detail": message}, where FastAPI gives a list of errors for
+    invalid requests. Other servers on the way, e.g. a proxy, may answer with something else.
+    """
+    try:
+        detail = resp.json()["detail"]
+    except (ValueError, KeyError, TypeError):
+        return f"{resp.status_code} {resp.reason}"
+    if isinstance(detail, list):
+        return "; ".join(
+            f"{'.'.join(str(loc) for loc in error.get('loc', []))}: {error.get('msg')}"
+            for error in detail
+            if isinstance(error, dict)
+        )
+    return str(detail)
+
+
 def _reviewer_service_svg(url: str, query: dict) -> Tuple[Markup, Optional[str]]:
     """POST a query to Scout-REViewer-service. Return the svg, and an error message if the request failed."""
+    empty_svg = Markup("<SVG></SVG>")
     try:
         resp = requests.post(url, json=query)
-        return Markup(resp.text), None
     except Exception as err:
-        return Markup("<SVG></SVG>"), str(err)
+        return empty_svg, f"An error occurred while connecting to Scout-REViewer-Service: {err}"
+    if not resp.ok:
+        return (
+            empty_svg,
+            f"Scout-REViewer-Service could not make the plot: {_reviewer_service_error(resp)}",
+        )
+    return Markup(resp.text), None
 
 
 def str_variant_reviewer(
@@ -771,7 +796,8 @@ def str_variant_reviewer(
             for (display_individual, svg_key, _, _), (svg, error) in zip(plot_requests, results):
                 display_individual[svg_key] = svg
                 if error:
-                    flash(f"An error occurred while connecting to Scout-REViewer-Service: {error}")
+                    plot = "waterfall plot" if svg_key == "waterfall_svg" else "plot"
+                    flash(f"{display_individual['display_name']} {plot}: {error}", "warning")
 
     return {
         "individuals": display_individuals,
