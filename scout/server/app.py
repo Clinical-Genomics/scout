@@ -5,7 +5,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, redirect, request, url_for
+from flask import Flask, Response, redirect, request, url_for
 from flask_cors import CORS
 from flask_login import current_user
 
@@ -82,12 +82,20 @@ def create_app(config_file: str | Path | None = None, config: dict | None = None
     register_blueprints(app)
     register_template_filters(app)
     register_tests(app)
+    register_request_hooks(app)
 
     if not (app.debug or app.testing) and app.config.get("MAIL_USERNAME"):
         configure_email_logging(app)
 
+    return app
+
+
+def register_request_hooks(app: Flask) -> None:
+    """Register authentication and activity logging hooks for each request."""
+
     @app.before_request
-    def check_user():
+    def check_user() -> Response | None:
+        """Redirect unauthenticated users away from protected endpoints."""
         if not app.config.get("LOGIN_DISABLED") and request.endpoint:
             # check if the endpoint requires authentication
             static_endpoint = (
@@ -100,14 +108,12 @@ def create_app(config_file: str | Path | None = None, config: dict | None = None
                 return redirect(url_for("public.index"))
 
     @app.before_request
-    def log_users_activity():
-        """Log users' navigation to file, if specified in the app setting.s"""
+    def log_users_activity() -> None:
+        """Log users' navigation to file, if specified in the app settings."""
         if USERS_LOGGER_PATH_PARAM not in app.config:
             return
         user = current_user.email if current_user.is_authenticated else "anonymous"
         LOG.info(" - ".join([user, request.path]))
-
-    return app
 
 
 def configure_extensions(app):

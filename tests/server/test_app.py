@@ -5,7 +5,7 @@ import pytest
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from scout.server.app import CHANJO_REPORT_PUBLIC_ENDPOINTS, create_app
+from scout.server.app import CHANJO_REPORT_PUBLIC_ENDPOINTS, create_app, register_request_hooks
 
 
 def test_app_explicit_config_replaces_defaults(tmp_path: Path, mocker) -> None:
@@ -33,6 +33,46 @@ def test_app_no_config_uses_defaults(mocker) -> None:
 
     assert app.config["MONGO_DBNAME"] == "override"
     assert app.config["REMEMBER_COOKIE_NAME"] == "scout_remember_me"
+    assert [hook.__name__ for hook in app.before_request_funcs[None]] == [
+        "check_user",
+        "log_users_activity",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "is_public", "login_disabled", "authenticated", "redirected"),
+    [
+        ("protected", False, False, False, True),
+        ("protected", False, False, True, False),
+        ("protected", False, True, False, False),
+        ("public.index", True, False, False, False),
+        ("static", False, False, False, False),
+        ("report.report_body", False, False, False, False),
+    ],
+)
+def test_request_hooks_authentication(
+    mocker,
+    endpoint: str,
+    is_public: bool,
+    login_disabled: bool,
+    authenticated: bool,
+    redirected: bool,
+) -> None:
+    """Keep redirects and public endpoint exemptions unchanged after extracting hooks."""
+    app = Flask("test-hooks", static_folder=None)
+    app.config["LOGIN_DISABLED"] = login_disabled
+    view = mocker.Mock(return_value="OK", is_public=is_public)
+    app.add_url_rule("/target", endpoint=endpoint, view_func=view)
+    if endpoint != "public.index":
+        app.add_url_rule("/", endpoint="public.index", view_func=view)
+    mocker.patch("scout.server.app.current_user").is_authenticated = authenticated
+    register_request_hooks(app)
+
+    response = app.test_client().get("/target")
+
+    assert response.status_code == (302 if redirected else 200)
+    if redirected:
+        assert response.location == "/"
 
 
 @pytest.mark.parametrize("config_path", [None, "/example/config.py"])
