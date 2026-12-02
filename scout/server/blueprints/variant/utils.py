@@ -21,6 +21,25 @@ from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
 LOG = logging.getLogger(__name__)
 
 
+def sort_compounds(compounds: List[dict], variant_category: Optional[str]) -> List[dict]:
+    """Sort a variant's compound SNVs for display.
+
+    For SVs, rank SNVs by their own rank score, highest first. SNVs with the same rank score,
+    including SNVs without a rank score, retain their input order. For other variant categories,
+    retain combined-score order.
+    """
+    if variant_category in {"sv", "cancer_sv"}:
+        return sorted(
+            compounds,
+            key=lambda compound: (
+                compound.get("rank_score") is None,
+                -(compound.get("rank_score") or 0),
+            ),
+        )
+
+    return sorted(compounds, key=lambda compound: -compound["combined_score"])
+
+
 def add_panel_specific_gene_info(panel_info: List[dict]) -> dict:
     """Adds manually curated information from a gene panel to a gene
 
@@ -152,7 +171,6 @@ def update_transcripts_information(
             hgnc_gene=hgnc_gene,
             genome_build=genome_build,
         )
-        variant_obj["has_refseq"] = True
 
 
 def is_primary_transcript(
@@ -289,8 +307,6 @@ def add_gene_info(
 
     # Loop over the genes in the variant object to add information
     # from hgnc_genes and panel genes to the variant object
-    # Add a variable that checks if there are any refseq transcripts
-    variant_obj["has_refseq"] = False
     variant_obj["disease_associated_transcripts"] = []
     all_models = set()
 

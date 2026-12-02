@@ -1,9 +1,12 @@
 import copy
 import datetime
+import json
 import logging
+import threading
 
+import pytest
 import responses
-from flask import url_for
+from flask import get_flashed_messages, url_for
 from flask_login import current_user
 
 from scout.constants import IGV_TRACKS
@@ -13,6 +16,7 @@ from scout.server.blueprints.variant.controllers import (
     check_reset_variant_classification,
     get_igv_tracks,
     observations,
+    str_variant_reviewer,
     tx_overview,
     variant,
     variant_rank_scores,
@@ -548,3 +552,179 @@ def test_variant_controller(app, institute_obj, case_obj, variant_obj):
     ## THEN assert the data is on correct format
 
     assert "overlapping_vars" in data
+
+
+REVIEWER_URL = "http://reviewer.test"
+STR_REPID = "HD_HTT"
+
+
+class StrVariantStore:
+    """Stand-in store that only knows the STR variant shown on the reviewer page."""
+
+    def variant(self, variant_id):
+        return {"_id": variant_id, "str_trid": STR_REPID}
+
+
+def reviewer_case(*reviewers) -> dict:
+    """Return a case with one individual per given reviewer dict (None for no reviewer data)."""
+    individuals = []
+    for number, reviewer in enumerate(reviewers):
+        individual = {"individual_id": f"ind{number}", "display_name": f"Individual {number}"}
+        if reviewer:
+            individual["reviewer"] = reviewer
+        individuals.append(individual)
+    return {"individuals": individuals}
+
+
+def reviewer_data(name: str, trgt: bool = False) -> dict:
+    reviewer = {
+        "alignment": f"/data/{name}.bam",
+        "alignment_index": f"/data/{name}.bam.bai",
+        "vcf": f"/data/{name}.vcf.gz",
+        "catalog": "/data/catalog",
+        "reference": "/data/reference.fasta",
+    }
+    if trgt:
+        reviewer["trgt"] = True
+    return reviewer
+
+
+def echo_plot_request(request):
+    """Answer a REViewer service request with an svg naming the endpoint, reads and plot type."""
+    body = json.loads(request.body)
+    endpoint = request.url.rsplit("/", 1)[-1]
+    plot_type = body.get("plot_type", "default")
+    return 200, {}, f"<svg>{endpoint} {body['reads']} {plot_type}</svg>"
+
+
+@responses.activate
+def test_str_variant_reviewer_trgt_waterfall(app, monkeypatch):
+    # GIVEN a configured REViewer service
+    monkeypatch.setitem(app.config, "SCOUT_REVIEWER_URL", REVIEWER_URL)
+    for endpoint in ["trgt", "reviewer"]:
+        responses.add_callback(
+            responses.POST, f"{REVIEWER_URL}/{endpoint}", callback=echo_plot_request
+        )
+
+    # GIVEN a case with a TRGT individual, an ExpansionHunter individual and one without data
+    case_obj = reviewer_case(reviewer_data("lr", trgt=True), reviewer_data("sr"), None)
+
+    # WHEN collecting the STR reviewer page data
+    with app.test_request_context():
+        data = str_variant_reviewer(StrVariantStore(), case_obj, "variant_id")
+
+    # THEN the TRGT individual gets an allele plot and a waterfall plot
+    trgt_individual, reviewer_individual, no_data_individual = data["individuals"]
+    assert str(trgt_individual["svg"]) == "<svg>trgt /data/lr.bam default</svg>"
+    assert str(trgt_individual["waterfall_svg"]) == "<svg>trgt /data/lr.bam waterfall</svg>"
+
+    # THEN the ExpansionHunter individual gets a REViewer plot, without a waterfall plot
+    assert str(reviewer_individual["svg"]) == "<svg>reviewer /data/sr.bam default</svg>"
+    assert "waterfall_svg" not in reviewer_individual
+
+    # THEN the individual without reviewer data gets an empty plot
+    assert str(no_data_individual["svg"]) == "<SVG></SVG>"
+    assert "waterfall_svg" not in no_data_individual
+
+    # THEN only the waterfall request asks for a plot type, and the requests are otherwise equal
+    bodies = [json.loads(call.request.body) for call in responses.calls]
+    assert len(bodies) == 3
+    trgt_bodies = [body for body in bodies if body["reads"] == "/data/lr.bam"]
+    waterfall_body = next(body for body in trgt_bodies if "plot_type" in body)
+    allele_body = next(body for body in trgt_bodies if "plot_type" not in body)
+    assert waterfall_body == {**allele_body, "plot_type": "waterfall"}
+    assert allele_body == {
+        "reads": "/data/lr.bam",
+        "reads_index": "/data/lr.bam.bai",
+        "vcf": "/data/lr.vcf.gz",
+        "catalog": "/data/catalog",
+        "reference": "/data/reference.fasta",
+        "locus": STR_REPID,
+    }
+
+
+@responses.activate
+def test_str_variant_reviewer_requests_plots_in_parallel(app, monkeypatch):
+    # GIVEN a REViewer service that only answers once both plots of a TRGT individual are requested
+    monkeypatch.setitem(app.config, "SCOUT_REVIEWER_URL", REVIEWER_URL)
+    both_requested = threading.Barrier(2, timeout=5)
+
+    def answer_when_both_requested(request):
+        both_requested.wait()
+        return echo_plot_request(request)
+
+    responses.add_callback(
+        responses.POST, f"{REVIEWER_URL}/trgt", callback=answer_when_both_requested
+    )
+    case_obj = reviewer_case(reviewer_data("lr", trgt=True))
+
+    # WHEN collecting the STR reviewer page data
+    with app.test_request_context():
+        data = str_variant_reviewer(StrVariantStore(), case_obj, "variant_id")
+        flashed = get_flashed_messages()
+
+    # THEN both plots were returned, which only happens if the requests ran concurrently
+    individual = data["individuals"][0]
+    assert str(individual["svg"]) == "<svg>trgt /data/lr.bam default</svg>"
+    assert str(individual["waterfall_svg"]) == "<svg>trgt /data/lr.bam waterfall</svg>"
+    assert flashed == []
+
+
+@responses.activate
+def test_str_variant_reviewer_service_error(app, monkeypatch):
+    # GIVEN a REViewer service that can't be reached
+    monkeypatch.setitem(app.config, "SCOUT_REVIEWER_URL", REVIEWER_URL)
+    responses.add(responses.POST, f"{REVIEWER_URL}/trgt", body=ConnectionError("service down"))
+    case_obj = reviewer_case(reviewer_data("lr", trgt=True))
+
+    # WHEN collecting the STR reviewer page data
+    with app.test_request_context():
+        data = str_variant_reviewer(StrVariantStore(), case_obj, "variant_id")
+        flashed = get_flashed_messages()
+
+    # THEN both plots are empty, and the error is shown to the user for each failed plot
+    individual = data["individuals"][0]
+    assert str(individual["svg"]) == "<SVG></SVG>"
+    assert str(individual["waterfall_svg"]) == "<SVG></SVG>"
+    assert flashed == [
+        "Individual 0 plot: An error occurred while connecting to Scout-REViewer-Service: service down",
+        "Individual 0 waterfall plot: An error occurred while connecting to Scout-REViewer-Service: service down",
+    ]
+
+
+@pytest.mark.parametrize(
+    "status, body, message",
+    [
+        (
+            500,
+            {"detail": "trgt failed with exit code 1:\n[ERROR] - Unable to find locus HD_HTT"},
+            "trgt failed with exit code 1:\n[ERROR] - Unable to find locus HD_HTT",
+        ),
+        (
+            422,
+            {"detail": [{"loc": ["body", "locus"], "msg": "Field required", "type": "missing"}]},
+            "body.locus: Field required",
+        ),
+        (502, "<html>Bad Gateway</html>", "502 Bad Gateway"),
+    ],
+)
+@responses.activate
+def test_str_variant_reviewer_service_error_message(app, monkeypatch, status, body, message):
+    # GIVEN a REViewer service that fails to make the plot, with an error message
+    monkeypatch.setitem(app.config, "SCOUT_REVIEWER_URL", REVIEWER_URL)
+    if isinstance(body, dict):
+        responses.add(responses.POST, f"{REVIEWER_URL}/reviewer", json=body, status=status)
+    else:
+        responses.add(responses.POST, f"{REVIEWER_URL}/reviewer", body=body, status=status)
+    case_obj = reviewer_case(reviewer_data("sr"))
+
+    # WHEN collecting the STR reviewer page data
+    with app.test_request_context():
+        data = str_variant_reviewer(StrVariantStore(), case_obj, "variant_id")
+        flashed = get_flashed_messages(with_categories=True)
+
+    # THEN the plot is empty rather than the error response, and the service's message is shown
+    assert str(data["individuals"][0]["svg"]) == "<SVG></SVG>"
+    assert flashed == [
+        ("warning", f"Individual 0 plot: Scout-REViewer-Service could not make the plot: {message}")
+    ]
