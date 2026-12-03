@@ -25,6 +25,12 @@ executable with `chmod`:
 chmod +x /path/to/scout_loader
 ```
 
+On macOS, if Gatekeeper blocks the downloaded binary, remove its quarantine attribute:
+
+```bash
+xattr -d com.apple.quarantine /path/to/scout_loader
+```
+
 Then set `VARIANTS_LOADER` in the Scout server's Python config to the executable's absolute path,
 for example `VARIANTS_LOADER = "/path/to/scout_loader"`. See
 [Server configuration](./server.md#config) for the setting. When configured, case loads from a
