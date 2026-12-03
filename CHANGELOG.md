@@ -46,6 +46,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - STR reviewer plots in dark mode: dark REViewer C bases and the white allele size label, and the white TRGT plot background (#6770)
 - A failed Scout-REViewer-service plot was shown as its error response instead of an empty plot. The service's error message is now shown as a warning, naming the individual and plot, and flashed messages keep their line breaks. Service messages need Scout-REViewer-service with Clinical-Genomics/Scout-REViewer-service#28 (#6774)
 
+- `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#PR)
 ## [4.116]
 ### Added
 - Reintroduced the ability to delete ClinVar submissions from the ClinVar portal using the API (#6643)
