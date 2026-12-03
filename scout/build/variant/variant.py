@@ -456,6 +456,13 @@ def add_frequencies(variant_obj: dict, frequencies: dict):
     variant_obj["gnomad_mt_homoplasmic_frequency"] = call_safe(
         float, frequencies.get("gnomad_mt_homoplasmic")
     )
+    variant_obj["gnomad_mt_homoplasmic_ac"] = call_safe(
+        int, frequencies.get("gnomad_mt_homoplasmic_ac")
+    )
+    variant_obj["gnomad_mt_heteroplasmic_ac"] = call_safe(
+        int, frequencies.get("gnomad_mt_heteroplasmic_ac")
+    )
+    variant_obj["gnomad_mt_an"] = call_safe(int, frequencies.get("gnomad_mt_an"))
     variant_obj["max_exac_frequency"] = call_safe(float, frequencies.get("exac_max"))
     variant_obj["max_gnomad_frequency"] = call_safe(float, frequencies.get("gnomad_max"))
     variant_obj["max_gnomad_wes_frequency"] = call_safe(float, frequencies.get("gnomad_wes_max"))
