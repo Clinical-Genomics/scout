@@ -7,6 +7,7 @@ from scout.server.blueprints.variant.utils import (
     evaluation,
     frequencies,
     frequency,
+    get_str_mc,
     is_affected,
     populate_dismiss_variant_choices,
     predictions,
@@ -15,6 +16,15 @@ from scout.server.blueprints.variant.utils import (
     update_representative_gene,
     update_transcripts_information,
 )
+
+
+def test_get_str_mc_preserves_zero_motif_count():
+    variant = {
+        "alternative": "CAG",
+        "samples": [{"genotype_call": "0/1", "alt_mc": 0}],
+    }
+
+    assert get_str_mc(variant) == 0
 
 
 def test_sort_compounds_for_sv_uses_compound_variant_rank_score():

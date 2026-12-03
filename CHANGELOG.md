@@ -45,6 +45,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - `scout update panel` saves combined version, maintainer and date changes instead of only one of them, and no longer updates the panel date when there is nothing to change (#6755)
 - STR reviewer plots in dark mode: dark REViewer C bases and the white allele size label, and the white TRGT plot background (#6770)
 - A failed Scout-REViewer-service plot was shown as its error response instead of an empty plot. The service's error message is now shown as a warning, naming the individual and plot, and flashed messages keep their line breaks. Service messages need Scout-REViewer-service with Clinical-Genomics/Scout-REViewer-service#28 (#6774)
+- Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6727)
 
 ## [4.116]
 ### Added

@@ -76,3 +76,9 @@ def test_pretty_variant_str_no_names():
     variant = {"category": "str", "str_mc": 45, "alternative": "<STR45>"}
     # THEN only the motif count is shown
     assert pretty_variant(variant) == "STR45"
+
+
+def test_pretty_variant_str_zero_motif_count():
+    variant = {"category": "str", "str_mc": 0, "alternative": "<STR0>"}
+
+    assert pretty_variant(variant) == "STR0"
