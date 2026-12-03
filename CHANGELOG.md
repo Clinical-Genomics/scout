@@ -8,6 +8,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Changed
 - Remove the deprecated `--remove-admin` option from the update user command (#6722)
 - The functionality for adding and removing VCF variants from a case page in a Beacon database has been removed (#6720)
+- Removed unused Jinja macros `add_modal_panel`, `hpo_group_item`, `dashboard_search_form` and `modify_panel`, and unused macro imports from templates (#XXXX)
 
 ## [unreleased]
 ### Added

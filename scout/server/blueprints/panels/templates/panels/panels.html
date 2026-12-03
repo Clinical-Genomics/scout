@@ -248,12 +248,6 @@
   </ul>
 {% endmacro %}
 
-{% macro modify_panel(panel_id, panel_obj) %}
-  <tr id="modifydiv_{{panel_id}}" class="collapse">
-    <td colspan=5>{{ modify_form(panel_obj) }}</td>
-  </tr>
-{% endmacro %}
-
 {% macro panel_history_modal(panel) %}
 <div class="modal fade" id="historyModal_{{ panel._id }}" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg">
