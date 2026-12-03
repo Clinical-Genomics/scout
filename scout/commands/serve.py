@@ -39,7 +39,6 @@ def serve(host, port, debug, livereload, test):
         return run_simple(
             hostname=host,
             port=port,
-            # The real app, not the context-local proxy, which request threads cannot resolve
             application=current_app._get_current_object(),
             use_reloader=False,
             use_debugger=debug,
