@@ -5,6 +5,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased - dev branch only]
+### Added
+- Optionally load new cases and research variants using an external Rust-based binary executable (#6757)
 ### Changed
 - Remove the deprecated `--remove-admin` option from the update user command (#6722)
 - The functionality for adding and removing VCF variants from a case page in a Beacon database has been removed (#6720)
@@ -54,6 +56,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - A failed Scout-REViewer-service plot was shown as its error response instead of an empty plot. The service's error message is now shown as a warning, naming the individual and plot, and flashed messages keep their line breaks. Service messages need Scout-REViewer-service with Clinical-Genomics/Scout-REViewer-service#28 (#6774)
 - Variant page OMIM inheritance column no longer picks up models from ORPHA terms listed before an OMIM term for the gene (#6748)
 - Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
+- `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
 
 ## [4.116]
 ### Added

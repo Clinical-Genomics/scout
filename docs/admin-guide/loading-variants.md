@@ -5,8 +5,38 @@ This document will describe the process of variant loading, how it is done and w
 ## Loading
 
 Variants are loaded as part of the case load process. The location of variant call format files (VCF) is given in
-the case load config, and are parsed using CyVCF. Variants can be annotated to display a lot more useful information
-beyond genomics nucleotide change. See [Annotations](./annotations.md).
+the case load config. With the default Python backend, Scout parses VCFs using CyVCF. Variants can be annotated to
+display a lot more useful information beyond genomics nucleotide change. See [Annotations](./annotations.md).
+
+## Variant loading backends
+
+Scout uses its built-in Python loader by default; it requires no additional loader setup and is the
+recommended option. An optional Rust-based loader, [`scout_loader`](https://github.com/Clinical-Genomics/scout_loader),
+is an alternative for evaluation when faster loading is needed; it has been observed to be about
+4–5× faster. Actual performance may vary with the data and environment. It requires a separate
+executable and is a beta feature, not fully tested or recommended for production use.
+
+To try it, download the binary for your server's operating system and architecture from the
+[`scout_loader` releases](https://github.com/Clinical-Genomics/scout_loader) for the operating
+system and architecture of the machine running Scout. On Linux or macOS, make the downloaded file
+executable with `chmod`:
+
+```bash
+chmod +x /path/to/scout_loader
+```
+
+On macOS, if Gatekeeper blocks the downloaded binary, remove its quarantine attribute:
+
+```bash
+xattr -d com.apple.quarantine /path/to/scout_loader
+```
+
+Then set `VARIANTS_LOADER` in the Scout server's Python config to the executable's absolute path,
+for example `VARIANTS_LOADER = "/path/to/scout_loader"`. See
+[Server configuration](./server.md#config) for the setting. When configured, case loads from a
+YAML config and research variant loads are delegated to the external loader instead of Scout's
+built-in Python variant loading. The setting is global to the Scout configuration and applies to
+all such loads.
 
 ## Rank Score
 
@@ -56,4 +86,3 @@ scout load variants --outlier
 
 
 [genmod]: https://github.com/moonso/genmod
-

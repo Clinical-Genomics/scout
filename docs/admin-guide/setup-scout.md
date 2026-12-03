@@ -25,6 +25,10 @@ scout setup database
 
 for more info, run `scout --help`
 
+Scout uses its built-in Python variant loader by default. An optional Rust-based loader is available
+for evaluation; see [Variant loading backends](./loading-variants.md#variant-loading-backends) for
+the choice of loader, download links, and configuration instructions.
+
 
 ### Setting up users login
 
