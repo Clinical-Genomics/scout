@@ -21,6 +21,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - "Under verification" status for variants with verification ordered, for the lab to mark that the verification is in progress (#1873)
 - TRGT waterfall plots next to the allele plots on the STR reviewer page (side by side when there is room), with all plots for the page requested from Scout-REViewer-service in parallel. Needs Scout-REViewer-service 0.3 (#6770)
 - `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6758)
+- ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -52,6 +53,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - `scout update panel` saves combined version, maintainer and date changes instead of only one of them, and no longer updates the panel date when there is nothing to change (#6755)
 - STR reviewer plots in dark mode: dark REViewer C bases and the white allele size label, and the white TRGT plot background (#6770)
 - A failed Scout-REViewer-service plot was shown as its error response instead of an empty plot. The service's error message is now shown as a warning, naming the individual and plot, and flashed messages keep their line breaks. Service messages need Scout-REViewer-service with Clinical-Genomics/Scout-REViewer-service#28 (#6774)
+- Variant page OMIM inheritance column no longer picks up models from ORPHA terms listed before an OMIM term for the gene (#6748)
+- Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
 
 ## [4.116]
 ### Added
