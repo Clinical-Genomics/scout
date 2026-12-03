@@ -387,12 +387,27 @@
 
       {% if 'gnomad_mt_homoplasmic_frequency' in variant %}
         <div>
-          <strong>gnomAD(MT) hom</strong>: {{ variant.gnomad_mt_homoplasmic_frequency|human_decimal(5) if variant.gnomad_mt_homoplasmic_frequency }}
+          <strong data-bs-toggle="tooltip" title="Homoplasmic allele frequency.">gnomAD(MT) hom AF</strong>: {{ variant.gnomad_mt_homoplasmic_frequency|human_decimal(5) if variant.gnomad_mt_homoplasmic_frequency is not none }}
         </div>
       {% endif %}
       {% if 'gnomad_mt_heteroplasmic_frequency' in variant %}
         <div>
-          <strong>gnomAD(MT) het</strong>: {{ variant.gnomad_mt_heteroplasmic_frequency|human_decimal(5) if variant.gnomad_mt_heteroplasmic_frequency }}
+          <strong data-bs-toggle="tooltip" title="Heteroplasmic allele frequency.">gnomAD(MT) het AF</strong>: {{ variant.gnomad_mt_heteroplasmic_frequency|human_decimal(5) if variant.gnomad_mt_heteroplasmic_frequency is not none }}
+        </div>
+      {% endif %}
+      {% if 'gnomad_mt_homoplasmic_ac' in variant %}
+        <div>
+          <strong data-bs-toggle="tooltip" title="Homoplasmic allele count.">gnomAD(MT) hom AC</strong>: {{ variant.gnomad_mt_homoplasmic_ac|int if variant.gnomad_mt_homoplasmic_ac is not none }}
+        </div>
+      {% endif %}
+      {% if 'gnomad_mt_heteroplasmic_ac' in variant %}
+        <div>
+          <strong data-bs-toggle="tooltip" title="Heteroplasmic allele count.">gnomAD(MT) het AC</strong>: {{ variant.gnomad_mt_heteroplasmic_ac|int if variant.gnomad_mt_heteroplasmic_ac is not none }}
+        </div>
+      {% endif %}
+      {% if 'gnomad_mt_an' in variant %}
+        <div>
+          <strong data-bs-toggle="tooltip" title="Number of called genomes (allele number).">gnomAD(MT) AN</strong>: {{ variant.gnomad_mt_an|int if variant.gnomad_mt_an is not none }}
         </div>
       {% endif %}
 
