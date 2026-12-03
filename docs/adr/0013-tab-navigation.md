@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-03
-- **References:** #6778
+- **References:** #6778, #6780
 
 ## Context
 
