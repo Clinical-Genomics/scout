@@ -17,9 +17,17 @@ is an alternative for evaluation when faster loading is needed; it has been obse
 executable and is a beta feature, not fully tested or recommended for production use.
 
 To try it, download the binary for your server's operating system and architecture from the
-[`scout_loader` releases](https://github.com/Clinical-Genomics/scout_loader/releases), make it
-executable, and set `VARIANTS_LOADER` in the Scout server's Python config to its absolute path.
-See [Server configuration](./server.md#config) for the setting. When configured, case loads from a
+[`scout_loader` releases](https://github.com/Clinical-Genomics/scout_loader) for the operating
+system and architecture of the machine running Scout. On Linux or macOS, make the downloaded file
+executable with `chmod`:
+
+```bash
+chmod +x /path/to/scout_loader
+```
+
+Then set `VARIANTS_LOADER` in the Scout server's Python config to the executable's absolute path,
+for example `VARIANTS_LOADER = "/path/to/scout_loader"`. See
+[Server configuration](./server.md#config) for the setting. When configured, case loads from a
 YAML config and research variant loads are delegated to the external loader instead of Scout's
 built-in Python variant loading. The setting is global to the Scout configuration and applies to
 all such loads.
