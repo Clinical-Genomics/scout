@@ -184,7 +184,7 @@
   <thead class="table-light">
     <tr>
       <th scope="col" class="py-1 px-2">Source</th>
-      <th scope="col" class="py-1 px-2">Frequency</th>
+      <th scope="col" class="py-1 px-2">Value</th>
     </tr>
   </thead>
   <tbody>
@@ -206,7 +206,7 @@
         </td>
 
         <td class="py-1 px-2">
-          {% if value %}
+          {% if value is not none %}
             <span class="badge bg-secondary" style="font-size: 0.75rem;">
               {{ value|human_decimal(5) }}
             </span>

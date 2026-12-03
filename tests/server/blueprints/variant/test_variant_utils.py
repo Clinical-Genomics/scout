@@ -263,6 +263,35 @@ def test_frequency_common():
     assert freq_str == "common"
 
 
+def test_mitochondrial_gnomad_frequencies():
+    variant = {
+        "category": "snv",
+        "chromosome": "MT",
+        "gnomad_mt_homoplasmic_frequency": 0.001,
+        "gnomad_mt_heteroplasmic_frequency": 0,
+        "gnomad_mt_homoplasmic_ac": 0,
+        "gnomad_mt_heteroplasmic_ac": 4,
+        "gnomad_mt_an": 5000,
+    }
+
+    displayed_frequencies = frequencies(variant)
+
+    assert [entry[0] for entry in displayed_frequencies] == [
+        "GnomAD MT, homoplasmic",
+        "GnomAD MT, heteroplasmic",
+        "GnomAD MT, homoplasmic AC",
+        "GnomAD MT, heteroplasmic AC",
+        "GnomAD MT, AN",
+    ]
+    assert [entry[1] for entry in displayed_frequencies] == [
+        0.001,
+        0,
+        0,
+        4,
+        5000,
+    ]
+
+
 def test_tx_str():
     ## GIVEN a transcript object with an exon change and a gene name
     gene_name = "NCDN"
