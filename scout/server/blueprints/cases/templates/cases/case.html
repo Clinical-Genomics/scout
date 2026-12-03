@@ -269,37 +269,37 @@
     <div class="col-12 d-flex justify-content-center">
       <div class="btn-group" role="group">
         {% if case.vcf_files.vcf_snv %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}germline {% endif %}SNV and INDELs</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}germline {% endif %}SNV and INDELs</a>
         {% endif %}
         {% if case.vcf_files.vcf_sv %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}germline {% endif %}structural variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}germline {% endif %}structural variants</a>
         {% endif %}
         {% if case.vcf_files.vcf_mei %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.mei_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical Mobile Element Insertion variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.mei_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical Mobile Element Insertion variants</a>
         {% endif %}
         {% if case.vcf_files.vcf_str %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.str_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical STR variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.str_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical STR variants</a>
         {% endif %}
         {% if case.smn_tsv or case.paraphrase %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('dark_regions.sma', institute_id=institute._id, case_name=case.display_name) }}">SMN - Dark regions</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('dark_regions.sma', institute_id=institute._id, case_name=case.display_name) }}">SMN - Dark regions</a>
         {% endif %}
         {% if case.individuals|rejectattr('bionano_access', 'undefined')|rejectattr('bionano_access', 'none')|list|length > 0 %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('cases.bionano', institute_id=institute._id, case_name=case.display_name) }}">BioNano FSHD</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('cases.bionano', institute_id=institute._id, case_name=case.display_name) }}">BioNano FSHD</a>
         {% endif %}
         {% if case.vcf_files.vcf_cancer %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}somatic {% endif %}SNV and INDELs</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}somatic {% endif %}SNV and INDELs</a>
         {% endif %}
         {% if case.vcf_files.vcf_cancer_sv %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}somatic {% endif %}structural variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}somatic {% endif %}structural variants</a>
         {% endif %}
         {% if case.vcf_files.vcf_fusion %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.fusion_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical fusion variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.fusion_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical fusion variants</a>
         {% endif %}
         {% if case.omics_files and (case.omics_files.fraser or case.omics_files.outrider) %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('omics_variants.outliers', institute_id=institute._id, case_name=case.display_name, variant_type='clinical', svtype=['expression', 'splicing']) }}">Clinical WTS outliers</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('omics_variants.outliers', institute_id=institute._id, case_name=case.display_name, variant_type='clinical', svtype=['expression', 'splicing']) }}">Clinical WTS outliers</a>
         {% endif %}
         {% if case.omics_files and case.omics_files.methbat %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('omics_variants.outliers', institute_id=institute._id, case_name=case.display_name, variant_type='clinical', svtype=['methylation']) }}">Clinical LRS methylation outliers</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('omics_variants.outliers', institute_id=institute._id, case_name=case.display_name, variant_type='clinical', svtype=['methylation']) }}">Clinical LRS methylation outliers</a>
         {% endif %}
       </div>
     </div>
@@ -310,28 +310,28 @@
     <div class="col-12 d-flex justify-content-center">
       <div class="btn-group" role="group">
         {% if case.vcf_files.vcf_snv_research %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research {% if case.track=="cancer" %}germline {% endif %}SNV and INDELs</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research {% if case.track=="cancer" %}germline {% endif %}SNV and INDELs</a>
         {% endif %}
         {% if case.vcf_files.vcf_sv_research %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research {% if case.track=="cancer" %}germline {% endif %}structural variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research {% if case.track=="cancer" %}germline {% endif %}structural variants</a>
         {% endif %}
         {% if case.vcf_files.vcf_mei_research %}
-           <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.mei_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research Mobile Element Insertion variants</a>
+           <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.mei_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research Mobile Element Insertion variants</a>
         {% endif %}
         {% if case.vcf_files.vcf_cancer_research %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research somatic SNV and INDELs</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research somatic SNV and INDELs</a>
         {% endif %}
         {% if case.vcf_files.vcf_cancer_sv_research %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research somatic structural variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research somatic structural variants</a>
         {% endif %}
         {% if case.vcf_files.vcf_fusion_research %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.fusion_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research fusion variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.fusion_variants', institute_id=institute._id, case_name=case.display_name, variant_type='research') }}">Research fusion variants</a>
         {% endif %}
         {% if case.omics_files and (case.omics_files.fraser_research or case.omics_files.outrider_research) %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('omics_variants.outliers', institute_id=institute._id, case_name=case.display_name, variant_type='research', svtype=['expression', 'splicing']) }}">Research WTS variants</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('omics_variants.outliers', institute_id=institute._id, case_name=case.display_name, variant_type='research', svtype=['expression', 'splicing']) }}">Research WTS variants</a>
         {% endif %}
         {% if case.omics_files and case.omics_files.methbat_research %}
-          <a class="btn btn-dark btn-sm text-white" href="{{ url_for('omics_variants.outliers', institute_id=institute._id, case_name=case.display_name, variant_type='research', svtype=['methylation']) }}">Research LRS methylation outliers</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('omics_variants.outliers', institute_id=institute._id, case_name=case.display_name, variant_type='research', svtype=['methylation']) }}">Research LRS methylation outliers</a>
         {% endif %}
       </div>
     </div>
@@ -398,7 +398,7 @@
             <div class="col-12 ms-2">
               {% for grouped_case in case_group %}
                 <div class="badge bg-light">
-                  <a href="{{ url_for('cases.case', institute_id=grouped_case.owner, case_name=grouped_case.display_name) }}">{{ grouped_case.display_name }}</a>
+                  <a target="_blank" rel="noopener" href="{{ url_for('cases.case', institute_id=grouped_case.owner, case_name=grouped_case.display_name) }}">{{ grouped_case.display_name }}</a>
 
                   <a href="{{ url_for('cases.remove_case_group', institute_id=institute._id, case_name=grouped_case.display_name, case_group=group_id) }}" class="btn btn-link btn-sm">
                       <span class="fa fa-times text-dark"></span></a>
