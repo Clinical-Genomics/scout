@@ -140,6 +140,26 @@ def test_build_variant(parsed_variant):
     assert variant_obj["institute"] == INSTITUTE_ID
 
 
+def test_build_gnomad_mt_frequencies(parsed_variant):
+    parsed_variant["frequencies"].update(
+        {
+            "gnomad_mt_homoplasmic": 0.001,
+            "gnomad_mt_heteroplasmic": 0.002,
+            "gnomad_mt_homoplasmic_ac": 3,
+            "gnomad_mt_heteroplasmic_ac": 4,
+            "gnomad_mt_an": 5000,
+        }
+    )
+
+    variant_obj = build_variant(parsed_variant, INSTITUTE_ID)
+
+    assert variant_obj["gnomad_mt_homoplasmic_frequency"] == 0.001
+    assert variant_obj["gnomad_mt_heteroplasmic_frequency"] == 0.002
+    assert variant_obj["gnomad_mt_homoplasmic_ac"] == 3
+    assert variant_obj["gnomad_mt_heteroplasmic_ac"] == 4
+    assert variant_obj["gnomad_mt_an"] == 5000
+
+
 def test_build_variants(parsed_variants, institute_obj):
     for variant in parsed_variants:
         variant_obj = build_variant(variant, institute_obj)
