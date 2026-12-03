@@ -206,6 +206,14 @@ SECRET_KEY = 'secret key'               # override in production!
 
 Most of the config settings are optional. A minimal config would consist of SECRET_KEY and MONGO_DBNAME.
 
+Scout uses its built-in Python variant loader by default. An optional Rust-based
+[`scout_loader`](https://github.com/Clinical-Genomics/scout_loader) binary can be enabled for
+evaluation using the `VARIANTS_LOADER` server setting; it has been observed to be about 4–5×
+faster. See the
+[variant loading guide](docs/admin-guide/loading-variants.md#variant-loading-backends) for the
+trade-offs, [binary downloads](https://github.com/Clinical-Genomics/scout_loader/releases), and
+setup instructions.
+
 Starting the server in now really easy, for the demo and local development we will use the CLI:
 
 ```bash
