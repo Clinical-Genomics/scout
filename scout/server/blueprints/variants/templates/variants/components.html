@@ -22,7 +22,7 @@
             <span class="badge bg-secondary mr-3 text-white">{{ variant.hgnc_symbols|length }}</span>
           {% endif %}
           {% for gene in variant.genes %}
-            <a data-bs-toggle="tooltip" data-bs-html="true" title="
+            <a target="_blank" rel="noopener" data-bs-toggle="tooltip" data-bs-html="true" title="
             <div>
               <div>
                 <strong>{{ gene.hgnc_symbol }}</strong>: {{ gene.description }}
@@ -108,7 +108,7 @@
 <div class="align-items-center">
   {% if variant.genes %}
     {% for gene in variant.genes %}
-       <a data-bs-toggle="tooltip" data-bs-html="true" title="
+       <a target="_blank" rel="noopener" data-bs-toggle="tooltip" data-bs-html="true" title="
          <div>
               <strong>{{ gene.hgnc_symbol or gene.hgnc_id }}</strong>:  {{ gene.description }}
          </div>"
