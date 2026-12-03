@@ -21,7 +21,7 @@ validation:
     unrecognized_links: warn
 
 theme:
-  name: 'material'
+  variant: 'classic'
   logo: 'img/logo-only.png'
   palette:
     # Palette toggle for light mode
@@ -49,7 +49,23 @@ nav:
 
   - Installation: 'install.md'
 
+  - Setting up a new site: 'new-site.md'
+
   - FAQ: 'faq.md'
+
+  - Architecture decisions:
+      - Overview: 'adr/README.md'
+      - 'adr/0001-variant-ids.md'
+      - 'adr/0002-code-style-and-changelog.md'
+      - 'adr/0003-always-load-variants.md'
+      - 'adr/0004-acmg-modifiers-and-points.md'
+      - 'adr/0005-ccv-oncogenicity.md'
+      - 'adr/0006-packaging-uv.md'
+      - 'adr/0007-login-and-user-list.md'
+      - 'adr/0008-representative-transcript-hgvs.md'
+      - 'adr/0009-brief-hgvs.md'
+      - 'adr/0010-variants-by-id-lookup.md'
+      - Template: 'adr/template.md'
 
   - Features:
       - HPO phenotypes: 'features/hpo.md'
@@ -88,6 +104,7 @@ nav:
       - Loading variants: 'admin-guide/loading-variants.md'
       - Removing variants: 'admin-guide/deleting-variants.md'
       - Gene definitions: 'admin-guide/genes.md'
+      - Maintaining gene panels: 'admin-guide/panels.md'
       - PanelApp gene panels: 'admin-guide/panelapp_panels.md'
       - HPO terms: 'admin-guide/hpo.md'
       - External resources used by the server: 'admin-guide/download-resources.md'
@@ -131,8 +148,8 @@ nav:
       - Whats new in 4.111?: 'blog/new-4.111.md'
       - Whats new in 4.114?: 'blog/new-4.114.md'
       - Whats new in 4.115?: 'blog/new-4.115.md'
+      - Whats new in 4.116?: 'blog/new-4.116.md'
 
 not_in_nav: |
     admin-guide/reference-sets/genes_transcripts.md
     user-guide/defining-scorescheme.md
-

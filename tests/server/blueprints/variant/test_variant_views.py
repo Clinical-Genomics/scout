@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import json
 from urllib.parse import urlencode
 
 import pytest
@@ -226,6 +227,46 @@ def test_variant(app, institute_obj, case_obj, variant_obj):
         assert resp.status_code == 200
 
 
+def test_variant_summary_hgvs(app, institute_obj, case_obj):
+    """Test that the variant page summary shows transcript HGVS for the representative transcript."""
+
+    # GIVEN a database with an SNV variant with an annotated transcript
+    variant = store.variant_collection.find_one(
+        {"case_id": case_obj["_id"], "category": "snv", "genes.transcripts.0": {"$exists": True}}
+    )
+    assert variant
+
+    # GIVEN that the transcript is a MANE Select transcript with a coding HGVS
+    store.variant_collection.update_one(
+        {"_id": variant["_id"]},
+        {
+            "$set": {
+                "genes.0.transcripts.0.mane_select_transcript": "NM_000059.4",
+                "genes.0.transcripts.0.coding_sequence_name": "c.29_31del",
+            }
+        },
+    )
+
+    with app.test_client() as client:
+        # GIVEN that the user could be logged in
+        resp = client.get(url_for("auto_login"))
+        assert resp.status_code == 200
+
+        # WHEN sending a request (GET) to the variant page
+        resp = client.get(
+            url_for(
+                "variant.variant",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+                variant_id=variant["_id"],
+            )
+        )
+        # THEN it should return a page
+        assert resp.status_code == 200
+        # THEN the summary shows a copyable transcript HGVS on the MANE RefSeq transcript
+        assert 'data-copy="NM_000059.4:c.29_31del"' in resp.data.decode()
+
+
 def test_variant_by_document_id(app, variant_obj):
     # GIVEN an initialized app
     # GIVEN a valid user
@@ -345,6 +386,64 @@ def test_str_reviewer_variant(app, institute_obj, case_obj, str_variant_obj):
         )
         # THEN the REViewer page should return a page
         assert resp.status_code == 200
+
+
+@responses.activate
+def test_str_reviewer_variant_trgt_waterfall(
+    app, institute_obj, case_obj, str_variant_obj, monkeypatch
+):
+    # GIVEN a configured REViewer service that answers with a plot per plot type
+    reviewer_url = "http://reviewer.test"
+    monkeypatch.setitem(app.config, "SCOUT_REVIEWER_URL", reviewer_url)
+
+    def plot(request):
+        plot_type = json.loads(request.body).get("plot_type", "allele")
+        return 200, {}, f"<svg><text>{plot_type}-plot</text></svg>"
+
+    responses.add_callback(responses.POST, f"{reviewer_url}/trgt", callback=plot)
+
+    # GIVEN a case individual with TRGT data, and an STR variant
+    store.case_collection.update_one(
+        {"_id": case_obj["_id"]},
+        {
+            "$set": {
+                "individuals.0.reviewer": {
+                    "alignment": "/data/lr.bam",
+                    "alignment_index": "/data/lr.bam.bai",
+                    "vcf": "/data/lr.vcf.gz",
+                    "trgt": True,
+                }
+            }
+        },
+    )
+    assert store.variant_collection.insert_one(str_variant_obj)
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN opening the STR reviewer page
+        resp = client.get(
+            url_for(
+                "variant.reviewer_aln",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+                variant_id=str_variant_obj["document_id"],
+            )
+        )
+        stylesheet_url = url_for("variant.static", filename="str_variant_reviewer.css")
+        stylesheet = client.get(stylesheet_url)
+
+    # THEN the page shows the allele plot followed by the waterfall plot
+    assert resp.status_code == 200
+    page = resp.data.decode()
+    assert "Waterfall plot" in page
+    assert page.index("allele-plot") < page.index("waterfall-plot")
+
+    # THEN the page links the plot stylesheet of the variant blueprint, which is served
+    assert stylesheet_url in page
+    assert stylesheet.status_code == 200
+    assert b".trgt-plots" in stylesheet.data
+    stylesheet.close()
 
 
 def test_variant_update_manual_rank(

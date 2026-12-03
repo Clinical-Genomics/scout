@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Set
 import query_phenomizer
 import requests
 from bson.objectid import ObjectId
-from flask import current_app, flash, redirect, url_for
+from flask import current_app, flash, url_for
 from flask_login import current_user
 from requests.auth import HTTPBasicAuth
 from xlsxwriter import Workbook
@@ -51,6 +51,7 @@ from scout.parse.matchmaker import (
     parse_matches,
 )
 from scout.server.blueprints.variant.controllers import variant as variant_decorator
+from scout.server.blueprints.variant.utils import get_str_mc
 from scout.server.blueprints.variants.controllers import get_manual_assessments
 from scout.server.extensions import (
     RerunnerError,
@@ -62,6 +63,7 @@ from scout.server.extensions import (
     rerunner,
     store,
 )
+from scout.server.filters import pretty_variant
 from scout.server.links import disease_link
 from scout.server.utils import (
     case_has_alignments,
@@ -127,7 +129,8 @@ def coverage_report_contents(base_url, institute_obj, case_obj):
         case_obj(models.Case)
 
     Returns:
-        html_body_content(str): A string corresponding to the text within the <body> of an HTML chanjo-report page
+        str: The HTML of the coverage report, without page chrome, as returned by the chanjo-report
+            /report/body endpoint
     """
     request_data = {}
     # extract sample ids from case_obj and add them to the post request object:
@@ -151,10 +154,11 @@ def coverage_report_contents(base_url, institute_obj, case_obj):
     # add institute-specific cutoff level to the post request object
     request_data["level"] = institute_obj.get("coverage_cutoff", 15)
 
-    # Collect the coverage report HTML string
+    # Collect the coverage report HTML. The body endpoint returns only the report contents, with
+    # tables that fit the page they are embedded in, and no navbar, filters or page head
     try:
         resp = requests.post(
-            base_url + "reports/report",
+            base_url + "reports/report/body",
             timeout=COVERAGE_REPORT_TIMEOUT,
             data=request_data,
         )
@@ -162,9 +166,11 @@ def coverage_report_contents(base_url, institute_obj, case_obj):
         html_body_content = "<span><b>Coverage report unavailable</b></span>"
         return html_body_content
 
-    # Extract the contents between <body> and </body>
-    html_body_content = resp.text.split("<body>")[1].split("</body>")[0]
-    return html_body_content
+    if resp.status_code != 200:
+        LOG.warning("Coverage report request failed with status %s", resp.status_code)
+        return "<span><b>Coverage report unavailable</b></span>"
+
+    return resp.text
 
 
 def _populate_case_groups(
@@ -275,7 +281,25 @@ def _get_events(store, institute_obj, case_obj) -> List:
     for event in events:
         event["verb"] = VERBS_MAP.get(event["verb"], "did {} for".format(event["verb"]))
 
+    _add_event_variant_descriptions(store, case_obj, events)
     return events
+
+
+def _add_event_variant_descriptions(store: MongoAdapter, case_obj: dict, events: List[dict]):
+    """Add a brief, human readable variant description (gene and HGVS where available) to
+    variant events, to show next to the genomic coordinates in the activity panel.
+
+    Variants no longer present in the case (e.g. after a rerun) are left without description.
+
+    An STR motif count is derived, not stored - as for the variant pages and pin table.
+    """
+    event_variants = store.event_variants(case_obj["_id"], events)
+    for event in events:
+        variant = event_variants.get(event.get("variant_id"))
+        if variant:
+            if variant.get("category") == "str":
+                variant["str_mc"] = get_str_mc(variant)
+            event["variant_description"] = pretty_variant(variant)
 
 
 def bionano_case(store, institute_obj, case_obj) -> Dict:
@@ -327,8 +351,13 @@ def _get_suspects_or_causatives(
     return marked_vars
 
 
-def set_case_clinvar_submission_variants(case_obj: dict):
-    """Sets clinvar_variants and onco_clinvar_variants for a case."""
+def set_case_clinvar_submission_variants(store: MongoAdapter, case_obj: dict):
+    """Sets clinvar_variants and onco_clinvar_variants for a case.
+
+    Args:
+        store: the database adapter to query
+        case_obj: the case to update in place
+    """
 
     is_cancer = case_obj.get("track") == "cancer"
 
@@ -383,7 +412,7 @@ def case(
     partial_causatives = _get_partial_causatives(store, institute_obj, case_obj)
     _populate_assessments(partial_causatives)
 
-    set_case_clinvar_submission_variants(case_obj)
+    set_case_clinvar_submission_variants(store, case_obj)
 
     # check for variants submitted to clinVar but not present in suspects for the case
     clinvar_variants_not_in_suspects = [

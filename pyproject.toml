@@ -1,6 +1,6 @@
 [project]
 name = "scout-browser"
-version = "4.115.2"
+version = "4.116.0"
 description = "Clinical DNA variant visualizer and browser"
 authors = [{name="Chiara Rasi", email="chiara.rasi@scilifelab.se"}, {name="Daniel Nilsson", email="daniel.nilsson@ki.se"}, {name="Robin Andeer", email="robin.andeer@gmail.com"}, {name="Måns Magnusson", email="monsunas@gmail.com"}]
 license = {text = "MIT License"}
@@ -37,7 +37,6 @@ dependencies = [
 	# Everything needed in production
 	"werkzeug",
 	"Flask>=2.0",
-	"Flask-Bootstrap",
 	"Flask-CORS",
 	"path.py", # this is deprecated
 	"markdown",
@@ -61,7 +60,7 @@ dependencies = [
 	"importlib_resources",
 	# webapp login
 	"authlib",
-	"flask-login",
+	"flask-login>=0.6.3",
 	# Parsing
 	"cyvcf2",
 	"configobj",
@@ -70,17 +69,17 @@ dependencies = [
 	"PyYaml>=5.1",
 	"tomli>=2; python_version < '3.11'",
 	# extras
-	"intervaltree==3.0.2",
+	"intervaltree>=3.2.1",
 	"anytree",
 	# Required by scripts
 	"tabulate",
 	"flask-ldap3-login>=1.0.2",
-	"chanjo-report>=4.12.3",
+	"chanjo-report>=4.13.0",
 ]
 
 [project.optional-dependencies]
 coverage=[
-            "chanjo-report",
+            "chanjo-report>=4.13.0",
             "pymysql",
 			"python-dateutil",
         ]
@@ -125,8 +124,9 @@ line-length = 100
 [tool.isort]
 profile = "black"
 
-[tool.uv.sources]
-flask-login = { git = "https://github.com/maxcountryman/flask-login.git", rev = "main" }
+[tool.uv]
+# pyscss is pulled in by chanjo-report but never imported, and it only ships as a source package
+override-dependencies = ["pyscss; sys_platform == 'never'"]
 
 [dependency-groups]
 dev = [
@@ -134,6 +134,7 @@ dev = [
 	"pytest>=5.2",
 	"pytest-flask",
 	"pytest-test-groups",
+	"pytest-xdist",
 	"pytest-cov",
 	"mongomock",
 	"responses",
@@ -143,8 +144,7 @@ dev = [
 	"coverage",
 ]
 docs = [
-	"mkdocs",
-	"mkdocs-material",
+	"zensical",
 	"markdown-include",
 ]
 lint = [

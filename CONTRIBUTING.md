@@ -39,9 +39,41 @@ own feature branch, based on an updated master branch.
     1. _Changelog-enforcer_: Checks if the changelog has been updated with the new changes. The changelog should be updated with a short description of the change and the PR number. A change to the topmost section of the changelog is required for any new functionality or bug fix. This section is named unreleased until a new release, and changes to the latest release number on release branches. For hotfix releases, the changelog-enforcer will not find any changes to the topmost section, as it is written in its entirety in the same PR. In such cases, please add a GitHub label "Skip-Changelog" to the PR. This automatically passes the test.
 	1. _Tests and coverage_: The PR should include tests for the new functionality or bug fix. The tests are run automatically and should pass. If the tests fail, please check the code and fix the issue before requesting a review. The coverage, as tallied by Codecov, should ideally always increase, or stay virtually identical with each PR.
 	1. _Vulture_: Vulture is a tool that finds unused code. It is run on the code and reports if it finds any unused code. Please check the report and remove any unused code before requesting a review.
-	1. _mkdocs_: The documentation is built automatically and should build without errors. If the documentation build fails, please check the code and fix the issue before requesting a review.
+	1. _Zensical_: The documentation is built automatically and should build without errors. If the documentation build fails, please check the code and fix the issue before requesting a review.
 	1. _woke_: Woke is a tool that finds insensitive, inconsiderate, and inconsiderate language in code. It is run on the code and reports if it finds any insensitive language. Please check the report and fix any insensitive language before requesting a review.
 	1. _Docker stage_: The PR is automatically built and ready for download to staging servers. Please check the build logs and fix any issues before requesting a review. Functional testing on staging servers is normally mandatory before merging. Tests are documented with screenshots or terminal output, and can be done by either the PR author or a reviewer, or ideally both.
+
+### Running the tests
+
+The only requirement is Docker. From the repository root, run:
+
+```bash
+make test
+```
+
+This builds a test image with the development dependencies and `wkhtmltopdf` (needed by the PDF report tests), starts a dedicated MongoDB 7 container, runs the suite in parallel with [pytest-xdist](https://pytest-xdist.readthedocs.io/), and removes the database container afterwards. The test MongoDB has no published port, so the tests never reach another database on your machine.
+
+Options:
+
+- `make test WORKERS=0` runs the tests serially. For small subsets this is often faster, since starting the workers takes a few seconds.
+- `make test WORKERS=4` sets the number of parallel workers (the default is `auto`, one per available CPU).
+- `make test TESTS=tests/utils` runs a subset. Any path, file or test id that pytest accepts works, for example `TESTS=tests/utils/test_acmg.py::test_is_benign_1`.
+
+#### Running the tests directly with pytest
+
+You can also run the tests on your machine, without Docker. You need:
+
+- **A MongoDB listening on `localhost:27017`.** The tests create and drop the databases `realtestdb` and `testdb` (with a worker suffix such as `realtestdb_gw0` in parallel runs), so do not point them at a MongoDB holding data you want to keep.
+- **`wkhtmltopdf`** on your `PATH`, for the PDF tests. Debian and Ubuntu packages are unreliable on recent releases, so use the prebuilt binary from the [wkhtml-packaging releases](https://github.com/newinnovations/wkhtml-packaging/releases) that CI uses (`wkhtmltopdf_0.12.6.1-*`).
+- **The dev dependencies:** `uv sync --frozen --dev`. Installing `cyvcf2` can fail on some platforms if compilers or the htslib headers are missing, so install them first if `uv sync` fails.
+
+Then run, from the repository root:
+
+```bash
+uv run pytest -o addopts= tests
+```
+
+`-o addopts=` removes the project's default `-x` option, so the run reports every failure instead of stopping at the first.
 
 ### Coding standards
 

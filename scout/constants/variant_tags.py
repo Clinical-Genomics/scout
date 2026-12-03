@@ -628,26 +628,31 @@ MOSAICISM_OPTIONS = {
         "label": "Suspected in parent",
         "description": "Variant is suspected to be mosaic in a parent sample.",
         "evidence": ["allele_count"],
+        "label_class": "warning",
     },
     2: {
         "label": "Suspected in affected",
         "description": "Variant is suspected to be mosaic in a affected sample.",
         "evidence": ["allele_count"],
+        "label_class": "warning",
     },
     3: {
         "label": "Confirmed in parent",
         "description": "Variant is confirmed to be mosaic in a parent sample.",
         "evidence": ["allele_count"],
+        "label_class": "success",
     },
     4: {
         "label": "Confirmed in affected",
         "description": "Variant is confirmed to be mosaic in a affected sample.",
         "evidence": ["allele_count"],
+        "label_class": "success",
     },
     5: {
         "label": "Not evident in parental reads",
         "description": "Variant was inspected for mosaicism, but not seen in reads from parental samples.",
         "evidence": ["allele_count"],
+        "label_class": "danger",
     },
 }
 
@@ -725,7 +730,20 @@ CALLERS = {
 }
 
 SANGER_OPTIONS = {
+    "Under verification": "bg-primary",
     "True positive": "bg-success",
     "False positive": "bg-danger",
     "Not validated": "bg-secondary",
 }
+
+
+# Representative transcript selection order, with a short human readable reason.
+# Ties keep the (VEP) order of the variant transcripts.
+REPRESENTATIVE_TRANSCRIPT_PRIORITY = [
+    ("is_disease_associated", "Gene panel disease associated transcript"),
+    ("mane_select_transcript", "MANE Select"),
+    ("mane_plus_clinical_transcript", "MANE Plus Clinical"),
+    ("is_primary", "HGNC primary RefSeq transcript"),
+    ("is_canonical", "VEP canonical transcript"),
+    ("refseq_id", "Transcript with a RefSeq identifier"),
+]

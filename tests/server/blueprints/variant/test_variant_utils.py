@@ -10,9 +10,64 @@ from scout.server.blueprints.variant.utils import (
     is_affected,
     populate_dismiss_variant_choices,
     predictions,
+    sort_compounds,
     transcript_str,
+    update_inheritance_model,
+    update_representative_gene,
     update_transcripts_information,
 )
+
+
+def test_update_inheritance_model_omim_only():
+    """Test that only OMIM models end up as OMIM inheritance, whatever the disease term order."""
+    # GIVEN ClinGen and ORPHA disease terms listed before an OMIM term for a gene
+    disease_terms = [
+        {"source": "MONDO", "inheritance": ["SD"]},
+        {"source": "ORPHA", "inheritance": ["XL"]},
+        {"source": "OMIM", "inheritance": ["AR"]},
+    ]
+    variant_gene = {}
+    all_models = set()
+    # WHEN updating the inheritance models
+    update_inheritance_model(variant_gene, all_models, disease_terms)
+    # THEN the OMIM inheritance holds only the OMIM model
+    assert variant_gene["omim_inheritance"] == ["AR"]
+    # THEN all models are kept for the variant
+    assert all_models == {"SD", "XL", "AR"}
+
+
+def test_sort_compounds_for_sv_uses_compound_variant_rank_score():
+    compounds = [
+        {"variant": "lower-rank", "rank_score": 5, "combined_score": 100},
+        {"variant": "same-rank-first", "rank_score": 10, "combined_score": 50},
+        {"variant": "same-rank-second", "rank_score": 10, "combined_score": 100},
+        {"variant": "unranked", "combined_score": 75},
+        {"variant": "higher-rank", "rank_score": 20, "combined_score": 30},
+    ]
+
+    sorted_compounds = sort_compounds(compounds, "sv")
+
+    assert [compound["variant"] for compound in sorted_compounds] == [
+        "higher-rank",
+        "same-rank-first",
+        "same-rank-second",
+        "lower-rank",
+        "unranked",
+    ]
+
+
+def test_sort_compounds_for_snv_uses_combined_score():
+    compounds = [
+        {"variant": "lower-combined", "rank_score": 20, "combined_score": 30},
+        {"variant": "higher-combined", "rank_score": 5, "combined_score": 100},
+    ]
+
+    sorted_compounds = sort_compounds(compounds, "snv")
+
+    assert [compound["variant"] for compound in sorted_compounds] == [
+        "higher-combined",
+        "lower-combined",
+    ]
 
 
 def test_clinsig_human():
@@ -27,7 +82,7 @@ def test_clinsig_human():
         ]
     }
     ## WHEN getting the clinsig
-    clinsigs = clinsig_human(var_obj)
+    clinsigs = clinsig_human(variant_obj=var_obj, clnsig_key="clnsig")
     ## THEN assert there where no objects returned
     clinsig_obj = next(clinsigs)
     assert clinsig_obj["human"] == "Likely benign"
@@ -40,7 +95,7 @@ def test_clinsig_human_no_accession():
         "clnsig": [{"value": "Likely benign", "revstat": "criteria_provided, single submitter"}]
     }
     ## WHEN getting the clinsig
-    clinsigs = clinsig_human(var_obj)
+    clinsigs = clinsig_human(variant_obj=var_obj, clnsig_key="clnsig")
     ## THEN assert there where no objects returned since we skip those wothout accession
     i = 0
     for i, obj in enumerate(clinsigs, 1):
@@ -52,7 +107,7 @@ def test_clinsig_human_no_clnsig():
     ## GIVEN a variant with clinsig info
     var_obj = {}
     ## WHEN getting the clinsig
-    clinsigs = clinsig_human(var_obj)
+    clinsigs = clinsig_human(variant_obj=var_obj, clnsig_key="clnsig")
     ## THEN assert there where no objects returned
     i = 0
     for i, obj in enumerate(clinsigs, 1):
@@ -78,12 +133,10 @@ def test_update_transcripts_information_refseq_id(variant_gene, hgnc_gene):
     ## WHEN updating the transcripts information
     update_transcripts_information(variant_gene, hgnc_gene, variant_obj, genome_build=None)
     ## THEN assert that the tx on variant gene has been given a ref seq id
-    assert variant_gene["transcripts"][0].get("refseq_id") == "NM_001193301"
-    ## THEN assert that the variant obj has refseq ids
-    assert variant_obj["has_refseq"] is True
+    assert variant_gene["transcripts"][0].get("refseq_id") == "NM_022089"
 
 
-def test_update_transcripts_information_refseq_id(variant_gene, hgnc_gene):
+def test_update_transcripts_information_refseq_id_no_primary(variant_gene, hgnc_gene):
     ## GIVEN a variants gene with no primary transcript
     assert variant_gene["transcripts"][0].get("refseq_id") is None
 
@@ -92,8 +145,6 @@ def test_update_transcripts_information_refseq_id(variant_gene, hgnc_gene):
     update_transcripts_information(variant_gene, hgnc_gene, variant_obj, genome_build=None)
     ## THEN assert that the tx on variant gene has been given a ref seq id
     assert variant_gene["transcripts"][0].get("refseq_id") == "NM_022089"
-    ## THEN assert that the variant obj has refseq ids
-    assert variant_obj["has_refseq"] is True
 
 
 def test_update_transcripts_information_is_primary(variant_gene, hgnc_gene):
@@ -482,3 +533,52 @@ def test_populate_dismiss_variant_choices(institute_obj):
     assert len(populate_dismiss_variant_choices(institute_obj=institute_obj)) == len(
         INSTITUTE_DISMISSED_TAGS
     )
+
+
+def test_update_representative_gene_transcript():
+    """Test that the representative gene gets HGVS from its representative transcript."""
+    # GIVEN a variant gene with a canonical and a MANE Select transcript
+    gene = {
+        "hgnc_id": 1,
+        "hgnc_symbol": "POT1",
+        "functional_annotation": "missense_variant",
+        "transcripts": [
+            {"transcript_id": "ENST1", "is_canonical": True, "coding_sequence_name": "c.1A>G"},
+            {
+                "transcript_id": "ENST2",
+                "is_canonical": False,
+                "mane_select_transcript": "NM_003002.4",
+                "coding_sequence_name": "c.274G>T",
+                "protein_sequence_name": "p.Asp92Tyr",
+                "functional_annotations": ["missense_variant"],
+            },
+        ],
+    }
+    variant_obj = {}
+
+    # WHEN updating the representative gene
+    update_representative_gene(variant_obj, [gene])
+
+    # THEN the MANE Select transcript is the representative transcript
+    rep_tx = variant_obj["first_rep_gene"]["representative_transcript"]
+    assert rep_tx["hgvs_c_full"] == "NM_003002.4:c.274G>T"
+    assert rep_tx["hgvs_brief"] == "p.Asp92Tyr"
+
+
+def test_update_transcripts_information_versioned_refseq_transcript(variant_gene, hgnc_gene):
+    """Test that a RefSeq transcript annotated directly by VEP, with a version, is matched to
+    HGNC primary and panel disease associated transcripts."""
+    # GIVEN a variant gene with a versioned RefSeq transcript, not among the Ensembl hgnc transcripts
+    variant_gene["transcripts"] = [{"transcript_id": "NM_000001.4"}]
+    # GIVEN that it is a HGNC primary transcript and disease associated in a panel
+    hgnc_gene["primary_transcripts"] = ["NM_000001"]
+    variant_gene["disease_associated_no_version"] = {"NM_000001"}
+
+    # WHEN updating the transcripts information
+    update_transcripts_information(variant_gene, hgnc_gene, {}, genome_build="37")
+
+    # THEN the RefSeq transcript is flagged as primary and disease associated
+    transcript = variant_gene["transcripts"][0]
+    assert transcript["refseq_id"] == "NM_000001.4"
+    assert transcript["is_primary"] is True
+    assert transcript["is_disease_associated"] is True

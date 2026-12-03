@@ -294,6 +294,8 @@
     <span class="badge bg-success">Validated TP</span>
   {% elif variant.validation == 'False positive' %}
     <span class="badge bg-danger">Validated FP</span>
+  {% elif variant.validation == 'Under verification' %}
+    <span class="badge bg-primary">Under verification</span>
   {% elif variant.sanger_ordered %}
     <span class="badge bg-secondary">Verification ordered</span>
   {% endif %}
@@ -391,6 +393,10 @@
                       </a>
                     {% elif 'ORPHA' in term %}
                       <a class="btn btn-xs btn-secondary text-white" target="_blank" href="https://www.orpha.net/consor/cgi-bin/OC_Exp.php?lng=en&Expert={{term}}">
+                        {{term}}
+                      </a>
+                    {% elif 'MONDO' in term %}
+                      <a class="btn btn-xs btn-secondary text-white" target="_blank" rel="noopener" href="https://search.clinicalgenome.org/kb/conditions/{{term}}">
                         {{term}}
                       </a>
                     {% endif %}
@@ -491,7 +497,7 @@
                     {{ clinical_assessments_badge(variant) }}
                     {{ variant_validation_badge(variant) }}
                     {{ tumor_allele_freq(variant) }}
-                    {% if variant.mosaic_tags %}
+                    {% if variant.mosaic_tags and variant.mosaic_tags != ["5"] %}
                       <span class="badge bg-info">mosaic</span>
                     {% endif %}
                   </div>

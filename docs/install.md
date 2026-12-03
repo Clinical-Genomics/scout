@@ -1,4 +1,7 @@
 # Install Scout
+!!! tip
+    Setting up a production instance? [Setting up Scout at a new site](new-site.md) gives an overview of all the steps, from install to loading your own cases.
+
 This guide will walk you through how to setup a working instance of Scout by cloning the repository from GitHub and installing it with a Python package manager.
 Our best recommendation is to use `uv` as the package manager, but you can also use `pip` if you prefer.
 It is also possible to install Scout in containers and launch it from there.
@@ -117,6 +120,11 @@ scout update hpo --hpoterms hpo.obo --hpo-to-genes phenotype_to_genes.txt
 scout update diseases -f .
 scout update genes -f .
 ```
+
+Disease terms are collected from OMIM, Orphadata and the ClinGen gene-disease validity curations (MONDO terms).
+With `-f`, `scout update diseases` expects the downloaded files from all three sources in the folder,
+including `clingen-gene-disease-summary.csv` from `scout download clingen` (or `scout download everything`).
+ClinGen curations classified as disputed, refuted or with no known disease relationship are not loaded.
 
 A common task is to have a couple of broad screening panels for rare disease genomics set up. We provide automation for two such _in silico_ panels
 out of the box, one with OMIM morbid genes, and one with all PanelApp ``Green`` genes. Here you provide the name of an institute you created that

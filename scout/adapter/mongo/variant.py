@@ -51,10 +51,6 @@ class VariantHandler(VariantLoader):
         """
         gene_panels = gene_panels or []
 
-        # Add a variable that checks if there are any refseq transcripts
-        variant_obj["has_refseq"] = False
-        # We need to check if there are any additional information in the gene panels
-
         # extra_info will hold information from gene panels
         # Collect all extra info from the panels in a dictionary with hgnc_id as keys
         extra_info = {}
@@ -146,7 +142,6 @@ class VariantHandler(VariantLoader):
 
                 refseq_id = hgnc_transcript["refseq_id"]
                 transcript["refseq_id"] = refseq_id
-                variant_obj["has_refseq"] = True
                 # Check if the refseq id are disease associated
                 if refseq_id in disease_associated_no_version:
                     transcript["is_disease_associated"] = True
@@ -158,7 +153,13 @@ class VariantHandler(VariantLoader):
             variant_gene["common"] = hgnc_gene
             # Add the associated disease terms
             variant_gene["disease_terms"] = self.disease_terms_by_gene(
-                hgnc_id, filter_project={"inheritance": 1, "description": 1, "source": 1}
+                hgnc_id,
+                filter_project={
+                    "inheritance": 1,
+                    "description": 1,
+                    "source": 1,
+                    "clingen_gene_validity": 1,
+                },
             )
 
         return variant_obj
@@ -167,7 +168,6 @@ class VariantHandler(VariantLoader):
         self,
         case_id,
         query=None,
-        variant_ids=None,
         category="snv",
         nr_of_variants=10,
         skip=0,
@@ -181,7 +181,6 @@ class VariantHandler(VariantLoader):
         Arguments:
             case_id(str): A string that represents the case
             query(dict): A dictionary with querys for the database
-            variant_ids(List[str])
             category(str): 'sv', 'str', 'snv', 'cancer' or 'cancer_sv'
             nr_of_variants(int): if -1 return all variants
             skip(int): How many variants to skip
@@ -192,10 +191,7 @@ class VariantHandler(VariantLoader):
         """
         LOG.debug("Fetching variants from {0}".format(case_id))
 
-        if variant_ids:
-            nr_of_variants = len(variant_ids)
-
-        elif nr_of_variants == -1:
+        if nr_of_variants == -1:
             nr_of_variants = 0  # This will return all variants
 
         else:
@@ -204,7 +200,6 @@ class VariantHandler(VariantLoader):
         mongo_query = self.build_query(
             case_id,
             query=query,
-            variant_ids=variant_ids,
             category=category,
             build=build,
         )
@@ -222,23 +217,37 @@ class VariantHandler(VariantLoader):
 
         return result
 
-    def count_variants(self, case_id, query, variant_ids, category, build="37"):
+    def count_variants(self, case_id, query, category, build="37"):
         """Returns number of variants
 
         Arguments:
             case_id(str): A string that represents the case
             query(dict): A dictionary with input used to build a database query
-            variant_ids(List[str])
             category(str): 'sv', 'str', 'snv', 'cancer' or 'cancer_sv'
 
         Returns:
              integer
         """
 
-        query = self.build_query(
-            case_id, query=query, variant_ids=variant_ids, category=category, build=build
-        )
+        query = self.build_query(case_id, query=query, category=category, build=build)
         return self.variant_collection.count_documents(query)
+
+    def case_variants_by_variant_ids(
+        self, case_id: str, variant_ids: Iterable[str], projection: Optional[dict] = None
+    ) -> Iterable[dict]:
+        """Return variants of any category from a case, given a list of variant_ids.
+
+        Args:
+            case_id: the case _id
+            variant_ids: (md5) variant_ids, as stored e.g. on events
+            projection: optional MongoDB projection to limit returned fields
+
+        Returns:
+            a pymongo cursor of matching variant documents
+        """
+        return self.variant_collection.find(
+            {"case_id": case_id, "variant_id": {"$in": list(variant_ids)}}, projection
+        )
 
     def variant_update_field(self, variant_id: str, field_name: str, field_value: Any) -> dict:
         """Updates the value of the given key(field_name) in the variant document in the database."""
@@ -397,8 +406,8 @@ class VariantHandler(VariantLoader):
             case_obj = self.case(case_id=case_id, projection=CASE_VERIFIED_PROJECTION)
             if not case_obj or not var_obj:
                 continue  # Take into account that stuff might have been removed from database
-            if var_obj.get("validation") is None or var_obj.get("validation") == "Not validated":
-                continue
+            if var_obj.get("validation") not in ["True positive", "False positive"]:
+                continue  # Not validated, or still under verification
 
             var_obj["case_obj"] = {
                 "display_name": case_obj["display_name"],
@@ -932,21 +941,19 @@ class VariantHandler(VariantLoader):
             event["variant_id"] for event in self.event_collection.find(event_query)
         }
 
-        # Get the variant objects for commented variants, if they exist
-        for var_id in comment_variants:
-            # Skip if we already added the variant
-            if var_id in variants:
-                continue
-            # Get the variant with variant_id (not _id!)
-            variant_obj = self.variant(var_id, case_id=case_id)
-
-            # There could be cases with comments that refers to non existing variants
-            # if a case has been reanalysed
-            if not variant_obj:
-                continue
-
+        # Get the variant objects for commented variants not already added, if they exist.
+        # There could be cases with comments that refer to non existing variants
+        # if a case has been reanalysed
+        for variant_obj in self.case_variants_by_variant_ids(
+            case_id, comment_variants - variants.keys()
+        ):
+            variant_obj = self.add_gene_info(
+                variant_obj=variant_obj, build=case_obj["genome_build"]
+            )
+            if variant_obj["chromosome"] in ["X", "Y"]:
+                variant_obj["is_par"] = is_par(variant_obj["chromosome"], variant_obj["position"])
             variant_obj["is_commented"] = True
-            variants[var_id] = variant_obj
+            variants[variant_obj["variant_id"]] = variant_obj
 
         return variants.values(), n_unique_dismissed
 
