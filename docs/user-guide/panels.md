@@ -122,4 +122,10 @@ Gene additions, edits and deletions, including those from **Modify** on the Gene
 
 Saving pending changes, and editing the name or description, need edit permission on the panel.
 
+Click **Save / audit** under the full name and description to record that the panel has been
+reviewed, even if neither field has changed. This updates the **Audit date** without changing the
+panel version or creation date. The **Date** field continues to show the creation date and, for
+deleted panels, the deletion date. Until the panel is audited separately, the audit date reflects
+the panel date stored at loading or its last update.
+
 When a new version is saved, the previous version is archived. Archived versions can still be viewed and used, but their genes can not be edited.

@@ -35,7 +35,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Brief variant descriptions show p. for protein altering variants and c. otherwise (#6737)
 - Sort compounds for structural variants by rank score, preserving input order for ties (#6761)
 - Removed unused `has_refseq` key from variant objects (#6771)
-- Clicking the gene panel Save button (under Full name and Description) updates the panel date even when neither the name nor the description changes. Panel version doesn't increment (#6724)
+- Clicking the gene panel Save / audit button updates a separately displayed audit date without changing the creation date or panel version, even when neither the name nor the description changes (#6724)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)

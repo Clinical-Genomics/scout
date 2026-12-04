@@ -79,7 +79,7 @@
             </button>
             <button type="submit" name="update_description" value="update_description"
                     class="btn btn-sm btn-primary">
-              Save
+              Save / audit
             </button>
           </div>
         </div>
@@ -97,7 +97,11 @@
       </li>
       <li class="list-group-item">
         <label for="date">Date</label>
-        <span class="float-end" id="date">{{panel.date.date()}}</span>
+        <span class="float-end" id="date">{{panel._id.generation_time.strftime('%Y-%m-%d')}} {% if panel.hidden %} deleted:{{ panel.date.date()}} {% endif %}</span>
+      </li>
+      <li class="list-group-item">
+        <label for="audit_date">Audit date</label>
+        <span class="float-end" id="audit_date">{{ panel.date.date() }}</span>
       </li>
       <li class="list-group-item">
           <label for="mainainer">Maintainers</label>

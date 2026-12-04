@@ -28,6 +28,10 @@ def test_panel_get(client, real_panel_database):
     assert panel_obj["panel_name"].encode() in resp.data
     # assert panel_obj['version'] in resp.data
     assert resp.data.count('href="/genes/'.encode()) == len(panel_obj["genes"])
+    html = resp.get_data(as_text=True)
+    assert f'id="date">{panel_obj["_id"].generation_time.strftime("%Y-%m-%d")}' in html
+    assert f'id="audit_date">{panel_obj["date"].date()}</span>' in html
+    assert "Save / audit" in html
 
 
 def test_panel_update_description(app):
