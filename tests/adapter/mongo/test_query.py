@@ -595,47 +595,13 @@ def test_build_clinsig_high_confidence_plus_region_and_gnomad(real_variant_datab
         assert (gnomad_filter and anno_filter) or clisig_filter
 
 
-def test_build_spidex_not_reported(adapter):
+def test_build_spliceai_score(adapter):
     case_id = "cust000"
-    spidex_human = ["not_reported"]
-
-    query = {"spidex_human": spidex_human}
+    query = {"spliceai_score": 0.2}
 
     mongo_query = adapter.build_query(case_id, query=query)
 
-    assert mongo_query["$and"] == [{"$or": [{"spidex": NOT_EXISTS}]}]
-
-
-def test_build_spidex_high(adapter):
-    case_id = "cust000"
-    spidex_human = ["high"]
-
-    query = {"spidex_human": spidex_human}
-
-    mongo_query = adapter.build_query(case_id, query=query)
-
-    assert mongo_query["$and"] == [
-        {
-            "$or": [
-                {
-                    "$or": [
-                        {
-                            "$and": [
-                                {"spidex": {"$gt": -float("inf")}},
-                                {"spidex": {"$lt": -2}},
-                            ]
-                        },
-                        {
-                            "$and": [
-                                {"spidex": {"$gt": 2}},
-                                {"spidex": {"$lt": float("inf")}},
-                            ]
-                        },
-                    ]
-                }
-            ]
-        }
-    ]
+    assert mongo_query["$and"] == [{"genes.spliceai_score": {"$gt": 0.2}}]
 
 
 def test_build_has_clnsig(

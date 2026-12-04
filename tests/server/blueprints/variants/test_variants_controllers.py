@@ -129,7 +129,7 @@ def test_hide_compounds_follow_filter(app, variant_obj):
     assert compounds[0]["is_dismissed"]
 
 
-def test_hide_compounds_follow_filter_spidex(app, variant_obj):
+def test_hide_compounds_follow_filter_spliceai(app, variant_obj):
     """Test hiding compounds from view given hide compounds follow filter options"""
 
     # GIVEN a variant
@@ -141,7 +141,7 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
         "end": variant_obj["position"] + 3,
         "reference": "A",
         "alternative": "G",
-        "spidex": -1.5,  # medium
+        "genes": [{"hgnc_id": 0, "spliceai_score": 0.2}],
     }
     store.variant_collection.insert_one(compound_variant_obj)
 
@@ -153,8 +153,8 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
     # GIVEN a variant with the other variant as an only compound
     variant_obj["compounds"] = [compound_variant_dict]
 
-    # WHEN asking for hiding compounds with higher rank score threshold
-    query_form = {"spidex_human": ["high"], "compound_follow_filter": True}
+    # WHEN asking for compounds with a higher SpliceAI score
+    query_form = {"spliceai_score": 0.5, "compound_follow_filter": True}
 
     # WHEN calling the function
     hide_compounds_query(store, variant_obj, query_form)
@@ -171,8 +171,8 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
     # GIVEN a variant with the other variant as an only compound
     variant_obj["compounds"] = [compound_variant_dict]
 
-    # WHEN asking for hiding compounds within the spidex score interval
-    query_form = {"spidex_human": ["medium"], "compound_follow_filter": True}
+    # WHEN asking for compounds below the SpliceAI score
+    query_form = {"spliceai_score": 0.19, "compound_follow_filter": True}
 
     # WHEN calling the function
     hide_compounds_query(store, variant_obj, query_form)
@@ -189,8 +189,10 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
     # GIVEN a variant with the other variant as an only compound
     variant_obj["compounds"] = [compound_variant_dict]
 
-    # WHEN asking for hiding compounds within a spidex score interval with both the containing and the higher level
-    query_form = {"spidex_human": ["medium", "high"], "compound_follow_filter": True}
+    # WHEN another gene has a score above the SpliceAI threshold
+    compound_variant_obj["genes"].append({"hgnc_id": 1, "spliceai_score": 0.9})
+    store.variant_collection.replace_one({"_id": "a_compound"}, compound_variant_obj)
+    query_form = {"spliceai_score": 0.5, "compound_follow_filter": True}
 
     # WHEN calling the function
     hide_compounds_query(store, variant_obj, query_form)
