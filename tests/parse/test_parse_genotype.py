@@ -15,8 +15,10 @@ from scout.parse.variant.genotype import (
     parse_genotype,
     parse_genotypes,
 )
+from scout.server.blueprints.variant.utils import get_str_mc
 
 one_cnvnator = "tests/parse/vcfs/one_cnvnator.vcf"
+exphun_vcf = "scout/demo/REViewer_test_data/justhusky_exphun_hugelymodelbat.vcf"
 
 
 def test_parse_genotype(variants):
@@ -274,6 +276,31 @@ def test_parse_expansion_hunter_repcn(raw_gt, repcn, expected):
             raise KeyError(key)
 
     assert _parse_format_entry_repcn(FakeVariant(), 0) == expected
+
+
+def test_parse_expansion_hunter_repcn_vcf_records():
+    """Parse reference and missing ExpansionHunter calls from the real test VCF."""
+    vcf = VCF(exphun_vcf)
+    try:
+        sample_id = vcf.samples[0]
+        individual = {"individual_id": sample_id, "display_name": sample_id}
+        variants = {
+            variant.INFO.get("VARID"): variant
+            for variant in vcf
+            if variant.INFO.get("VARID") in {"HTT_CCG", "ARX_PRTS"}
+        }
+
+        reference_call = parse_genotype(variants["HTT_CCG"], individual, 0)
+        missing_call = parse_genotype(variants["ARX_PRTS"], individual, 0)
+
+        assert reference_call["genotype_call"] == "0/0"
+        assert reference_call["ref_mc"] == 9
+        assert reference_call["alt_mc"] is None
+        assert missing_call["genotype_call"] == "."
+        assert missing_call["ref_mc"] is None
+        assert missing_call["alt_mc"] is None
+    finally:
+        vcf.close()
 
 
 def test_get_phase_set():
