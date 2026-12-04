@@ -193,7 +193,7 @@
                 {% endif %}
               </td>
               <td>
-                <a href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
+                <a target="_blank" rel="noopener" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
                   {{ gene.symbol }}
                 </a>
               </td>
