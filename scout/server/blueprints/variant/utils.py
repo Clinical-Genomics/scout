@@ -777,40 +777,33 @@ def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) 
 
 def get_str_mc(variant_obj: dict) -> Optional[int]:
     """Return the called STR repeat count, preserving reference and missing calls."""
-    NUM = re.compile(r"\d+")
-
-    has_alt_call = False
-    has_ref_call = False
-    alt_mc = None
-    ref_mc = None
+    alt_samples = []
+    ref_samples = []
 
     for sample in variant_obj["samples"]:
-        genotype_call = sample.get("genotype_call", "")
-        alleles = re.split(r"[/|]", genotype_call)
-        if not alleles or any(not allele.isdigit() for allele in alleles):
+        alleles = re.split(r"[/|]", sample.get("genotype_call", ""))
+        if not alleles or not all(allele.isdigit() for allele in alleles):
             continue
 
-        if any(int(allele) > 0 for allele in alleles):
-            has_alt_call = True
-            sample_alt_mc = sample.get("alt_mc")
-            if sample_alt_mc is not None:
-                alt_mc = sample_alt_mc
+        if any(allele != "0" for allele in alleles):
+            alt_samples.append(sample)
         else:
-            has_ref_call = True
-            sample_ref_mc = sample.get("ref_mc")
-            if sample_ref_mc is not None:
-                ref_mc = sample_ref_mc
+            ref_samples.append(sample)
 
-    if has_alt_call:
-        if alt_mc is not None:
-            return alt_mc
-        alt_num = NUM.search(variant_obj["alternative"])
-        if alt_num:
-            return int(alt_num.group())
-    elif has_ref_call:
-        if ref_mc is not None:
-            return ref_mc
+    if alt_samples:
+        for sample in reversed(alt_samples):
+            if sample.get("alt_mc") is not None:
+                return sample["alt_mc"]
+        alt_num = re.search(r"\d+", variant_obj["alternative"])
+        return int(alt_num.group()) if alt_num else None
+
+    if ref_samples:
+        for sample in reversed(ref_samples):
+            if sample.get("ref_mc") is not None:
+                return sample["ref_mc"]
         return variant_obj.get("str_ref")
+
+    return None
 
 
 def get_variant_genome_build(variant_obj: dict, case_obj: dict) -> str:
