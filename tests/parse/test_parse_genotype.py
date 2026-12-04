@@ -134,6 +134,27 @@ def test_parse_pathologic_struc(one_trgt_variant, one_individual):
     assert gt_call["alt_mc"] == 0
 
 
+def test_parse_trgt_mc_missing_allele_is_none():
+    """Keep a missing MC allele distinct from a motif count of zero."""
+
+    class FakeVariant:
+        FORMAT = ["MC"]
+
+        def __init__(self):
+            self.genotypes = [[0, 1, False]]
+            self.INFO = {}
+
+        def format(self, key):
+            if key == "MC":
+                return ["8,."]
+            raise KeyError(key)
+
+    mc_ref, mc_alt = _parse_format_entry_trgt_mc(FakeVariant(), 0)
+
+    assert mc_ref == 8
+    assert mc_alt is None
+
+
 @pytest.mark.parametrize(
     "format_keys, format_dict, expected",
     [
