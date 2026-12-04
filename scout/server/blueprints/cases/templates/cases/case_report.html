@@ -774,7 +774,7 @@
             {% for gene in variant.genes %}
               <tr>
                 <td>
-                  <a style="text-decoration:none;" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
+                  <a target="_blank" rel="noopener" style="text-decoration:none;" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
                   {{ gene.common.hgnc_symbol if gene.common else gene.hgnc_id }}
                   </a>
                 </td>
@@ -1166,7 +1166,7 @@
           {% for gene in variant.genes %}
             <tr>
               <td>
-                <a style="text-decoration:none;" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
+                <a target="_blank" rel="noopener" style="text-decoration:none;" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
                 {{ gene.common.hgnc_symbol if gene.common else gene.hgnc_id }}
                 </a>
               </td>
@@ -1240,7 +1240,7 @@
           <tr class="bg-warning">
         {% endif %}
           <td><span class="badge bg-info">{{variant.category | upper}}</span></td>
-          <td>{{ variant.str_mc or "." }}</td>
+          <td>{% if variant.str_mc is not none %}{{ variant.str_mc }}{% else %}.{% endif %}</td>
           <td>{{ variant.str_ref or "." }}</td>
           <td>
             {% if variant.chromosome == variant.end_chrom %}

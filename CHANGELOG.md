@@ -23,6 +23,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - TRGT waterfall plots next to the allele plots on the STR reviewer page (side by side when there is room), with all plots for the page requested from Scout-REViewer-service in parallel. Needs Scout-REViewer-service 0.3 (#6770)
 - `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6758)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
+- Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -42,6 +43,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Brief variant descriptions show p. for protein altering variants and c. otherwise (#6737)
 - Sort compounds for structural variants by rank score, preserving input order for ties (#6761)
 - Removed unused `has_refseq` key from variant objects (#6771)
+- Consistent tab navigation: links from hub pages (variant and case lists, case page, variant page) to genes, panels, cases, variants, classifications and variant lists open in a new tab, while sidebar menu entries stay in the same tab (#6780)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
@@ -57,6 +59,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant page OMIM inheritance column no longer picks up models from ORPHA terms listed before an OMIM term for the gene (#6748)
 - Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
 - `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
+- Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6779)
 
 ## [4.116]
 ### Added

@@ -637,7 +637,7 @@
               </a>
             </td>
             <td><!-- Case -->
-              <a href="{{ url_for('cases.case',
+              <a target="_blank" rel="noopener" href="{{ url_for('cases.case',
                                         institute_id=institute._id,
                                         case_name=case.display_name) }}">
                 {{ case.display_name }}

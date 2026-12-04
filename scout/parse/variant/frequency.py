@@ -10,7 +10,7 @@ THOUSAND_GENOMES_MAX_KEYS = ["1000G_MAX_AF"]
 EXAC_KEYS = ["EXACAF"]
 EXAC_MAX_KEYS = ["ExAC_MAX_AF", "EXAC_MAX_AF", "EXACMAX_AF", "EXACMAXAF"]
 
-# gnomAD has both SNV and SV
+# GnomAD has both SNV and SV
 GNOMAD_INFO_KEYS = ["GNOMADAF", "GNOMAD_AF", "gnomADg_AF", "gnomad_svAF", "gnomad_af"]
 GNOMAD_INFO_MAX_KEYS = [
     "gnomADg_AF_POPMAX",
@@ -31,6 +31,18 @@ GNOMAD_WES_OBS = ["GNOMAD_WES_AC"]
 GNOMAD_WES_NHOMALT = ["GNOMAD_WES_nhomalt"]
 GNOMAD_WES_NHOMALT_XX = ["GNOMAD_WES_nhomalt_XX"]
 GNOMAD_WES_NHOMALT_XY = ["GNOMAD_WES_nhomalt_XY"]
+GNOMAD_MT_HOM_AF = ["GNOMAD_MTAF_hom", "GNOMAD_MT_AF_HOM"]
+GNOMAD_MT_HET_AF = ["GNOMAD_MTAF_het", "GNOMAD_MT_AF_HET"]
+GNOMAD_MT_HOM_AC = ["GNOMAD_MTAC_hom"]
+GNOMAD_MT_HET_AC = ["GNOMAD_MTAC_het"]
+GNOMAD_MT_AN = ["GNOMAD_MTAN"]
+GNOMAD_MT_ANNOTATIONS = [
+    (GNOMAD_MT_HOM_AF, "gnomad_mt_homoplasmic"),
+    (GNOMAD_MT_HET_AF, "gnomad_mt_heteroplasmic"),
+    (GNOMAD_MT_HOM_AC, "gnomad_mt_homoplasmic_ac"),
+    (GNOMAD_MT_HET_AC, "gnomad_mt_heteroplasmic_ac"),
+    (GNOMAD_MT_AN, "gnomad_mt_an"),
+]
 
 # SV
 CLINGEN_BENIGN_KEYS = [
@@ -91,9 +103,8 @@ def parse_frequencies(variant, transcripts):
     update_frequency_from_vcf(frequencies, variant, THOUSAND_GENOMES_KEYS, "thousand_g")
     update_frequency_from_vcf(frequencies, variant, THOUSAND_GENOMES_MAX_KEYS, "thousand_g_max")
 
-    # For mitochondrial variants, keep both "hom" and "het" freqs
-    update_frequency_from_vcf(frequencies, variant, ["GNOMAD_MT_AF_HOM"], "gnomad_mt_homoplasmic")
-    update_frequency_from_vcf(frequencies, variant, ["GNOMAD_MT_AF_HET"], "gnomad_mt_heteroplasmic")
+    for key_list, new_key in GNOMAD_MT_ANNOTATIONS:
+        update_frequency_from_vcf(frequencies, variant, key_list, new_key)
 
     # These are SV-specific frequencies
     update_frequency_from_vcf(frequencies, variant, ["left_1000GAF"], "thousand_g_left")

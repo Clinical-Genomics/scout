@@ -7,6 +7,7 @@ from scout.server.blueprints.variant.utils import (
     evaluation,
     frequencies,
     frequency,
+    get_str_mc,
     is_affected,
     populate_dismiss_variant_choices,
     predictions,
@@ -34,6 +35,15 @@ def test_update_inheritance_model_omim_only():
     assert variant_gene["omim_inheritance"] == ["AR"]
     # THEN all models are kept for the variant
     assert all_models == {"SD", "XL", "AR"}
+
+
+def test_get_str_mc_preserves_zero_motif_count():
+    variant = {
+        "alternative": "CAG",
+        "samples": [{"genotype_call": "0/1", "alt_mc": 0}],
+    }
+
+    assert get_str_mc(variant) == 0
 
 
 def test_sort_compounds_for_sv_uses_compound_variant_rank_score():
@@ -251,6 +261,35 @@ def test_frequency_common():
     freq_str = frequency(var)
     ## THEN assert that the variant is common
     assert freq_str == "common"
+
+
+def test_mitochondrial_gnomad_frequencies():
+    variant = {
+        "category": "snv",
+        "chromosome": "MT",
+        "gnomad_mt_homoplasmic_frequency": 0.001,
+        "gnomad_mt_heteroplasmic_frequency": 0,
+        "gnomad_mt_homoplasmic_ac": 0,
+        "gnomad_mt_heteroplasmic_ac": 4,
+        "gnomad_mt_an": 5000,
+    }
+
+    displayed_frequencies = frequencies(variant)
+
+    assert [entry[0] for entry in displayed_frequencies] == [
+        "GnomAD MT, homoplasmic",
+        "GnomAD MT, heteroplasmic",
+        "GnomAD MT, homoplasmic AC",
+        "GnomAD MT, heteroplasmic AC",
+        "GnomAD MT, AN",
+    ]
+    assert [entry[1] for entry in displayed_frequencies] == [
+        0.001,
+        0,
+        0,
+        4,
+        5000,
+    ]
 
 
 def test_tx_str():
