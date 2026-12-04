@@ -49,7 +49,7 @@
         <div class="d-flex w-100 justify-content-start align-items-center">
           <span class="fa fa-tag fa-fw me-3"></span>
           <span class="menu-collapsed">
-            <a href="{{ url_for('panels.panel', panel_id=panel.panel_id, case_id=case._id, institute_id=institute._id) }}">
+            <a target="_blank" rel="noopener" href="{{ url_for('panels.panel', panel_id=panel.panel_id, case_id=case._id, institute_id=institute._id) }}">
               {{ panel.display_name|truncate(18, True) }}
             </a>
             {% if case.outdated_panels and panel.panel_name in case.outdated_panels %}

@@ -106,21 +106,21 @@
     <td>
       {% if case.is_research %}
         {% if case.vcf_files.vcf_snv %}
-          <a href="{{ url_for('variants.variants', institute_id=case.owner, case_name=case.display_name, variant_type='research') }}">Research SNV and INDELs</a>
+          <a target="_blank" rel="noopener" href="{{ url_for('variants.variants', institute_id=case.owner, case_name=case.display_name, variant_type='research') }}">Research SNV and INDELs</a>
         {% elif case.vcf_files.vcf_cancer %}
-          <a href="{{ url_for('variants.cancer_variants', institute_id=case.owner, case_name=case.display_name, variant_type='research') }}">Research Somatic Variants</a>
+          <a target="_blank" rel="noopener" href="{{ url_for('variants.cancer_variants', institute_id=case.owner, case_name=case.display_name, variant_type='research') }}">Research Somatic Variants</a>
         {% endif %}
       {% else %}
         {% if case.vcf_files.vcf_snv %}
-          <a href="{{ url_for('variants.variants', institute_id=case.owner, case_name=case.display_name, variant_type='clinical', gene_panels=case.panels|selectattr('is_default')|map(attribute='panel_name')|list) }}">Clinical SNV and INDELs</a>
+          <a target="_blank" rel="noopener" href="{{ url_for('variants.variants', institute_id=case.owner, case_name=case.display_name, variant_type='clinical', gene_panels=case.panels|selectattr('is_default')|map(attribute='panel_name')|list) }}">Clinical SNV and INDELs</a>
         {% elif case.vcf_files.vcf_cancer %}
-          <a href="{{ url_for('variants.cancer_variants', institute_id=case.owner, case_name=case.display_name, variant_type='clinical') }}">Clinical Somatic Variants</a>
+          <a target="_blank" rel="noopener" href="{{ url_for('variants.cancer_variants', institute_id=case.owner, case_name=case.display_name, variant_type='clinical') }}">Clinical Somatic Variants</a>
         {% elif case.vcf_files.vcf_cancer_sv %}
-          <a href="{{ url_for('variants.cancer_sv_variants', institute_id=case.owner, case_name=case.display_name, variant_type='clinical') }}">Clinical Somatic Structural Variants</a>
+          <a target="_blank" rel="noopener" href="{{ url_for('variants.cancer_sv_variants', institute_id=case.owner, case_name=case.display_name, variant_type='clinical') }}">Clinical Somatic Structural Variants</a>
         {% elif case.vcf_files.vcf_fusion %}
-          <a href="{{ url_for('variants.fusion_variants', institute_id=case.owner, case_name=case.display_name, variant_type='clinical') }}">Clinical Fusion Variants</a>
+          <a target="_blank" rel="noopener" href="{{ url_for('variants.fusion_variants', institute_id=case.owner, case_name=case.display_name, variant_type='clinical') }}">Clinical Fusion Variants</a>
         {% elif case.individuals|rejectattr('bionano_access', 'undefined')|rejectattr('bionano_access', 'none')|list|length > 0 %}
-          <a href="{{ url_for('cases.bionano', institute_id=institute._id, case_name=case.display_name) }}">Optical Genome Mapping BioNano FSHD</a>
+          <a target="_blank" rel="noopener" href="{{ url_for('cases.bionano', institute_id=institute._id, case_name=case.display_name) }}">Optical Genome Mapping BioNano FSHD</a>
         {% endif %}
       {% endif %}
     </td>
@@ -292,12 +292,12 @@
   {% for panel in case.panels if panel.is_default %}
     {% set count.count = count.count + 1 %}
     {% if count.count < 3 %}
-      <a href="{{ url_for('panels.panel', panel_id=panel.panel_id, case_id=case._id, institute_id=institute._id) }}">
+      <a target="_blank" rel="noopener" href="{{ url_for('panels.panel', panel_id=panel.panel_id, case_id=case._id, institute_id=institute._id) }}">
         {{ panel.panel_name }}
       </a>
       {% set count.displayed = count.displayed + 1 %}
     {% else %}
-      <a href="{{ url_for('cases.case', institute_id=case.owner, case_name=case.display_name) }}">
+      <a target="_blank" rel="noopener" href="{{ url_for('cases.case', institute_id=case.owner, case_name=case.display_name) }}">
         ...
       </a>
     {% endif %}
