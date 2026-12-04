@@ -36,6 +36,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Brief variant descriptions show p. for protein altering variants and c. otherwise (#6737)
 - Sort compounds for structural variants by rank score, preserving input order for ties (#6761)
 - Removed unused `has_refseq` key from variant objects (#6771)
+- Consistent tab navigation: links from hub pages (variant and case lists, case page, variant page) to genes, panels, cases, variants, classifications and variant lists open in a new tab, while sidebar menu entries stay in the same tab (#6780)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
@@ -51,6 +52,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant page OMIM inheritance column no longer picks up models from ORPHA terms listed before an OMIM term for the gene (#6748)
 - Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
 - `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
+- Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6779)
 - Parse STR `PathologicStruc` in the Stranger Integer list format (`0,1,2,6`) as well as the old string list format (`[0, 1, 2, 6]`), and no longer count all motifs when the only pathologic motif is motif 0 (#6726)
 
 ## [4.116]
