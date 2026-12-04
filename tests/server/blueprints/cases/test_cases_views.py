@@ -740,6 +740,46 @@ def test_case_report(app, institute_obj, case_obj):
         assert resp.status_code == 200
 
 
+def test_case_report_cnv_classification(app, institute_obj, case_obj, user_obj, sv_variant_obj):
+    """Test that the general report shows CNV points and criteria for a causative SV."""
+
+    # GIVEN a causative SV in the case with a CNV gain classification
+    sv_variant_obj["case_id"] = case_obj["_id"]
+    store.variant_collection.insert_one(sv_variant_obj)
+    store.case_collection.update_one(
+        {"_id": case_obj["_id"]}, {"$set": {"causatives": [sv_variant_obj["_id"]]}}
+    )
+    with app.test_request_context():
+        store.submit_evaluation(
+            sv_variant_obj,
+            user_obj,
+            institute_obj,
+            case_obj,
+            "a link",
+            criteria=[{"term": "2A", "points": 1.0, "comment": "Covers a TS gene"}],
+            classification_type="cnv_gain",
+        )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN opening the general case report
+        resp = client.get(
+            url_for(
+                "cases.case_report",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+            )
+        )
+
+        # THEN the CNV score and criteria are shown
+        assert resp.status_code == 200
+        html = resp.data.decode()
+        assert "CNV gain score 1.00" in html
+        assert "2A (+1.00)" in html
+        assert "Covers a TS gene" in html
+
+
 def test_case_diagnosis(
     app, institute_obj, case_obj, test_omim_database_term, mocker, mock_redirect
 ):

@@ -329,6 +329,37 @@ def test_evaluation(real_variant_database):
     assert updated_eval["institute"] == institute
 
 
+def test_evaluation_cnv(real_variant_database):
+    """Test that a CNV evaluation is decorated with its points rather than a SNV temperature."""
+    ## GIVEN a populated database
+    store = real_variant_database
+    var = store.variant_collection.find_one()
+    user = store.user_collection.find_one()
+    institute = store.institute_collection.find_one()
+    case = store.case_collection.find_one()
+
+    ## WHEN adding a CNV loss evaluation
+    store.submit_evaluation(
+        var,
+        user,
+        institute,
+        case,
+        "a link",
+        criteria=[{"term": "2A", "points": 1.0}, {"term": "5B", "points": -0.45}],
+        classification_type="cnv_loss",
+    )
+    eval_obj = store.acmg_collection.find_one({"classification_type": "cnv_loss"})
+
+    ## THEN the classification is given by the points
+    assert eval_obj["classification"] == "uncertain_significance"
+
+    ## THEN the evaluation is shown with its CNV points
+    updated_eval = evaluation(store, eval_obj)
+    assert updated_eval["cnv_acmg"]["points"] == 0.55
+    assert "bayesian_acmg" not in updated_eval
+    assert updated_eval["classification"]["short"] == "VUS"
+
+
 def test_ccv_evaluation(real_variant_database):
     ## GIVEN a populated database
     store = real_variant_database
