@@ -36,7 +36,6 @@ from scout.constants import (
     MANUAL_RANK_OPTIONS,
     MOSAICISM_OPTIONS,
     SEVERE_SO_TERMS,
-    SPIDEX_HUMAN,
     SV_EXPORT_HEADER,
     VARIANTS_TARGET_FROM_CATEGORY,
 )
@@ -925,39 +924,31 @@ def _compound_follow_filter_clnsig(
     return False
 
 
-def _compound_follow_filter_spidex(
+def _compound_follow_filter_spliceai(
     compound: dict, compound_var_obj: dict, query_form: dict
 ) -> bool:
-    """When compound follow filter is selected, apply relevant settings from the query filter onto dismissing compounds.
+    """Apply the SpliceAI threshold when compounds follow the variant filter.
 
-    There are some filter options that are rather unique, like the leveled spidex one. SPIDEX score levels are symmetric
-    around 0, with different level ranges, so that e.g. the intervals [-1, -2] and [1, 2] are both medium.
-    The spidex score on the variant object is a scalar. The user selects one or more levels such as "medium" to filter in
-    the query.
-
-    Returns boolean, true if the compound was hidden.
+    Return whether the compound was hidden.
     """
-    spidex_human = query_form.get("spidex_human")
-    if spidex_human:
-        compound_spidex = compound_var_obj.get("spidex")
-        if compound_spidex is not None:
-            keep = any(
-                level in spidex_human
-                and (
-                    (
-                        compound_spidex > SPIDEX_HUMAN[level]["neg"][0]
-                        and compound_spidex < SPIDEX_HUMAN[level]["neg"][1]
-                    )
-                    or (
-                        compound_spidex > SPIDEX_HUMAN[level]["pos"][0]
-                        and compound_spidex < SPIDEX_HUMAN[level]["pos"][1]
-                    )
-                )
-                for level in SPIDEX_HUMAN
-            )
-            if not keep:
-                compound["is_dismissed"] = True
-                return True
+    raw_threshold = query_form.get("spliceai_score")
+    if raw_threshold is None:
+        return False
+
+    try:
+        threshold = float(raw_threshold)
+    except (TypeError, ValueError):
+        flash(f"error converting {raw_threshold}", category="error")
+        return False
+
+    scores = [
+        gene["spliceai_score"]
+        for gene in compound_var_obj.get("genes", [])
+        if gene.get("spliceai_score") is not None
+    ]
+    if not scores or max(scores) < threshold:
+        compound["is_dismissed"] = True
+        return True
 
     return False
 
@@ -989,7 +980,7 @@ def compound_follow_filter(compound: dict, compound_var_obj: dict, query_form: d
     if _compound_follow_filter_clnsig(compound, compound_var_obj, query_form):
         return
 
-    if _compound_follow_filter_spidex(compound, compound_var_obj, query_form):
+    if _compound_follow_filter_spliceai(compound, compound_var_obj, query_form):
         return
 
 

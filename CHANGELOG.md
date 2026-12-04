@@ -29,6 +29,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - ADR 0007 renamed and reworded to refer to authorization by Scout's user list (#6742)
 - Documented gene panel maintainers, editing panels in the web interface, and maintaining panels from the command line (#6750)
 - Display pending gene panel changes alphabetically by gene symbol (#6754)
+- Replace the SPIDEX variant filter with a SpliceAI score threshold (#6777)
 - The coverage report in the case PDF report is fetched from the new `/report/body` route of `chanjo-report`, which returns only the report with tables that fit the page, instead of cutting the `<body>` out of `/report` where wide tables were clipped. Requires `chanjo-report` 4.13.0 (#6759). The `/report/body` route is public like `/report`, so the PDF no longer includes the login page when the request has no user session, and a failed request shows a placeholder
 - Switch documentation builds and GitHub Pages deployment from MkDocs to Zensical (#6760)
 - Shared representative transcript selection (panel disease associated, MANE Select, MANE Plus Clinical, HGNC primary, VEP canonical) with transcript HGVS, used on the cancer variant summary (#6737)
@@ -53,6 +54,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
 - `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
 - Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6779)
+- Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
 
 ## [4.116]
 ### Added
