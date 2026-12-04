@@ -493,7 +493,9 @@ _SECTION_4_AND_5_GROUPS = [
     ["4F", "4G", "4H"],
     ["4I", "4K"],
     ["4J", "4K"],
-    ["4L", "4M"],
+    # The calculator only enforces 4L/4M, but its markup and labels mark all of 4L-4O as exclusive.
+    # Scoring several case-control studies with differing results would need this group split.
+    ["4L", "4M", "4N", "4O"],
     ["5A", "5B", "5C", "5D", "5E", "5F", "5G", "5H"],
 ]
 

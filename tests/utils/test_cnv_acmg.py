@@ -120,6 +120,9 @@ def test_get_cnv_acmg_conflicts():
     assert len(conflicts) == 1
     assert "1B, 2A" in conflicts[0]
     assert get_cnv_acmg_conflicts(CNV_GAIN, ["4I", "4K"])
+    # 4L-4O are case-control / population observations that exclude each other
+    assert get_cnv_acmg_conflicts(CNV_GAIN, ["4L", "4N"])
+    assert get_cnv_acmg_conflicts(CNV_LOSS, ["4M", "4O"])
     assert get_cnv_acmg_conflicts(CNV_GAIN, ["1A", "2A", "3A", "4A", "5A"]) == []
 
 

@@ -32,6 +32,9 @@ causatives, case reports, ClinVar submissions and filters.
   evaluation reverts it to the previous one, whatever its type.
 - The rubrics are reimplemented in `scout/constants/cnv_acmg.py` and `scout/utils/cnv_acmg.py`,
   following the ClinGen calculator for points, ranges and which criteria may not be combined.
+  One deviation: 4L, 4M, 4N and 4O exclude each other. The calculator only enforces 4L/4M, though
+  its markup marks all four as exclusive. Revisit if several studies with differing results need
+  to be scored together.
   Points outside a criterion's range are limited to it. The class is given by the rounded total:
   P ≥ 0.99, LP 0.90 to 0.98, VUS -0.89 to 0.89, LB -0.90 to -0.98, B ≤ -0.99.
 - The form (`variant.variant_cnv_acmg`) shows hints but does not check criteria: the number of
