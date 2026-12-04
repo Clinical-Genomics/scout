@@ -4,6 +4,7 @@ from scout.adapter.mongo import MongoAdapter
 from scout.constants import GENOME_REGION, INHERITANCE_PALETTE
 from scout.server.blueprints.cases.controllers import _get_events, _populate_case_individuals
 from scout.server.blueprints.dark_regions.helpers import SMN_HGNC_IDS, _get_paraphrase_regions
+from scout.server.blueprints.findings.controllers import dark_region_findings
 from scout.server.utils import case_has_alignments, get_case_genome_build
 
 LOG = logging.getLogger(__name__)
@@ -47,4 +48,5 @@ def sma_case(
         "inherit_palette": INHERITANCE_PALETTE,
         "selected_gene_panels": selected_gene_panels,
         "show_smn_section": show_smn_section,
+        **dark_region_findings(case_obj),
     }
