@@ -60,8 +60,15 @@
         <a href="{{ url_for('variant.evaluation', evaluation_id=data._id) }}">
           {{ data.classification.label }}
         </a>
-        <span class="badge bg-info" data-bs-toggle="tooltip" title="Suggested classification based on Richards et al 2015.">{{ data.classification.short }}</span>
+        {% if data.cnv_acmg %}
+          <span class="badge bg-info" data-bs-toggle="tooltip" title="Classification based on {{ data.cnv_acmg.label|lower }} points, Riggs et al 2020.">{{ data.classification.short }}</span>
+        {% else %}
+          <span class="badge bg-info" data-bs-toggle="tooltip" title="Suggested classification based on Richards et al 2015.">{{ data.classification.short }}</span>
+        {% endif %}
       </span>
+      {% if data.cnv_acmg %}
+        <span class="badge rounded-pill bg-secondary" data-bs-toggle="tooltip" title="{{ data.cnv_acmg.label }} points, Riggs et al 2020.">{{ data.cnv_acmg.short }} score {{ "%.2f"|format(data.cnv_acmg.points) }}</span>
+      {% endif %}
       {% if data.bayesian_acmg %}
         <span class="badge rounded-pill bg-{{data.bayesian_acmg.temperature_class}}" data-bs-toggle="tooltip" title="Classification based on the Bayesian score model in Tavtigian et al.">Score {{data.bayesian_acmg.points|string}} <span class='fa {{data.bayesian_acmg.temperature_icon}}'></span> {{data.bayesian_acmg.temperature}} ({{data.bayesian_acmg.point_classification}})</span>
       {% endif %}
@@ -231,24 +238,35 @@
 {% endmacro %}
 
 {% macro panel_classify_sv(variant, institute, case, ACMG_OPTIONS, evaluations) %}
-  <div class="mt-3" data-bs-toggle="tooltip"
-     data-bs-placement="top"
-     title="⚠ SNV rules (Richards 2015). May apply for small SVs. Otherwise follow ACMG SV guidelines (Riggs 2020), which are not yet in Scout. Use the CNVcalc guide link below to classify, and annotate using the manual Variant tag.">
-    <i class="fa fa-exclamation-triangle text-warning me-1"></i>
-    ACMG <a href="https://www.acmg.net/docs/standards_guidelines_for_the_interpretation_of_sequence_variants.pdf"  rel="noopener noreferrer" target="_blank" style="text-decoration: inherit;" data-bs-toggle="tooltip" title="Richards et al 2015">classification</a>
+  {% set is_cnv = variant.sub_category not in ["bnd", "ins", "inv"] %}
+  <div class="mt-3">
+    ACMG <a href="https://pubmed.ncbi.nlm.nih.gov/31690835/" rel="noopener noreferrer" target="_blank" style="text-decoration: inherit;" data-bs-toggle="tooltip" title="Riggs et al 2020 for CNVs, Richards et al 2015 for small variants">classification</a>
   </div>
   <div>
     {{ acmg_form(institute, case, variant, ACMG_OPTIONS, variant.acmg_classification.code if variant.acmg_classification) }}
   </div>
-  <div class="mt-3">
+  {% if is_cnv %}
+    <div class="mt-3">
+      <a href="{{ url_for('variant.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}"
+         class="btn btn-secondary form-control"
+         target="_blank"
+         rel="noopener noreferrer"
+         data-bs-toggle="tooltip"
+         data-bs-placement="top"
+         title="Classify the copy number loss or gain with the ACMG/ClinGen CNV technical standards (Riggs et al 2020).">
+         Classify CNV
+      </a>
+    </div>
+  {% endif %}
+  <div class="mt-2">
     <a href="{{ url_for('variant.variant_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}"
-       class="btn btn-warning form-control"
+       class="btn {{ 'btn-sm btn-outline-warning' if is_cnv else 'btn-warning' }} form-control"
        target="_blank"
        rel="noopener noreferrer"
        data-bs-toggle="tooltip"
        data-bs-placement="top"
-       title="⚠ Caution! This classification page is designed for SNVs. It may apply to small SVs. Otherwise follow ACMG SV guidelines (Riggs 2020), which are not yet in Scout. Use the CNVcalc guide link below to classify, and annotate using the manual Variant tag.">
-       <i class="fa fa-exclamation-triangle me-1"></i> Classify
+       title="⚠ This classification page is designed for SNVs (Richards et al 2015). It may apply to small SVs, such as intragenic events.">
+       <i class="fa fa-exclamation-triangle me-1"></i> Classify with SNV criteria
     </a>
   </div>
   <div class="mt-3">

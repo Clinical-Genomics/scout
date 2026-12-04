@@ -16,6 +16,7 @@ from scout.constants.query_terms import GT_NO_ALT_CALL
 from scout.server.links import add_gene_links, add_tx_links
 from scout.server.utils import get_case_genome_build
 from scout.utils.acmg import get_acmg_temperature, get_evaluation_terms
+from scout.utils.cnv_acmg import get_cnv_evaluation_summary, is_cnv_classification_type
 from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
 
 LOG = logging.getLogger(__name__)
@@ -571,8 +572,11 @@ def evaluation(store, evaluation_obj):
     evaluation_obj["case"] = store.case(evaluation_obj["case_id"])
     evaluation_obj["variant"] = store.variant(evaluation_obj["variant_specific"])
 
-    terms = get_evaluation_terms(evaluation_obj)
-    evaluation_obj["bayesian_acmg"] = get_acmg_temperature(terms)
+    if is_cnv_classification_type(evaluation_obj.get("classification_type")):
+        evaluation_obj["cnv_acmg"] = get_cnv_evaluation_summary(evaluation_obj)
+    else:
+        terms = get_evaluation_terms(evaluation_obj)
+        evaluation_obj["bayesian_acmg"] = get_acmg_temperature(terms)
 
     evaluation_obj["criteria"] = {
         criterion["term"]: criterion for criterion in evaluation_obj["criteria"]

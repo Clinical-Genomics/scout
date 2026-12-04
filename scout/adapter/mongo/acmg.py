@@ -8,6 +8,7 @@ from bson import ObjectId
 from scout.build.acmg import build_evaluation
 from scout.models.acmg_evaluation import Criterion
 from scout.utils.acmg import get_acmg
+from scout.utils.cnv_acmg import get_cnv_acmg, is_cnv_classification_type
 
 log = logging.getLogger(__name__)
 
@@ -22,8 +23,13 @@ class ACMGHandler(object):
         link: str,
         criteria: List[Criterion] | None = None,
         classification: tuple | int | None = None,
+        classification_type: str | None = None,
     ) -> Tuple[str | None, str]:
-        """Save an ACMG evaluation in the database."""
+        """Save an ACMG evaluation in the database.
+
+        classification_type is None for SNV criteria (Richards et al. 2015), or "cnv_loss" or
+        "cnv_gain" for CNV criteria (Riggs et al. 2020), which carry points instead of modifiers.
+        """
         criteria = criteria or []
 
         variant_specific = variant_obj["_id"]
@@ -41,7 +47,13 @@ class ACMGHandler(object):
             evaluation_terms.append(term)
 
         if classification is None:
-            classification = get_acmg(evaluation_terms)
+            if is_cnv_classification_type(classification_type):
+                classification = get_cnv_acmg(
+                    classification_type,
+                    {criterion["term"]: criterion.get("points") for criterion in criteria},
+                )
+            else:
+                classification = get_acmg(evaluation_terms)
 
         if classification:
             evaluation_obj = build_evaluation(
@@ -53,6 +65,7 @@ class ACMGHandler(object):
                 case_id=case_id,
                 classification=classification,
                 criteria=criteria,
+                classification_type=classification_type,
             )
 
             classif_id = self._load_evaluation(evaluation_obj)

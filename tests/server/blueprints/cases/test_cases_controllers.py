@@ -6,6 +6,7 @@ from flask import Flask, url_for
 
 from scout.server.blueprints.cases.controllers import (
     _get_events,
+    add_bayesian_acmg_classification,
     case,
     coverage_report_contents,
     phenotypes_genes,
@@ -385,3 +386,28 @@ def test_get_events_representative_transcript_description(
 
     # THEN the MANE Select transcript protein change is shown
     assert events[0]["variant_description"] == "POT1 p.Asp92Tyr"
+
+
+def test_add_bayesian_acmg_classification_cnv(app, institute_obj, case_obj, user_obj):
+    """Test that the case report shows CNV points and criteria for a CNV evaluation."""
+    # GIVEN a variant with a CNV gain evaluation
+    variant_obj = {"_id": "a_cnv", "variant_id": "a_cnv_id", "display_name": "a_cnv"}
+    store.variant_collection.insert_one(variant_obj)
+    with app.test_request_context():
+        store.submit_evaluation(
+            variant_obj,
+            user_obj,
+            institute_obj,
+            case_obj,
+            "a link",
+            criteria=[{"term": "2A", "points": 1.0, "comment": "TS gene"}],
+            classification_type="cnv_gain",
+        )
+
+        # WHEN adding classification details for the case report
+        add_bayesian_acmg_classification(variant_obj)
+
+    # THEN CNV points and criteria are added, and no SNV temperature
+    assert variant_obj["cnv_acmg"]["points"] == 1.0
+    assert variant_obj["acmg_terms"] == [{"term": "2A", "points": 1.0, "comment": "TS gene"}]
+    assert "bayesian_acmg" not in variant_obj
