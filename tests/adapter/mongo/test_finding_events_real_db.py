@@ -134,3 +134,27 @@ def test_pinned_findings_survive_case_update_real_db(
     assert [pinned["finding_id"] for pinned in updated_case["pinned_findings"]] == [
         finding["finding_id"]
     ]
+
+
+def test_search_cases_by_pinned_finding_gene_real_db(
+    real_adapter, institute_obj, case_obj, user_obj
+):
+    """Test that the pinned gene case search also finds cases with a pinned finding of the gene."""
+    adapter = real_adapter
+    _setup(adapter, institute_obj, case_obj, user_obj)
+    adapter.hgnc_collection.insert_one({"hgnc_symbol": "SMN1", "hgnc_id": 11117, "build": "37"})
+    finding = build_finding("smn", "cn", label="SMN copy number", hgnc_ids=[11117])
+
+    # GIVEN a case with a pinned finding about SMN1
+    adapter.pin_finding(institute_obj, case_obj, user_obj, LINK, finding)
+
+    # WHEN searching for cases with the pinned gene
+    query = {}
+    adapter._set_genes_of_interest_query(query, "pinned", "SMN1")
+
+    # THEN the case is found, and a gene without pinned findings finds nothing
+    assert query["_id"]["$in"] == [case_obj["_id"]]
+    adapter.hgnc_collection.insert_one({"hgnc_symbol": "POT1", "hgnc_id": 17284, "build": "37"})
+    other = {}
+    adapter._set_genes_of_interest_query(other, "pinned", "POT1")
+    assert other["_id"]["$in"] == []

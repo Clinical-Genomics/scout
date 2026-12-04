@@ -6,6 +6,24 @@ from scout.utils.findings.registry import FindingType
 
 PARAPHASE_TYPE = "paraphase"
 
+# HGNC symbols of the genes each Paraphase region covers, by lowercase region name. A region
+# that is not listed has no genes, as a region name is not always a gene (e.g. rccx).
+PARAPHASE_REGION_GENES = {
+    "cfh": ["CFH", "CFHR3"],
+    "cfhr3": ["CFHR3"],
+    "gba": ["GBA1"],
+    "f8": ["F8"],
+    "hba": ["HBA1", "HBA2"],
+    "ikbkg": ["IKBKG"],
+    "ncf1": ["NCF1"],
+    "neb": ["NEB"],
+    "opn1lw": ["OPN1LW", "OPN1MW"],
+    "pms2": ["PMS2"],
+    "rccx": ["CYP21A2", "TNXB", "C4A", "C4B"],
+    "smn1": ["SMN1", "SMN2"],
+    "strc": ["STRC"],
+}
+
 
 def region_entries(case_obj: dict, region_name: str) -> list[tuple[dict, dict]]:
     """Return (individual, paraphase region entry) for each individual that has the region."""
@@ -64,7 +82,14 @@ def resolve_paraphase(case_obj: dict, key: str) -> Optional[dict]:
 
     status, status_matches = case_level_status(entries)
     reason = _reason(status_matches)
-    per_sample = {individual["individual_id"]: entry.get("status") for individual, entry in entries}
+    # Whether a sample is affected decides the case level status, so it is kept with the status
+    per_sample = {
+        individual["individual_id"]: {
+            "status": entry.get("status"),
+            "affected": is_affected(individual),
+        }
+        for individual, entry in entries
+    }
     summary = f"Status {status or 'unknown'}"
     if reason:
         summary += f" - {reason}"
@@ -73,6 +98,7 @@ def resolve_paraphase(case_obj: dict, key: str) -> Optional[dict]:
         "status": status,
         "summary": summary,
         "snapshot": {"status": status, "per_sample": per_sample},
+        "genes": PARAPHASE_REGION_GENES.get(key.lower(), []),
     }
 
 

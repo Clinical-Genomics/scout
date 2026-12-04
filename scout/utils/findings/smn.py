@@ -5,6 +5,7 @@ from scout.utils.findings.registry import FindingType
 SMN_TYPE = "smn"
 # SMNCopyNumberCaller results are one finding for the case, with the values of each sample
 SMN_CN_KEY = "cn"
+SMN_GENES = ["SMN1", "SMN2"]
 
 NO_CALL = "no-call"
 SMN_CN_FIELDS = ("smn1_cn", "smn2_cn", "smn2delta78_cn", "smn_27134_cn")
@@ -79,6 +80,7 @@ def resolve_smn(case_obj: dict, key: str) -> Optional[dict]:
         "status": status,
         "summary": "; ".join(summaries),
         "snapshot": {"status": status, "per_sample": per_sample},
+        "genes": SMN_GENES,
     }
 
 

@@ -60,6 +60,9 @@ def build_finding(
     key: str,
     label: str,
     snapshot: Optional[dict] = None,
+    subtype: Optional[str] = None,
+    hgnc_ids: Optional[list[int]] = None,
+    position: Optional[dict] = None,
 ) -> dict:
     """Build a finding, a pinnable item that is not a variant document.
 
@@ -72,19 +75,41 @@ def build_finding(
         label(str): Short human readable description, shown in the interface and in events
         snapshot(dict): Optional state of the finding when it was pinned. Free-form, but it has
             to be storable in MongoDB. Values per sample belong here, not in the identity.
+        subtype(str): Optional refinement of the type, e.g. "expression" or "methylation"
+        hgnc_ids(list(int)): Optional HGNC ids of the genes the finding concerns. Used to find
+            cases by pinned gene
+        position(dict): Optional genomic position of a finding that is a region, with the keys
+            build, chromosome, start and end
 
     Returns:
-        finding(dict)
+        finding(dict). subtype, hgnc_ids and position are only included if given. None of them is
+        part of the identity.
     """
     if not isinstance(label, str) or not label:
         raise ValueError(f"Finding label must be a non-empty string, got '{label}'")
     if snapshot is not None and not isinstance(snapshot, dict):
         raise ValueError("Finding snapshot must be a dictionary")
 
-    return {
+    if subtype is not None and (not isinstance(subtype, str) or not subtype):
+        raise ValueError(f"Finding subtype must be a non-empty string, got '{subtype}'")
+    if hgnc_ids is not None and not all(
+        isinstance(hgnc_id, int) and not isinstance(hgnc_id, bool) for hgnc_id in hgnc_ids
+    ):
+        raise ValueError("Finding hgnc_ids must be a list of integers")
+    if position is not None and not isinstance(position, dict):
+        raise ValueError("Finding position must be a dictionary")
+
+    finding = {
         "finding_id": build_finding_id(finding_type, key),
         "type": finding_type,
         "key": key,
         "label": label,
         "snapshot": snapshot or {},
     }
+    if subtype:
+        finding["subtype"] = subtype
+    if hgnc_ids:
+        finding["hgnc_ids"] = sorted(set(hgnc_ids))
+    if position:
+        finding["position"] = position
+    return finding

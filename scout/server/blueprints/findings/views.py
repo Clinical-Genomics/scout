@@ -15,7 +15,9 @@ findings_bp = Blueprint("findings", __name__, template_folder="templates")
 def _finding_or_abort(case_obj: dict, allow_pinned: bool) -> dict:
     """Return the finding named in the posted form, or answer 400 or 404."""
     try:
-        finding = get_finding(case_obj, request.form.get("finding_id", ""), allow_pinned)
+        finding = get_finding(
+            case_obj, request.form.get("finding_id", ""), allow_pinned, store=store
+        )
     except ValueError:
         return abort(400)
     if finding is None:

@@ -70,6 +70,39 @@ def test_build_finding_defaults_to_empty_snapshot():
     assert finding["snapshot"] == {}
 
 
+def test_build_finding_optional_fields():
+    """Test that subtype, genes and position are stored, but are not part of the id."""
+    position = {"build": "38", "chromosome": "5", "start": 100, "end": 200}
+    finding = build_finding(
+        "omics_outlier",
+        "expression",
+        label="Outlier",
+        subtype="expression",
+        hgnc_ids=[20, 10, 20],
+        position=position,
+    )
+    assert finding["finding_id"] == "omics_outlier|expression"
+    assert finding["subtype"] == "expression"
+    assert finding["hgnc_ids"] == [10, 20]
+    assert finding["position"] == position
+
+
+def test_build_finding_omits_unset_optional_fields():
+    """Test that fields that are not given are left out of the finding."""
+    finding = build_finding("smn", "cn", label="SMN", hgnc_ids=[])
+    assert not {"subtype", "hgnc_ids", "position"} & set(finding)
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [("subtype", ""), ("hgnc_ids", ["SMN1"]), ("hgnc_ids", [True]), ("position", "chr5")],
+)
+def test_build_finding_invalid_optional_fields(field, value):
+    """Test that malformed optional fields are rejected."""
+    with pytest.raises(ValueError):
+        build_finding("smn", "cn", label="x", **{field: value})
+
+
 @pytest.mark.parametrize("bad_label", ["", None, 5])
 def test_build_finding_invalid_label(bad_label):
     """Test that a finding needs a label to show in the interface and events."""

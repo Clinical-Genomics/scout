@@ -14,10 +14,24 @@ from scout.utils.findings import (
 
 LOG = logging.getLogger(__name__)
 
-PINNED_FINDING_FIELDS = ("finding_id", "type", "key", "label", "snapshot")
+PINNED_FINDING_FIELDS = (
+    "finding_id",
+    "type",
+    "key",
+    "label",
+    "snapshot",
+    "subtype",
+    "hgnc_ids",
+    "position",
+)
 
 
-def get_finding(case_obj: dict, finding_id: str, allow_pinned: bool = False) -> Optional[dict]:
+def get_finding(
+    case_obj: dict,
+    finding_id: str,
+    allow_pinned: bool = False,
+    store: Optional[MongoAdapter] = None,
+) -> Optional[dict]:
     """Return the finding with this id, for pinning, unpinning or commenting.
 
     The finding is built from the case data, never from request data, so only findings that the
@@ -29,6 +43,8 @@ def get_finding(case_obj: dict, finding_id: str, allow_pinned: bool = False) -> 
         case_obj(dict)
         finding_id(str): As posted from the interface, e.g. "paraphase|pms2"
         allow_pinned(bool): Fall back to the pinned entry if the case data lacks the finding
+        store(MongoAdapter): Used to find the HGNC ids of the genes of the finding. Without it
+            the finding has no HGNC ids
 
     Returns:
         finding(dict), or None if there is no such finding
@@ -37,13 +53,15 @@ def get_finding(case_obj: dict, finding_id: str, allow_pinned: bool = False) -> 
         ValueError: If finding_id is not a well formed finding id
     """
     finding_type, key = parse_finding_id(finding_id)
-    finding = finding_from_case(case_obj, finding_type, key)
+    finding = finding_from_case(
+        case_obj, finding_type, key, hgnc_id_lookup=store.hgnc_id if store else None
+    )
     if finding or not allow_pinned:
         return finding
 
     for pinned in case_obj.get("pinned_findings", []):
         if pinned["finding_id"] == finding_id:
-            return {field: pinned.get(field) for field in PINNED_FINDING_FIELDS}
+            return {field: pinned[field] for field in PINNED_FINDING_FIELDS if field in pinned}
     return None
 
 

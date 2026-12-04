@@ -64,6 +64,35 @@ page. Pinning per sample was considered for SMN, since the caller writes one row
 was rejected: it gave two levels of pinning on the same page, and a pin per individual is unlike
 how variants are pinned.
 
+### Other kinds of findings
+
+SMN and Paraphase are the first types, not the only ones. The same model is meant for other
+results that are not variants, for instance OMICS outliers (expression or methylation), UPD, and
+manual SVs from GENS or vcf2cytosure. To make them fit, a finding describes what it is with more
+than its id. These fields are part of the stored finding, but not of its identity, so a pin keeps
+its id when they change:
+
+- `type` is the category (`paraphase`, `smn`, later e.g. `omics_outlier`). An optional `subtype`
+  refines it, e.g. `expression` or `methylation`.
+- `hgnc_ids` is an optional list of the genes the finding concerns, as HGNC ids like elsewhere in
+  Scout. Paraphase regions and SMN have such genes. It is used to find cases by pinned gene, and
+  later to connect a finding to overlapping variants.
+- An optional position (genome build, chromosome, start, end) for findings that are a region, such
+  as an SV or UPD segment.
+
+Each finding type fills these in from the case data in `resolve`, as it does for label and snapshot.
+The server still never takes them from the request. Cases are found by pinned gene by searching
+`pinned_findings.hgnc_ids` as well as the genes of pinned variants, with an index on that field.
+
+The snapshot keeps what was true when the finding was pinned, including whether each sample was
+affected, since it is what decides the case level status of a Paraphase region and how the samples
+are read. A later change of phenotype then shows the pin as *changed*.
+
+Findings are pinned at case level, but a result can belong to a single sample, an expression
+outlier for instance. For such a type the sample is part of the key (the key can hold anything but
+`|`), so it is still `type|key`, one finding per outlier. This is a choice of that type, not a
+second level of pinning.
+
 ### Adding a finding type
 
 1. Define a `FindingType` in `scout/utils/findings/`, see `smn.py` and `paraphase.py`, and register
@@ -84,7 +113,8 @@ The routes, the case page panel, and the case report need no change.
 - `resolve` and `keys` only read the case document. Data that lives elsewhere has to be in the case
   document first.
 - A finding is identified by type and key. A key can not contain `|`, and findings with such keys
-  are left out of the lists. Ids naming a sample, `type|key|sample`, are not valid.
+  are left out of the lists. An id has no separate sample part, `type|key|sample` is not valid. A
+  type whose results belong to one sample puts the sample in the key.
 - The case level status of a Paraphase region is decided in one place,
   `case_level_status` in `scout/utils/findings/paraphase.py`, which both findings and the dark
   regions page use, so they can not disagree. A test compares them on the demo case.

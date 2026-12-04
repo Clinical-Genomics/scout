@@ -26,8 +26,10 @@ class FindingType:
         title(str): Name to show in the interface
         resolve(Callable): (case_obj, key) -> dict or None. Reads a finding from the case
             data. The dict has "label"(str), "status"(str or None), "summary"(str) and
-            "snapshot"(dict, what is saved when pinning and compared to later). None means that the
-            case data does not contain the finding. Must not access the database.
+            "snapshot"(dict, what is saved when pinning and compared to later). It may also have
+            "subtype"(str), "genes"(list of HGNC symbols the finding concerns) and "position"(dict).
+            None means that the case data does not contain the finding. Must not access the
+            database, so genes are symbols and are turned into HGNC ids by finding_from_case.
         keys(Callable): (case_obj) -> list of keys. The findings of this type that
             the case data contains, for the interface to offer for pinning. Must not access the
             database.
@@ -79,12 +81,25 @@ def resolve_finding(case_obj: dict, finding_type: str, key: str) -> Optional[dic
     return registered.resolve(case_obj, key)
 
 
-def finding_from_case(case_obj: dict, finding_type: str, key: str) -> Optional[dict]:
+def finding_from_case(
+    case_obj: dict,
+    finding_type: str,
+    key: str,
+    hgnc_id_lookup: Optional[Callable[[str], Optional[int]]] = None,
+) -> Optional[dict]:
     """Build a finding from the case data, ready to pin.
 
     Using this, and not building a finding from request data, makes sure that only findings the
     case data actually contains can be pinned or commented, and that label and snapshot are
     taken from the data and not from the client.
+
+    Args:
+        case_obj(dict)
+        finding_type(str)
+        key(str)
+        hgnc_id_lookup(Callable): Turns a gene symbol into an HGNC id, or None if unknown. Used
+            for the genes of the finding. Without it the finding gets no HGNC ids, as resolving
+            does not access the database.
 
     Returns:
         finding(dict) as built by build_finding, or None if the case does not contain it
@@ -92,7 +107,25 @@ def finding_from_case(case_obj: dict, finding_type: str, key: str) -> Optional[d
     state = resolve_finding(case_obj, finding_type, key)
     if state is None:
         return None
-    return build_finding(finding_type, key, label=state["label"], snapshot=state["snapshot"])
+    hgnc_ids = []
+    if hgnc_id_lookup:
+        for symbol in state.get("genes") or []:
+            hgnc_id = hgnc_id_lookup(symbol)
+            if hgnc_id is None:
+                LOG.debug(
+                    "No HGNC id found for gene %s of finding %s|%s", symbol, finding_type, key
+                )
+                continue
+            hgnc_ids.append(hgnc_id)
+    return build_finding(
+        finding_type,
+        key,
+        label=state["label"],
+        snapshot=state["snapshot"],
+        subtype=state.get("subtype"),
+        hgnc_ids=hgnc_ids,
+        position=state.get("position"),
+    )
 
 
 def available_findings(case_obj: dict, finding_type: Optional[str] = None) -> list[dict]:

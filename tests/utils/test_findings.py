@@ -249,7 +249,10 @@ def test_resolve_paraphase(findings_case):
     assert state["summary"] == "Status pathological - Fusions called"
     assert state["snapshot"] == {
         "status": "pathological",
-        "per_sample": {"proband": "pathological", "mother": "intermediate"},
+        "per_sample": {
+            "proband": {"status": "pathological", "affected": True},
+            "mother": {"status": "intermediate", "affected": False},
+        },
     }
 
 
@@ -261,7 +264,7 @@ def test_paraphase_status_ignores_unaffected_individuals(findings_case):
     state = resolve_finding(findings_case, "paraphase", "GBA")
     assert state["status"] == "normal"
     # BUT the per sample statuses are kept in the snapshot
-    assert state["snapshot"]["per_sample"]["mother"] == "pathological"
+    assert state["snapshot"]["per_sample"]["mother"]["status"] == "pathological"
 
 
 def test_paraphase_status_without_affected_individual(findings_case):
@@ -294,9 +297,9 @@ def test_available_paraphase_findings(findings_case):
 def test_individual_without_paraphase_data(findings_case):
     """Test that individuals with no Paraphase data do not break listing and resolving."""
     findings_case["individuals"][1].pop("paraphrase")
-    assert resolve_finding(findings_case, "paraphase", "PMS2")["snapshot"]["per_sample"] == {
-        "proband": "pathological"
-    }
+    assert list(resolve_finding(findings_case, "paraphase", "PMS2")["snapshot"]["per_sample"]) == [
+        "proband"
+    ]
     assert len(available_findings(findings_case, "paraphase")) == 2
 
 
@@ -452,3 +455,44 @@ def test_region_entries_skips_individuals_without_the_region(findings_case):
     entries = region_entries(findings_case, "PMS2")
     assert [individual["individual_id"] for individual, _ in entries] == ["proband"]
     assert region_entries(findings_case, "NOPE") == []
+
+
+# ---------------------------- genes and affected status ----------------------------
+
+
+def test_paraphase_snapshot_keeps_affected_status(findings_case):
+    """Test that the snapshot says which samples were affected, as it decides the case status."""
+    per_sample = resolve_finding(findings_case, "paraphase", "PMS2")["snapshot"]["per_sample"]
+    assert per_sample["proband"] == {"status": "pathological", "affected": True}
+    assert per_sample["mother"]["affected"] is False
+
+
+def test_pin_is_changed_when_affected_status_changes(findings_case):
+    """Test that a pin shows as changed if a sample's phenotype changes after pinning."""
+    finding = finding_from_case(findings_case, "paraphase", "PMS2")
+    pinned = dict(finding)
+    assert finding_state(findings_case, pinned) == "current"
+    findings_case["individuals"][1]["phenotype"] = 2
+    assert finding_state(findings_case, pinned) == "changed"
+
+
+def test_finding_from_case_without_lookup_has_no_hgnc_ids(findings_case):
+    """Test that findings get no HGNC ids unless a lookup is given."""
+    assert "hgnc_ids" not in finding_from_case(findings_case, "paraphase", "PMS2")
+
+
+def test_finding_from_case_looks_up_hgnc_ids(findings_case):
+    """Test that the genes of a finding are turned into sorted HGNC ids, skipping unknown genes."""
+    known = {"SMN1": 11117, "SMN2": 11118}
+    finding = finding_from_case(findings_case, "smn", "cn", hgnc_id_lookup=known.get)
+    assert finding["hgnc_ids"] == [11117, 11118]
+    assert finding["finding_id"] == "smn|cn"  # the genes are not part of the identity
+
+    finding = finding_from_case(findings_case, "smn", "cn", hgnc_id_lookup={"SMN2": 11118}.get)
+    assert finding["hgnc_ids"] == [11118]
+
+
+def test_unlisted_paraphase_region_has_no_genes(findings_case):
+    """Test that a region without a known gene mapping does not guess one."""
+    findings_case["individuals"][0]["paraphrase"]["unknown_region"] = {"status": "normal"}
+    assert resolve_finding(findings_case, "paraphase", "unknown_region")["genes"] == []
