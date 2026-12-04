@@ -27,7 +27,7 @@
           <tbody>
           {% for gene in genes %}
             <tr>
-              <td><a href="{{ url_for('genes.gene', hgnc_symbol=gene.hgnc_id) }}">{{ gene.hgnc_symbol }}</a></td>
+              <td><a target="_blank" rel="noopener" href="{{ url_for('genes.gene', hgnc_symbol=gene.hgnc_id) }}">{{ gene.hgnc_symbol }}</a></td>
               <td>{{ gene.hgnc_id }}</td>
             </tr>
           {% endfor %}
