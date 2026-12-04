@@ -51,7 +51,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
 - `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
 - Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6779)
-- Distinguish reference and missing STR calls when estimating repeat counts
+- Distinguish reference and missing STR calls when estimating repeat counts (#6786)
 
 ## [4.116]
 ### Added
