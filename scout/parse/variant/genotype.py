@@ -615,7 +615,9 @@ def _parse_format_entry_trgt_mc(variant: cyvcf2.Variant, pos: int):
 
         mcs = allele.split("_")
 
-        if len(mcs) > 1:
+        if allele == ".":
+            pathologic_counts = None
+        elif len(mcs) > 1:
             pathologic_mcs = pathologic_struc or range(len(mcs))
 
             pathologic_counts = 0
