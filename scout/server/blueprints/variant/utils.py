@@ -12,7 +12,6 @@ from scout.constants import (
     SO_TERMS,
     VARIANT_FILTERS,
 )
-from scout.constants.query_terms import GT_NO_ALT_CALL
 from scout.server.links import add_gene_links, add_tx_links
 from scout.server.utils import get_case_genome_build
 from scout.utils.acmg import get_acmg_temperature, get_evaluation_terms
@@ -777,27 +776,41 @@ def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) 
 
 
 def get_str_mc(variant_obj: dict) -> Optional[int]:
-    """Return variant Short Tandem Repeat motif count, either as given by its ALT MC value
-    from the variant FORMAT field, or as a number given in the ALT on the form
-    '<STR123>'.
-    """
+    """Return the called STR repeat count, preserving reference and missing calls."""
     NUM = re.compile(r"\d+")
 
+    has_alt_call = False
+    has_ref_call = False
     alt_mc = None
-    if variant_obj["alternative"] == ".":
-        return alt_mc
+    ref_mc = None
 
     for sample in variant_obj["samples"]:
-        if sample["genotype_call"] in GT_NO_ALT_CALL:
+        genotype_call = sample.get("genotype_call", "")
+        alleles = re.split(r"[/|]", genotype_call)
+        if not alleles or any(not allele.isdigit() for allele in alleles):
             continue
-        alt_mc = sample.get("alt_mc")
-    if alt_mc is not None:
-        return alt_mc
 
-    alt_num = NUM.search(variant_obj["alternative"])
-    if alt_num:
-        alt_mc = int(alt_num.group())
-        return alt_mc
+        if any(int(allele) > 0 for allele in alleles):
+            has_alt_call = True
+            sample_alt_mc = sample.get("alt_mc")
+            if sample_alt_mc is not None:
+                alt_mc = sample_alt_mc
+        else:
+            has_ref_call = True
+            sample_ref_mc = sample.get("ref_mc")
+            if sample_ref_mc is not None:
+                ref_mc = sample_ref_mc
+
+    if has_alt_call:
+        if alt_mc is not None:
+            return alt_mc
+        alt_num = NUM.search(variant_obj["alternative"])
+        if alt_num:
+            return int(alt_num.group())
+    elif has_ref_call:
+        if ref_mc is not None:
+            return ref_mc
+        return variant_obj.get("str_ref")
 
 
 def get_variant_genome_build(variant_obj: dict, case_obj: dict) -> str:

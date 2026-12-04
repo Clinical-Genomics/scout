@@ -6,6 +6,7 @@ from cyvcf2 import VCF
 from scout.parse.variant.genotype import (
     GENOTYPE_MAP,
     _extract_genotype_alleles,
+    _parse_format_entry_repcn,
     _parse_format_entry_trgt_mc,
     get_alt_depth,
     get_copy_number,
@@ -248,6 +249,31 @@ def test_parse_trgt_mc_ignores_phase_slot_in_haploid_padding():
 
     assert mc_ref is None
     assert mc_alt == 8
+
+
+@pytest.mark.parametrize(
+    "raw_gt, repcn, expected",
+    [
+        ([0, 0, False], "9/9", (9, None)),
+        ([0, 1, False], "9/0", (9, 0)),
+        ([1, 1, False], "0/0", (None, 0)),
+        ([-1, -1, False], "./.", (None, None)),
+    ],
+)
+def test_parse_expansion_hunter_repcn(raw_gt, repcn, expected):
+    """Assign ExpansionHunter REPCN counts according to the called GT alleles."""
+
+    class FakeVariant:
+        FORMAT = ["GT", "REPCN"]
+
+        genotypes = [raw_gt]
+
+        def format(self, key):
+            if key == "REPCN":
+                return [repcn]
+            raise KeyError(key)
+
+    assert _parse_format_entry_repcn(FakeVariant(), 0) == expected
 
 
 def test_get_phase_set():
