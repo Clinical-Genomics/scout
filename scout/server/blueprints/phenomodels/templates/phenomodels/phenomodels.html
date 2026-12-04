@@ -138,7 +138,7 @@
           {% for model in phenomodels %}
             <tr>
               <td>
-                <a href="{{ url_for('phenomodels.phenomodel', institute_id=institute._id, model_id=model._id) }}">{{model.name}}</a>
+                <a target="_blank" rel="noopener" href="{{ url_for('phenomodels.phenomodel', institute_id=institute._id, model_id=model._id) }}">{{model.name}}</a>
               </td>
               <td>{{model.description}}</td>
               <td>{{model.subpanels|length if model.subpanels else '0'}}</td>
