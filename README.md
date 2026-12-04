@@ -159,6 +159,12 @@ Instructions on how to enable this feature can be found in the document
 
 ## Server setup
 
+Scout accepts Python startup configuration only. A file supplied with `--flask-config` or,
+for WSGI startup, `SCOUT_CONFIG` replaces `scout/server/config.py`; without one, the bundled
+file is used. YAML server configuration (`--config`) is no longer supported.
+YAML case-loading files are unchanged. See [server configuration](docs/admin-guide/server.md#config)
+for migration instructions and configuration precedence.
+
 Scout needs a server config to know which databases to connect to etc. Depending on which
 information you provide you activate different parts of the interface automatically,
 including user authentication, coverage, and local observations.

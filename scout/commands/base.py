@@ -2,7 +2,7 @@ import logging
 
 import click
 import coloredlogs
-import yaml
+from flask import Flask
 from flask.cli import FlaskGroup, with_appcontext
 
 # General, logging
@@ -19,7 +19,6 @@ from scout.commands.update import update as update_command
 from scout.commands.view import view as view_command
 from scout.commands.wipe_database import wipe
 from scout.server.app import create_app
-from scout.utils.config import load_config
 
 LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 LOG = logging.getLogger(__name__)
@@ -36,30 +35,11 @@ def loglevel(ctx):
 
 
 @click.pass_context
-def get_app(ctx=None):
-    """Create an app with the correct config or with default app params"""
+def get_app(ctx: click.Context | None = None) -> Flask:
+    """Create an app using one Python config file and CLI overrides."""
 
     loglevel()  # Set up log level even before creating the app object
     options = ctx.find_root()
-
-    # YAML config (deprecated)
-    cli_config = {}
-    if options.params.get("config"):
-        LOG.warning(
-            "Support for launching Scout using a .yaml config file is deprecated "
-            "and will be removed in the next major release (5.0). "
-            "Use a PYTHON (.py) config file instead.",
-        )
-        with open(options.params["config"], "r") as in_handle:
-            cli_config = yaml.load(in_handle, Loader=yaml.SafeLoader)
-            if cli_config.get("mongodb"):
-                cli_config["mongo_dbname"] = cli_config.pop("mongodb")
-
-    if options.params.get("demo"):
-        cli_config["demo"] = "scout-demo"
-
-    # python config file
-    flask_conf = options.params.get("flask_config")
 
     # collect CLI options into a dict
     cli_options = {
@@ -71,7 +51,6 @@ def get_app(ctx=None):
         "MONGO_USERNAME": options.params.get("username"),
         "MONGO_PASSWORD": options.params.get("password"),
         "MONGO_URI": options.params.get("mongo_uri"),
-        "OMIM_API_KEY": cli_config.get("omim_api_key"),
     }
 
     # Echo the database name if demo mode is used
@@ -79,11 +58,9 @@ def get_app(ctx=None):
         click.echo(f"Demo mode - database name is: {cli_options['MONGO_DBNAME']}")
 
     try:
-        config = load_config(cli_options=cli_options, cli_config=cli_config, flask_conf=flask_conf)
-        app = create_app(config=config)
-    except SyntaxError as err:
-        LOG.error(err)
-        raise click.Abort
+        app = create_app(config_file=options.params.get("flask_config"), config=cli_options)
+    except (OSError, SyntaxError, ValueError) as err:
+        raise click.ClickException(str(err)) from err
 
     return app
 
@@ -95,12 +72,6 @@ def get_app(ctx=None):
     invoke_without_command=True,
     add_default_commands=False,
     add_version_option=False,
-)
-@click.option(
-    "-c",
-    "--config",
-    type=click.Path(exists=True),
-    help="Path to a YAML config file with database info.",
 )
 @click.option(
     "--loglevel",
@@ -120,8 +91,8 @@ def get_app(ctx=None):
 @click.option(
     "-f",
     "--flask-config",
-    type=click.Path(exists=True),
-    help="Path to a PYTHON config file",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Path to a Python config file. Replaces scout/server/config.py.",
 )
 @with_appcontext
 def cli(**_):

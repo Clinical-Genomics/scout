@@ -3,8 +3,9 @@
 import logging
 import os
 from datetime import timedelta
+from pathlib import Path
 
-from flask import Flask, redirect, request, url_for
+from flask import Flask, Response, redirect, request, url_for
 from flask_cors import CORS
 from flask_login import current_user
 
@@ -51,10 +52,11 @@ CHANJO_REPORT_PUBLIC_ENDPOINTS = [
 ]
 
 
-def create_app(config_file=None, config=None):
+def create_app(config_file: str | Path | None = None, config: dict | None = None) -> Flask:
     """Flask app factory function.
-    # 1. Always load defaults from config.py
-    # 2. Merge everything through load_config
+
+    # 1. Load the supplied Python config file, or server/config.py if none is supplied
+    # 2. Apply non-None configuration overrides
     # 3. Apply session timeout if configured
     # 4. Register app parts
     # 5. Optional email error logging
@@ -65,14 +67,7 @@ def create_app(config_file=None, config=None):
     app.jinja_env.add_extension("jinja2.ext.do")
     app.jinja_env.globals["SCOUT_VERSION"] = __version__
 
-    app.config.from_pyfile("config.py")
-
-    merged_config = load_config(
-        cli_options=config,  # when invoked via CLI
-        cli_config=None,  # YAML handled upstream - only used for pure CLI commands
-        flask_conf=config_file,
-    )
-    app.config.update({k: v for k, v in merged_config.items() if v is not None})
+    app.config.update(load_config(cli_options=config, flask_conf=config_file))
 
     session_timeout_minutes = app.config.get("SESSION_TIMEOUT_MINUTES")
     if session_timeout_minutes:
@@ -87,12 +82,20 @@ def create_app(config_file=None, config=None):
     register_blueprints(app)
     register_template_filters(app)
     register_tests(app)
+    register_request_hooks(app)
 
     if not (app.debug or app.testing) and app.config.get("MAIL_USERNAME"):
         configure_email_logging(app)
 
+    return app
+
+
+def register_request_hooks(app: Flask) -> None:
+    """Register authentication and activity logging hooks for each request."""
+
     @app.before_request
-    def check_user():
+    def check_user() -> Response | None:
+        """Redirect unauthenticated users away from protected endpoints."""
         if not app.config.get("LOGIN_DISABLED") and request.endpoint:
             # check if the endpoint requires authentication
             static_endpoint = (
@@ -105,14 +108,12 @@ def create_app(config_file=None, config=None):
                 return redirect(url_for("public.index"))
 
     @app.before_request
-    def log_users_activity():
-        """Log users' navigation to file, if specified in the app setting.s"""
+    def log_users_activity() -> None:
+        """Log users' navigation to file, if specified in the app settings."""
         if USERS_LOGGER_PATH_PARAM not in app.config:
             return
         user = current_user.email if current_user.is_authenticated else "anonymous"
         LOG.info(" - ".join([user, request.path]))
-
-    return app
 
 
 def configure_extensions(app):
