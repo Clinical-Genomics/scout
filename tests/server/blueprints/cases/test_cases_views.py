@@ -740,7 +740,6 @@ def test_case_report(app, institute_obj, case_obj):
         assert resp.status_code == 200
 
 
-
 def test_case_report_cnv_classification(app, institute_obj, case_obj, user_obj, sv_variant_obj):
     """Test that the general report shows CNV points and criteria for a causative SV."""
 
@@ -779,6 +778,7 @@ def test_case_report_cnv_classification(app, institute_obj, case_obj, user_obj, 
         assert "CNV gain score 1.00" in html
         assert "2A (+1.00)" in html
         assert "Covers a TS gene" in html
+
 
 def test_case_diagnosis(
     app, institute_obj, case_obj, test_omim_database_term, mocker, mock_redirect
