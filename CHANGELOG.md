@@ -10,6 +10,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Changed
 - Remove the deprecated `--remove-admin` option from the update user command (#6722)
 - The functionality for adding and removing VCF variants from a case page in a Beacon database has been removed (#6720)
+- Removed unused Jinja macros `add_modal_panel`, `hpo_group_item`, `dashboard_search_form` and `modify_panel`, and unused macro imports from templates (#6782)
 - Startup reads only the supplied Python configuration file, or `scout/server/config.py` when none is supplied. Removed YAML startup configuration and `-c/--config`; YAML case-loading files are unchanged. ()
 
 ## [unreleased]
@@ -44,6 +45,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Sort compounds for structural variants by rank score, preserving input order for ties (#6761)
 - Removed unused `has_refseq` key from variant objects (#6771)
 - Consistent tab navigation: links from hub pages (variant and case lists, case page, variant page) to genes, panels, cases, variants, classifications and variant lists open in a new tab, while sidebar menu entries stay in the same tab (#6780)
+- Clicking the gene panel Save / audit button updates the audit date without changing the creation date or panel version, even when neither the name nor the description changes. The audit or deletion date is shown alongside the creation date, with unchanged audit dates omitted (#6724)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
