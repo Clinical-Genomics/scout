@@ -774,7 +774,7 @@
             {% for gene in variant.genes %}
               <tr>
                 <td>
-                  <a style="text-decoration:none;" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
+                  <a target="_blank" rel="noopener" style="text-decoration:none;" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
                   {{ gene.common.hgnc_symbol if gene.common else gene.hgnc_id }}
                   </a>
                 </td>
@@ -1166,7 +1166,7 @@
           {% for gene in variant.genes %}
             <tr>
               <td>
-                <a style="text-decoration:none;" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
+                <a target="_blank" rel="noopener" style="text-decoration:none;" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
                 {{ gene.common.hgnc_symbol if gene.common else gene.hgnc_id }}
                 </a>
               </td>

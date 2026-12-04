@@ -202,7 +202,7 @@
         {% for gene in variant.genes %}
           <tr>
             <td>
-              <a href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
+              <a target="_blank" rel="noopener" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
                 {{ gene.common.hgnc_symbol if gene.common else gene.hgnc_id }}
               </a>
             </td>
@@ -268,7 +268,7 @@
           {% for transcript in gene.transcripts %}
             <tr class="{{ 'danger' if transcript.is_disease_associated }}">
               <td>
-                <a href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
+                <a target="_blank" rel="noopener" href="{{ url_for('genes.gene', hgnc_id=gene.hgnc_id) }}">
                   {{ gene.common.hgnc_symbol if gene.common else gene.hgnc_id }}
                 </a>
               </td>
@@ -504,7 +504,7 @@
 {% for panel in variant.case_panels|sort(attribute='panel_name', case_sensitive=False)|rejectattr('removed') %}
   {% set symbol_genes_counter = namespace(value=0) %}
   {% set nosymbol_genes_counter = namespace(value=0) %}
-  <a
+  <a target="_blank" rel="noopener"
     href="{{ url_for('panels.panel', panel_id=panel._id) }}"
     {#
     Add hovertip listing occurence of each gene on selected panels, in the case

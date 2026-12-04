@@ -95,15 +95,6 @@
 {% endmacro %}
 
 
-{% macro actions_cell(variant) %}
-  <a href="{{ url_for('variant.variant', institute_id=institute._id, case_name=case.display_name,
-                      variant_id=variant._id, cancer='yes') }}">View</a>
-  {% if variant.comments %}
-    <span class="glyphicon glyphicon-comment"></span>
-  {% endif %}
-{% endmacro %}
-
-
 {% macro position_cell(variant) %}
   <span class="text-body"><b>{{ variant.chromosome }}</b>:{{ variant.position }}</span>
 {% endmacro %}
