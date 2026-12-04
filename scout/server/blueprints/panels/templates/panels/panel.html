@@ -78,8 +78,9 @@
               Edit
             </button>
             <button type="submit" name="update_description" value="update_description"
-                    class="btn btn-sm btn-primary">
-              Save
+                    class="btn btn-sm btn-primary" data-bs-toggle="tooltip"
+                    title="Save the name and description and record today as the audit date, even if nothing changed. The panel version and creation date stay unchanged.">
+              Save / audit
             </button>
           </div>
         </div>
@@ -97,7 +98,7 @@
       </li>
       <li class="list-group-item">
         <label for="date">Date</label>
-        <span class="float-end" id="date">{{panel._id.generation_time.strftime('%Y-%m-%d')}} {% if panel.hidden %} deleted:{{ panel.date.date()}} {% endif %}</span>
+        <span class="float-end" id="date">{{ panel._id.generation_time.strftime('%Y-%m-%d') }}{% if panel.hidden %} deleted: {{ panel.date.date() }}{% elif panel.date.date() != panel._id.generation_time.date() %}, audited: {{ panel.date.date() }}{% endif %}</span>
       </li>
       <li class="list-group-item">
           <label for="mainainer">Maintainers</label>
