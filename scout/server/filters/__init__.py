@@ -161,7 +161,7 @@ def pretty_variant(variant: dict) -> str:
 
             tail = (
                 f"STR{variant.get('str_mc')}"
-                if variant.get("str_mc")
+                if variant.get("str_mc") is not None
                 else truncate(variant.get("alternative", ""), 20)
             )
 
