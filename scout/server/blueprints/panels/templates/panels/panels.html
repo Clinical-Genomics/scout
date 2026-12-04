@@ -236,7 +236,7 @@
 {% macro history_view(panel_id, panel_name) %}
   <ul class="list-group list-group-flush">
     {% for version in panel_versions[panel_name] | sort(attribute='version', reverse=True) %}
-      <a
+      <a target="_blank" rel="noopener"
         href="{{ url_for('panels.panel', panel_id=version._id) }}"
         class="list-group-item list-group-item-action d-flex align-items-center gap-2 text-decoration-none"
       >
