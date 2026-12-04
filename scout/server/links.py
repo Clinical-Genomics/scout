@@ -808,7 +808,7 @@ def alamut_variant_link(
     if not institute_obj:
         return
 
-    (search_verb, alamut_key_arg, alamut_inst_arg) = _get_alamut_config(institute_obj)
+    search_verb, alamut_key_arg, alamut_inst_arg = _get_alamut_config(institute_obj)
 
     url_template = (
         "http://localhost:10000/{search_verb}?{alamut_key_arg}{alamut_inst_arg}request={chromosome}{build_str}:"
@@ -866,7 +866,7 @@ def alamut_gene_link(
     if not institute_obj:
         return False
 
-    (search_verb, alamut_key_arg, alamut_inst_arg) = _get_alamut_config(institute_obj)
+    search_verb, alamut_key_arg, alamut_inst_arg = _get_alamut_config(institute_obj)
 
     url_template = (
         "http://localhost:10000/{search_verb}?{alamut_key_arg}{alamut_inst_arg}request={canonical_transcript}{build_str}:"
@@ -914,7 +914,7 @@ def alamut_file_links(
     if not institute_obj:
         return False
 
-    (search_verb, alamut_key_arg, alamut_inst_arg) = _get_alamut_config(institute_obj)
+    search_verb, alamut_key_arg, alamut_inst_arg = _get_alamut_config(institute_obj)
 
     if alamut_key_arg == "":
         return False
