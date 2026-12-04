@@ -43,7 +43,7 @@ def test_panel_get(client, real_panel_database, hidden: bool, days_since_creatio
     if hidden:
         expected_date += f" deleted: {panel_date.date()}"
     elif days_since_creation:
-        expected_date += f" audited: {panel_date.date()}"
+        expected_date += f", audited: {panel_date.date()}"
     assert f'id="date">{expected_date}</span>' in html
     assert 'id="audit_date"' not in html
     assert "Save / audit" in html
