@@ -52,6 +52,9 @@ ACCREDITATION_BADGE = "swedac-1926-iso17025.png"
 # Chanjo database connection string - used by chanjo report to create coverage reports
 # SQLALCHEMY_DATABASE_URI = "mysql+pymysql://test_user:test_passwordw@127.0.0.1:3306/chanjo"
 
+# Optional external Rust-based variant loader. See the variant loading guide before enabling.
+# VARIANTS_LOADER = "/opt/scout_loader/scout_loader-v0.2.1-linux-x86_64"
+
 # Configure gens service
 # GENS_HOST = "127.0.0.1"
 # GENS_PORT = 5000
@@ -66,11 +69,6 @@ ACCREDITATION_BADGE = "swedac-1926-iso17025.png"
 # MME_ACCEPTS = "application/vnd.ga4gh.matchmaker.v1.0+json"
 # MME_URL = "http://localhost:9020"
 # MME_TOKEN = "DEMO"
-
-# Beacon connection settings
-# - Tested with cgbeacon2 (https://github.com/Clinical-Genomics/cgbeacon2) -
-# BEACON_URL = "http://localhost:6000/apiv1.0"
-# BEACON_TOKEN = "DEMO"
 
 # ClinVar API URL
 # The test endpoint is used by default.
@@ -145,6 +143,13 @@ RANK_MODEL_LINK_POSTFIX = "-.ini"
 SV_RANK_MODEL_LINK_PREFIX = "https://raw.githubusercontent.com/Clinical-Genomics/reference-files/master/rare-disease/rank_model/svrank_model_-v"
 SV_RANK_MODEL_LINK_POSTFIX = "-.ini"
 ```
+
+Scout uses its built-in Python variant loader unless `VARIANTS_LOADER` is set to the absolute path
+of an executable `scout_loader` binary. The optional Rust loader is a beta feature, not fully tested
+or recommended for production. See
+[Variant loading backends](./loading-variants.md#variant-loading-backends) for details and download
+links.
+
 ### Minimal config
 
 Unless you aim to install all subsystems that Scout can interact with, you are well advised to start by commenting out anything more than what you use. Try the default one in scout/scout/server/config.py - or start from the following:
