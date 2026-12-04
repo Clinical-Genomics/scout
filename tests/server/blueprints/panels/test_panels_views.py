@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+from datetime import timedelta
+
+import pytest
 from flask import url_for
 
 from scout.server.extensions import store
@@ -16,11 +19,18 @@ def test_panel_api_json(client, real_panel_database):
     assert panel_name in str(resp.json)
 
 
-def test_panel_get(client, real_panel_database):
+@pytest.mark.parametrize("hidden", [False, True])
+@pytest.mark.parametrize("days_since_creation", [0, 1])
+def test_panel_get(client, real_panel_database, hidden: bool, days_since_creation: int) -> None:
+    """Display creation and audit or deletion dates together without duplicate audit dates."""
     adapter = real_panel_database
 
     # GIVEN a panel in the database
     panel_obj = adapter.gene_panels()[0]
+    panel_date = panel_obj["_id"].generation_time + timedelta(days=days_since_creation)
+    adapter.panel_collection.update_one(
+        {"_id": panel_obj["_id"]}, {"$set": {"date": panel_date, "hidden": hidden}}
+    )
     # WHEN accessing the panel view
     resp = client.get(url_for("panels.panel", panel_id=panel_obj["_id"]))
     # THEN it should display the panel with all the genes
@@ -28,6 +38,16 @@ def test_panel_get(client, real_panel_database):
     assert panel_obj["panel_name"].encode() in resp.data
     # assert panel_obj['version'] in resp.data
     assert resp.data.count('href="/genes/'.encode()) == len(panel_obj["genes"])
+    html = resp.get_data(as_text=True)
+    expected_date = panel_obj["_id"].generation_time.strftime("%Y-%m-%d")
+    if hidden:
+        expected_date += f" deleted: {panel_date.date()}"
+    elif days_since_creation:
+        expected_date += f", audited: {panel_date.date()}"
+    assert f'id="date">{expected_date}</span>' in html
+    assert 'id="audit_date"' not in html
+    assert "Save / audit" in html
+    assert "record today as the audit date, even if nothing changed" in html
 
 
 def test_panel_update_description(app):
