@@ -1423,7 +1423,7 @@ def matchmaker_add(request, institute_id, case_name):
 
     n_updated = 0
     for individual in case_obj.get("individuals"):
-        if not individual["phenotype"] in [
+        if individual["phenotype"] not in [
             2,
             "affected",
         ]:  # include only affected individuals

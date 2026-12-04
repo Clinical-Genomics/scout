@@ -55,6 +55,24 @@ def parse_finding_id(finding_id: str) -> tuple[str, str]:
     return finding_type, key
 
 
+def _validate_optional_fields(
+    subtype: Optional[str], hgnc_ids: Optional[list[int]], position: Optional[dict]
+):
+    """Check the optional fields of a finding.
+
+    Raises:
+        ValueError: If a field that is given is malformed
+    """
+    if subtype is not None and (not isinstance(subtype, str) or not subtype):
+        raise ValueError(f"Finding subtype must be a non-empty string, got '{subtype}'")
+    if hgnc_ids is not None and not all(
+        isinstance(hgnc_id, int) and not isinstance(hgnc_id, bool) for hgnc_id in hgnc_ids
+    ):
+        raise ValueError("Finding hgnc_ids must be a list of integers")
+    if position is not None and not isinstance(position, dict):
+        raise ValueError("Finding position must be a dictionary")
+
+
 def build_finding(
     finding_type: str,
     key: str,
@@ -90,14 +108,7 @@ def build_finding(
     if snapshot is not None and not isinstance(snapshot, dict):
         raise ValueError("Finding snapshot must be a dictionary")
 
-    if subtype is not None and (not isinstance(subtype, str) or not subtype):
-        raise ValueError(f"Finding subtype must be a non-empty string, got '{subtype}'")
-    if hgnc_ids is not None and not all(
-        isinstance(hgnc_id, int) and not isinstance(hgnc_id, bool) for hgnc_id in hgnc_ids
-    ):
-        raise ValueError("Finding hgnc_ids must be a list of integers")
-    if position is not None and not isinstance(position, dict):
-        raise ValueError("Finding position must be a dictionary")
+    _validate_optional_fields(subtype, hgnc_ids, position)
 
     finding = {
         "finding_id": build_finding_id(finding_type, key),

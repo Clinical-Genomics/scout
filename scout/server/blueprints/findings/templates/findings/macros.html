@@ -78,7 +78,8 @@
           <form action="{{ url_for('findings.comment_finding', institute_id=institute._id, case_name=case.display_name) }}" method="POST" class="mt-2">
             <input type="hidden" name="finding_id" value="{{ finding.finding_id }}">
             <div class="input-group input-group-sm">
-              <textarea class="form-control" name="content" rows="1" placeholder="Comment on this finding (Markdown)"></textarea>
+              <label for="finding-comment-{{ finding_index }}" class="visually-hidden">Comment on this finding</label>
+              <textarea class="form-control" id="finding-comment-{{ finding_index }}" name="content" rows="1" placeholder="Comment on this finding (Markdown)"></textarea>
               <button class="btn btn-secondary" type="submit">Comment</button>
             </div>
           </form>
