@@ -20,6 +20,7 @@ from scout.utils.cnv_acmg import (
     get_cnv_evaluation_summary,
     get_gene_number_criterion,
     is_cnv_classification_type,
+    known_cnv_classification_type,
     parse_cnv_criterion,
 )
 
@@ -182,3 +183,13 @@ def test_get_cnv_evaluation_summary():
     summary = get_cnv_evaluation_summary(evaluation_obj)
     assert summary["points"] == 0.70
     assert summary["short"] == "CNV loss"
+
+
+def test_known_cnv_classification_type():
+    # GIVEN a user given value equal to a known type
+    value = "".join(["cnv_", "loss"])
+    # THEN the known constant is returned, not the user given string
+    assert known_cnv_classification_type(value) is CNV_LOSS
+    # THEN unknown values give None
+    assert known_cnv_classification_type("<script>") is None
+    assert known_cnv_classification_type(None) is None

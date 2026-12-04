@@ -62,6 +62,7 @@ from scout.utils.cnv_acmg import (
     get_cnv_criteria_flat,
     get_cnv_criterion_points,
     is_cnv_classification_type,
+    known_cnv_classification_type,
     parse_cnv_criterion,
 )
 
@@ -267,11 +268,15 @@ def variant_cnv_acmg(institute_id: str, case_name: str, variant_id: str):
     """CNV classification form (ACMG/ClinGen, Riggs et al. 2020)."""
     if request.method == "GET":
         return cnv_acmg_controller(
-            store, institute_id, case_name, variant_id, request.args.get("type")
+            store,
+            institute_id,
+            case_name,
+            variant_id,
+            known_cnv_classification_type(request.args.get("type")),
         )
 
-    classification_type = request.form.get("classification_type")
-    if not is_cnv_classification_type(classification_type):
+    classification_type = known_cnv_classification_type(request.form.get("classification_type"))
+    if classification_type is None:
         flash("Unknown CNV classification type, nothing was saved", "warning")
         return safe_redirect_back(request)
 
@@ -569,8 +574,8 @@ def cnv_acmg():
     code optionally followed by a colon and the points given, e.g. criterion=2C-1:0.45.
     Suggested points are used when none are given, and points are limited to the allowed range.
     """
-    classification_type = request.args.get("type")
-    if not is_cnv_classification_type(classification_type):
+    classification_type = known_cnv_classification_type(request.args.get("type"))
+    if classification_type is None:
         return jsonify({"error": "type must be cnv_loss or cnv_gain"}), 400
 
     known_criteria = get_cnv_criteria_flat(classification_type)

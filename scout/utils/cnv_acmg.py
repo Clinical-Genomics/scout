@@ -22,6 +22,14 @@ def is_cnv_classification_type(classification_type: Optional[str]) -> bool:
     return classification_type in CNV_ACMG_TYPES
 
 
+def known_cnv_classification_type(value: Optional[str]) -> Optional[str]:
+    """Return the known CNV classification type equal to a user given value, or None.
+
+    The returned string is the constant, never the user given value.
+    """
+    return next((cnv_type for cnv_type in CNV_ACMG_TYPES if cnv_type == value), None)
+
+
 def get_cnv_acmg_type(variant_obj: dict, requested_type: Optional[str] = None) -> str:
     """Return the CNV rubric to use for a variant.
 
