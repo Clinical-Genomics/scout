@@ -12,7 +12,6 @@ from scout.constants import (
     SO_TERMS,
     VARIANT_FILTERS,
 )
-from scout.constants.query_terms import GT_NO_ALT_CALL
 from scout.server.links import add_gene_links, add_tx_links
 from scout.server.utils import get_case_genome_build
 from scout.utils.acmg import get_acmg_temperature, get_evaluation_terms
@@ -777,27 +776,34 @@ def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) 
 
 
 def get_str_mc(variant_obj: dict) -> Optional[int]:
-    """Return variant Short Tandem Repeat motif count, either as given by its ALT MC value
-    from the variant FORMAT field, or as a number given in the ALT on the form
-    '<STR123>'.
-    """
-    NUM = re.compile(r"\d+")
-
-    alt_mc = None
-    if variant_obj["alternative"] == ".":
-        return alt_mc
+    """Return the called STR repeat count, preserving reference and missing calls."""
+    alt_samples = []
+    ref_samples = []
 
     for sample in variant_obj["samples"]:
-        if sample["genotype_call"] in GT_NO_ALT_CALL:
+        alleles = re.split(r"[/|]", sample.get("genotype_call", ""))
+        if not alleles or not all(allele.isdigit() for allele in alleles):
             continue
-        alt_mc = sample.get("alt_mc")
-    if alt_mc is not None:
-        return alt_mc
 
-    alt_num = NUM.search(variant_obj["alternative"])
-    if alt_num:
-        alt_mc = int(alt_num.group())
-        return alt_mc
+        if any(allele != "0" for allele in alleles):
+            alt_samples.append(sample)
+        else:
+            ref_samples.append(sample)
+
+    if alt_samples:
+        for sample in reversed(alt_samples):
+            if sample.get("alt_mc") is not None:
+                return sample["alt_mc"]
+        alt_num = re.search(r"\d+", variant_obj["alternative"])
+        return int(alt_num.group()) if alt_num else None
+
+    if ref_samples:
+        for sample in reversed(ref_samples):
+            if sample.get("ref_mc") is not None:
+                return sample["ref_mc"]
+        return variant_obj.get("str_ref")
+
+    return None
 
 
 def get_variant_genome_build(variant_obj: dict, case_obj: dict) -> str:

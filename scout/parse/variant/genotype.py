@@ -110,8 +110,12 @@ def parse_genotype(variant: cyvcf2.Variant, ind: dict, pos: int) -> dict:
     flanking_ref, flanking_alt = _parse_format_entry(variant, pos, "ADFL")
     inrepeat_ref, inrepeat_alt = _parse_format_entry(variant, pos, "ADIR")
 
-    # TRGT long read STR specific
-    _, mc_alt = _parse_format_entry_trgt_mc(variant, pos)
+    # STR caller-specific repeat counts
+    if "MC" in variant.FORMAT:
+        mc_ref, mc_alt = _parse_format_entry_trgt_mc(variant, pos)
+    else:
+        mc_ref, mc_alt = _parse_format_entry_repcn(variant, pos)
+    gt_call["ref_mc"] = mc_ref
     gt_call["alt_mc"] = mc_alt
 
     sd_ref, sd_alt = _parse_format_entry(variant, pos, "SD", int)
@@ -602,17 +606,18 @@ def _parse_format_entry_trgt_mc(variant: cyvcf2.Variant, pos: int):
     if not mc:
         return (mc_ref, mc_alt)
 
-    ref_idx = None
     gt = variant.genotypes[pos]
     gt_alleles, _ = _extract_genotype_alleles(gt)
-    for idx, allele in enumerate(gt_alleles):
-        if allele == 0:
-            ref_idx = idx
 
     pathologic_struc = _get_pathologic_struc(variant)
 
-    for idx, allele in enumerate(mc.split(",")):
+    mc_alleles = mc.split(",")
+    if len(gt_alleles) == 1 and len(mc_alleles) > 1:
+        idx = min(gt_alleles[0], len(mc_alleles) - 1)
+        mc_alleles = [mc_alleles[idx]]
+        gt_alleles = [gt_alleles[0]]
 
+    for idx, (gt_allele, allele) in enumerate(zip(gt_alleles, mc_alleles)):
         mcs = allele.split("_")
 
         if allele == ".":
@@ -627,10 +632,40 @@ def _parse_format_entry_trgt_mc(variant: cyvcf2.Variant, pos: int):
         else:
             pathologic_counts = 0 if allele == "." else int(allele)
 
-        if ref_idx is not None and idx == ref_idx:
+        if gt_allele == 0 and mc_ref is None:
             mc_ref = pathologic_counts
+        elif gt_allele > 0 and mc_alt is None:
+            mc_alt = pathologic_counts
+
+    return (mc_ref, mc_alt)
+
+
+def _parse_format_entry_repcn(variant: cyvcf2.Variant, pos: int):
+    """Parse ExpansionHunter repeat counts into reference and alternate counts."""
+    mc_ref = None
+    mc_alt = None
+
+    if "REPCN" not in variant.FORMAT or "GT" not in variant.FORMAT:
+        return (mc_ref, mc_alt)
+
+    repcn = variant.format("REPCN")[pos]
+    if not repcn:
+        return (mc_ref, mc_alt)
+
+    values = split_values([str(repcn)])
+    gt_alleles, _ = _extract_genotype_alleles(variant.genotypes[pos])
+
+    for allele, value in zip(gt_alleles, values):
+        if value == ".":
+            continue
+        try:
+            count = int(value)
+        except ValueError:
             continue
 
-        mc_alt = pathologic_counts
+        if allele == 0 and mc_ref is None:
+            mc_ref = count
+        elif allele > 0 and mc_alt is None:
+            mc_alt = count
 
     return (mc_ref, mc_alt)
