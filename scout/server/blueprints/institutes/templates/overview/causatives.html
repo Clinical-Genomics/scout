@@ -1,7 +1,6 @@
 {% extends "layout.html" %}
-{% from "overview/institute_sidebar.html" import institute_actionbar %}
-{% from "overview/utils.html" import variant_list_content %}
-{% from "utils.html" import db_table_external_scripts, db_table_external_stylesheets %}
+{% from "overview/utils.html" import institute_variants_filters, institute_variants_result_summary, variant_list_content %}
+{% from "variants/utils.html" import pagination_footer, pagination_hidden_div %}
 
 {% block title %}
 {{ super() }} - Institutes
@@ -9,7 +8,7 @@
 
 {% block css %}
 {{ super() }}
- {{ db_table_external_stylesheets() }}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-select/1.14.0-beta3/css/bootstrap-select.min.css" integrity="sha512-g2SduJKxa4Lbn3GW+Q7rNz+pKP9AWMR++Ta8fgwsZRCUsawjPvF/BxSMkGS61VsR9yinGoEgrHPGPn2mrj8+4w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 {% endblock %}
 
 {% block top_nav %}
@@ -27,24 +26,23 @@
 
 {% block content_main %}
 <div class="container-float">
-  <div class="row" id="body-row"> <!--sidebar and main container are on the same row-->
-    <div class="col-12">
-        {{ variant_list_content(institute, causatives, acmg_map, ccv_map, callers, inherit_palette) }}
+  <form method="GET" id="filters_form" action="{{ url_for('overview.causatives', institute_id=institute._id) }}">
+    <div class="card mt-3">
+      <div class="card-body">
+        <h5>Filters</h5>
+        {{ institute_variants_filters(form, listing, current_user.is_admin, institute._id) }}
+        {{ institute_variants_result_summary(page, per_page, result_size, variants|length) }}
+      </div>
     </div>
-  </div> <!-- end of div id body-row -->
+    {{ variant_list_content(variants, acmg_map, ccv_map, callers, inherit_palette, sanger_options, listing, multi_institute) }}
+    {{ pagination_hidden_div(page, result_size, per_page) }}
+    {{ pagination_footer(page, result_size, per_page) }}
+  </form>
 </div>
 {% endblock %}
 
 {% block scripts %}
   {{ super() }}
-  {{ db_table_external_scripts() }}
-  <script>
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-      return new bootstrap.Tooltip(tooltipTriggerEl)
-    })
-    const exportAsManagedUrl = "{{ url_for('overview.get_managed_infile', institute_id=institute._id, type='causatives') }}";
-    const isAdmin = {{ current_user.is_admin | tojson }};
-  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-select/1.14.0-beta3/js/bootstrap-select.min.js" integrity="sha512-yrOmjPdp8qH8hgLfWpSFhC/+R9Cj9USL8uJxYIveJZGAiedxyIxwNw4RsLDlcjNlIRR4kkHaDHSmNHAkxFTmgg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="{{ url_for('overview.static', filename='variants_list_scripts.js') }}"></script>
 {% endblock %}

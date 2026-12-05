@@ -25,6 +25,7 @@ from .hgnc import GeneHandler
 from .hpo import HpoHandler
 from .index import IndexHandler
 from .institute import InstituteHandler
+from .institute_variants import InstituteVariantHandler
 from .managed_variant import ManagedVariantHandler
 from .matchmaker import MMEHandler
 from .omics_variant import OmicsVariantHandler
@@ -54,6 +55,7 @@ class MongoAdapter(
     HpoHandler,
     IndexHandler,
     InstituteHandler,
+    InstituteVariantHandler,
     MMEHandler,
     ManagedVariantHandler,
     OmicsVariantHandler,

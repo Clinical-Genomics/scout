@@ -495,25 +495,174 @@
 {% endmacro %}
 
 
-{% macro variant_list_content(institute, variants, acmg_map, ccv_map, callers, inherit_palette) %}
+{% macro institute_variants_filters(form, listing, is_admin, institute_id) %}
+  {% set date_label = "Verified" if listing == "verified" else "Marked" %}
+  <div class="row g-2">
+    <div class="col-12 col-md-2">
+      {{ form.institute.label(class="control-label d-block") }}
+      {{ form.institute(class="selectpicker", data_live_search="true", data_style="btn-secondary", data_actions_box="true") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.category.label(class="control-label d-block") }}
+      {{ form.category(class="selectpicker", data_style="btn-secondary", title="All") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.variant_type.label(class="control-label d-block") }}
+      {{ form.variant_type(class="selectpicker", data_style="btn-secondary", title="All") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.analysis_type.label(class="control-label d-block", data_bs_toggle="tooltip", title="Cases with at least one sample of these analysis types") }}
+      {{ form.analysis_type(class="selectpicker", data_style="btn-secondary", title="All") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.hgnc_symbols.label(class="control-label d-block", data_bs_toggle="tooltip", title="Comma-separated, case sensitive. Combined with the gene panel genes.") }}
+      {{ form.hgnc_symbols(class="form-control", placeholder="POT1, TBX1") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.gene_panels.label(class="control-label d-block") }}
+      {{ form.gene_panels(class="selectpicker", data_live_search="true", data_style="btn-secondary", title="Any") }}
+    </div>
+  </div>
+  <div class="row g-2 mt-1">
+    <div class="col-6 col-md-2">
+      {{ form.case_name.label(class="control-label d-block") }}
+      {{ form.case_name(class="form-control") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.acmg_classification.label(class="control-label d-block") }}
+      {{ form.acmg_classification(class="selectpicker", data_style="btn-secondary", title="Any") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.validation.label(class="control-label d-block") }}
+      {{ form.validation(class="selectpicker", data_style="btn-secondary", title="Any") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.clinvar.label(class="control-label d-block") }}
+      {{ form.clinvar(class="form-select") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.date_from.label(class="control-label d-block", text=date_label ~ " from") }}
+      {{ form.date_from(class="form-control", placeholder="YYYY-MM-DD", data_bs_toggle="tooltip", title="YYYY-MM-DD, YYYYMMDD or YYMMDD") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.date_to.label(class="control-label d-block", text=date_label ~ " to") }}
+      {{ form.date_to(class="form-control", placeholder="YYYY-MM-DD", data_bs_toggle="tooltip", title="YYYY-MM-DD, YYYYMMDD or YYMMDD") }}
+    </div>
+  </div>
+  <div class="row g-2 mt-1">
+    <div class="col-4 col-md-1">
+      {{ form.rank_score.label(class="control-label d-block", data_bs_toggle="tooltip", title="Minimum rank score") }}
+      {{ form.rank_score(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.cadd_score.label(class="control-label d-block", data_bs_toggle="tooltip", title="Minimum CADD score") }}
+      {{ form.cadd_score(class="form-control") }}
+      <div class="form-check">
+        {{ form.cadd_inclusive(class="form-check-input") }}
+        {{ form.cadd_inclusive.label(class="form-check-label small", data_bs_toggle="tooltip", title="Include variants without a CADD score") }}
+      </div>
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.revel.label(class="control-label d-block", data_bs_toggle="tooltip", title="Minimum REVEL score. Variants without one are included.") }}
+      {{ form.revel(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.spliceai_score.label(class="control-label d-block", data_bs_toggle="tooltip", title="Minimum SpliceAI DS max, 0-1") }}
+      {{ form.spliceai_score(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.gnomad_frequency.label(class="control-label d-block", data_bs_toggle="tooltip", title="Maximum gnomAD allele frequency. Variants without one are included.") }}
+      {{ form.gnomad_frequency(class="form-control") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.functional_annotations.label(class="control-label d-block") }}
+      {{ form.functional_annotations(class="selectpicker", data_live_search="true", data_style="btn-secondary", title="Any") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.region_annotations.label(class="control-label d-block") }}
+      {{ form.region_annotations(class="selectpicker", data_style="btn-secondary", title="Any") }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ form.genetic_models.label(class="control-label d-block") }}
+      {{ form.genetic_models(class="selectpicker", data_style="btn-secondary", title="Any") }}
+    </div>
+  </div>
+  <div class="row g-2 mt-1 align-items-end">
+    <div class="col-4 col-md-1">
+      {{ form.qual.label(class="control-label d-block", data_bs_toggle="tooltip", title="Variant QUAL threshold") }}
+      {{ form.qual(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.gq.label(class="control-label d-block", data_bs_toggle="tooltip", title="Genotype quality threshold, for every sample carrying the variant") }}
+      {{ form.gq(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.depth.label(class="control-label d-block", data_bs_toggle="tooltip", title="Read depth threshold, for every sample carrying the variant") }}
+      {{ form.depth(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      <div class="form-check mb-2">
+        {{ form.filter_pass(class="form-check-input") }}
+        {{ form.filter_pass.label(class="form-check-label", data_bs_toggle="tooltip", title="VCF FILTER is PASS") }}
+      </div>
+    </div>
+    <div class="col-8 col-md-2">
+      {{ form.quality_selector.label(class="control-label d-block", data_bs_toggle="tooltip", title="Show variants passing all of the quality thresholds, or failing any of them. Variants lacking a value are treated as passing.") }}
+      {{ form.quality_selector(class="form-select") }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ form.callers.label(class="control-label d-block", data_bs_toggle="tooltip", title="Only variants with a Pass call from each selected caller") }}
+      {{ form.callers(class="selectpicker", data_style="btn-secondary", title="Any") }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ form.sort.label(class="control-label d-block") }}
+      {{ form.sort(class="form-select") }}
+    </div>
+  </div>
+  <div class="row g-2 mt-3 justify-content-center">
+    <div class="col-6 col-md-2">
+      <button type="submit" id="search_variants" class="btn btn-primary form-control">Search</button>
+    </div>
+    <div class="col-6 col-md-2">
+      <button type="submit" name="export" value="csv" class="btn btn-warning form-control export-button">Export CSV</button>
+    </div>
+    {% if is_admin %}
+      <div class="col-6 col-md-2">
+        <button type="submit" name="export" value="managed" class="btn btn-warning form-control export-button" data-bs-toggle="tooltip" title="Download as a file to upload to managed variants">Managed variants infile</button>
+      </div>
+    {% endif %}
+    <div class="col-6 col-md-2">
+      <a class="btn btn-outline-secondary form-control" href="{{ url_for('overview.' ~ listing, institute_id=institute_id) }}">Reset filters</a>
+    </div>
+  </div>
+{% endmacro %}
+
+{% macro institute_variants_result_summary(page, per_page, result_size, shown) %}
+  <div class="row justify-content-center mt-3">
+    {% if result_size %}
+      Showing {{ (page - 1) * per_page + 1 }}-{{ (page - 1) * per_page + shown }} of {{ result_size }} variants
+    {% else %}
+      No variants matching the filters
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro variant_list_content(variants, acmg_map, ccv_map, callers, inherit_palette, sanger_options, listing, multi_institute) %}
 <div class="card mt-3">
   <div class="card-body overflow-auto">
-    <table id="variants_table" class="table display table-sm">
-      <caption>List of selected variants</caption>
+    <table id="variants_table" class="table table-sm table-hover">
+      <caption>{{ "Verified" if listing == "verified" else "Causative" }} variants</caption>
       <thead class="thead table-light sticky-offset">
         <tr>
           <th>Gene</th>
           <th>Variant</th>
-          <th>Change</th>
-          <th>HGVS[c]</th>
-          <th>HGVS[p]</th>
+          <th>HGVS</th>
           <th>Functional Annotation</th>
           <th>Category</th>
           <th>Callers</th>
           <th>CADD score</th>
           <th data-bs-toggle='tooltip' data-bs-container='body' title="score(model version)">Rank score</th>
-          <th>Revel score</th>
-          <th>Revel rank score</th>
+          <th data-bs-toggle='tooltip' data-bs-container='body' title="REVEL score (rank score)">REVEL</th>
           <th>SpliceAI DS max</th>
           <th data-bs-toggle='tooltip' data-bs-container='body' title="ref/alt-GQ">Zygosity</th>
           <th>Inheritance</th>
@@ -522,6 +671,8 @@
           <th>Case</th>
           <th>Analysis type</th>
           <th>Validated status</th>
+          <th data-bs-toggle='tooltip' data-bs-container='body' title="Variant added to a ClinVar submission, and the status of that submission">ClinVar</th>
+          <th data-bs-toggle='tooltip' data-bs-container='body' title="{{ 'When, and by whom, the verification status was last set' if listing == 'verified' else 'When, and by whom, the variant was last marked causative' }}">{{ "Verified" if listing == "verified" else "Marked" }}</th>
         </tr>
       </thead>
       <tbody>
@@ -535,44 +686,26 @@
                 {{ variant_gene_symbols_cell(variant, inherit_palette) }}
               {% endif %}
             </td>
-            <td><!-- Variant link -->
+            <td><!-- Variant link and change -->
               {% set var_type_page = {"snv":"variant.variant", "str":"variant.variant",  "mei": "variant.variant", "cancer":"variant.cancer_variant", "sv":"variant.sv_variant", "cancer_sv": "variant.sv_variant", "fusion": "variant.variant"} %}
-              {% for key, page in var_type_page.items() %}
-                {% if variant.category == key %}
-                  <a target="_blank" rel="noopener noreferrer" href="{{ url_for(page,
-                      institute_id=institute._id,
-                      case_name=case.display_name,
-                      variant_id=variant._id) }}">{{ variant.display_name|truncate(15, True) }}
-                  </a>
-                {% endif %}
-              {% endfor %}
-            </td>
-            <td><!-- Change -->
-              <span class="text-muted">
-                {% if variant.category in 'str' %}
+              {% if variant.category in var_type_page %}
+                <a target="_blank" rel="noopener noreferrer" href="{{ url_for(var_type_page[variant.category],
+                    institute_id=case.owner,
+                    case_name=case.display_name,
+                    variant_id=variant._id) }}">{{ variant.display_name|truncate(15, True) }}</a>
+              {% endif %}
+              <div class="text-muted small">
+                {% if variant.category == 'str' %}
                     {{ variant.alternative|truncate(10, True) | replace("<", " ") | replace(">", "")}}
                 {% else %}
                     {{ variant.reference|truncate(10, True) }} → {{ variant.alternative|truncate(10, True) }}
                 {% endif%}
-              </span>
+              </div>
             </td>
-            <td><!-- HGVS[c] -->
-              <span class="text-muted">
-              {% if variant.first_rep_gene and variant.first_rep_gene.hgvs_identifier %}
-                {{ variant.first_rep_gene.hgvs_identifier|truncate(15, True) }}
-              {% else %}
-                -
-              {% endif %}
-              </span>
-            </td>
-            <td><!-- HGVS[p] -->
-              <span class="text-muted">
-              {% if variant.first_rep_gene and variant.first_rep_gene.hgvsp_identifier %}
-                  {{ (variant.first_rep_gene.hgvsp_identifier or '')|url_decode|truncate(15, True) }}
-              {% else %}
-                -
-              {% endif %}
-              </span>
+            <td class="text-muted"><!-- HGVS c. and p. -->
+              {% set rep_gene = variant.first_rep_gene or {} %}
+              <div>{{ rep_gene.hgvs_identifier|truncate(15, True) if rep_gene.hgvs_identifier else "-" }}</div>
+              <div>{{ (rep_gene.hgvsp_identifier or '')|url_decode|truncate(15, True) if rep_gene.hgvsp_identifier else "-" }}</div>
             </td>
             <td><!-- Functional Annotation -->
               {{ variant_funct_anno_cell(variant) }}
@@ -582,24 +715,16 @@
             </td>
             <td><!-- Callers -->
               <span class="text-muted">
-              {% for key, values in callers.items() %} <!-- keys: snv, cancer, cancer_sv, sv, str -->
-                {% if variant.category == key %}
-                  {% for caller in values %}
-                    {% if caller.id in variant %}
-                      {{caller.name}}:{{variant[caller.id]}}&nbsp;
-                    {% endif %}
-                  {% endfor %}
+              {% for caller in callers.get(variant.category, []) %}
+                {% if caller.id in variant %}
+                  {{caller.name}}:{{variant[caller.id]}}&nbsp;
                 {% endif %}
               {% endfor %}
               </span>
             </td>
             <td><!-- CADD score -->
               <span class="badge bg-secondary">
-              {% if variant.cadd_score %}
-                {{ variant.cadd_score|round(2) }}
-              {% else %}
-                -
-              {% endif %}
+              {{ variant.cadd_score|round(2) if variant.cadd_score else "-" }}
               </span>
             </td>
             <td><!-- Rank score -->
@@ -612,18 +737,12 @@
               {% endif %}
               </span>
             </td>
-            <!-- Revel scores -->
-            {% for score in [variant.revel, variant.revel_score] %}
-            <td>
-              <span class="badge rounded-pill bg-secondary">
-              {% if score %}
-                {{score|round(2)}}
-              {% else %}
-                -
+            <td><!-- REVEL score (rank score) -->
+              <span class="badge rounded-pill bg-secondary">{{ variant.revel|round(2) if variant.revel else "-" }}</span>
+              {% if variant.revel_score %}
+                <span class="text-muted small">({{ variant.revel_score|round(2) }})</span>
               {% endif %}
-              </span>
             </td>
-            {% endfor %}
             <td><!-- SpliceAI -->
               <span class="text-muted">
               {{ variant.spliceai_scores|list_remove_none|join(', ') if variant.spliceai_scores else "-" }}
@@ -638,38 +757,35 @@
               {% endfor %}
             </td>
             <td><!-- ACMG -->
-              <a href="#" data-bs-toggle="tooltip" title="ACMG classification assigned by Scout users (not Clinvar)"
-                style="text-decoration: none; color: #000;">
-                {% if 'acmg_classification' in variant %}
-                <span class="badge bg-{{acmg_map[variant.acmg_classification].color}}">{{acmg_map[variant.acmg_classification].short}}</span>
-                {% else %}
+              {% if variant.acmg_classification in acmg_map %}
+                <span class="badge bg-{{acmg_map[variant.acmg_classification].color}}" data-bs-toggle="tooltip" title="ACMG classification assigned by Scout users (not ClinVar)">{{acmg_map[variant.acmg_classification].short}}</span>
+              {% else %}
                 -
-                {% endif %}
-              </a>
+              {% endif %}
             </td>
-            <td><!-- Clingen-CGC-VIGG -->
-              <a href="#" data-bs-toggle="tooltip" title="Clingen-CGC-VIGG classification assigned by Scout users"
-                style="text-decoration: none; color: #000;">
-                {% if 'ccv_classification' in variant %}
-                <span class="badge bg-{{ccv_map[variant.ccv_classification].color}}">{{ccv_map[variant.ccv_classification].short}}</span>
-                {% else %}
+            <td><!-- ClinGen-CGC-VICC -->
+              {% if variant.ccv_classification in ccv_map %}
+                <span class="badge bg-{{ccv_map[variant.ccv_classification].color}}" data-bs-toggle="tooltip" title="ClinGen-CGC-VICC classification assigned by Scout users">{{ccv_map[variant.ccv_classification].short}}</span>
+              {% else %}
                 -
-                {% endif %}
-              </a>
+              {% endif %}
             </td>
             <td><!-- Case -->
               <a target="_blank" rel="noopener" href="{{ url_for('cases.case',
-                                        institute_id=institute._id,
+                                        institute_id=case.owner,
                                         case_name=case.display_name) }}">
                 {{ case.display_name }}
               </a>
-              <span class="badge bg-{{ 'success' if case.status == 'solved' else 'default' }}">
+              {% if multi_institute %}
+                <span class="badge bg-light text-dark border">{{ case.owner }}</span>
+              {% endif %}
+              <span class="badge bg-{{ 'success' if case.status == 'solved' else 'secondary' }}">
                 {{ case.status }}
               </span>
               {% for tag in case.tags or [] %}
                 <span class="badge bg-secondary">{{ tag }}</span>
               {% endfor %}
-              {% if (case.partial_causatives and variant._id in case.partial_causatives) %}
+              {% if variant.is_partial_causative %}
                 <span class="badge bg-warning" data-bs-toggle="tooltip" title="Partial causative variants explain part of the case phenotype">partial</span>
               {% endif %}
             </td>
@@ -678,9 +794,31 @@
             </td>
             <td><!-- Validated status -->
               {% if variant.validation %}
-                <span class="badge bg-{{ 'success' if variant.validation == 'True positive' else 'danger' }} me-1">
+                <span class="badge {{ sanger_options.get(variant.validation, 'bg-secondary') }} me-1">
                   {{ variant.validation }}
                 </span>
+              {% endif %}
+            </td>
+            <td><!-- ClinVar -->
+              {% set clinvar = variant.clinvar_submission %}
+              {% if clinvar %}
+                {% set clinvar_page = 'clinvar.clinvar_onc_submissions' if clinvar.type == 'oncogenicity' else 'clinvar.clinvar_germline_submissions' %}
+                <a target="_blank" rel="noopener noreferrer" href="{{ url_for(clinvar_page, institute_id=case.owner) }}"
+                   class="badge text-decoration-none bg-{{ {'open': 'warning text-dark', 'submitted': 'success', 'closed': 'secondary'}.get(clinvar.status, 'dark') }}"
+                   data-bs-toggle="tooltip" title="In a {{ clinvar.type }} ClinVar submission ({{ clinvar.status }}{% if clinvar.updated_at %}, updated {{ clinvar.updated_at.strftime('%Y-%m-%d') }}{% endif %})">
+                  <em class="fas fa-database"></em> {{ clinvar.status }}
+                </a>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td class="text-nowrap"><!-- Marked causative / verified -->
+              {% set event = variant.listing_event %}
+              {% if event and event.date %}
+                <div>{{ event.date.strftime('%Y-%m-%d') }}</div>
+                <div class="text-muted small">{{ event.user_name }}</div>
+              {% else %}
+                -
               {% endif %}
             </td>
           </tr>

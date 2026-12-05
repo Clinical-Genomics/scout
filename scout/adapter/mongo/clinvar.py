@@ -485,6 +485,60 @@ class ClinVarHandler(object):
                 case_clinvars[var["variant_id"]] = var
         return case_clinvars
 
+    def variants_clinvar_status(self, variant_ids: List[str]) -> Dict[str, dict]:
+        """Return the ClinVar submission each variant was added to, if any, across cases.
+
+        Covers germline and oncogenicity submissions and the deprecated germline submission
+        format. When a variant is in several submissions, the newest is returned.
+
+        Args:
+            variant_ids: variant _ids
+
+        Returns:
+            dict of variant _id to {"type", "status", "submission_id", "updated_at"}
+        """
+        statuses: Dict[str, dict] = {}
+        wanted_ids = set(variant_ids)
+
+        def set_status(variant_id: str, subm_type: str, subm: dict):
+            if variant_id in statuses or variant_id not in wanted_ids:
+                return
+            statuses[variant_id] = {
+                "type": subm_type,
+                "status": subm.get("status"),
+                "submission_id": str(subm["_id"]),
+                "updated_at": subm.get("updated_at") or subm.get("created_at"),
+            }
+
+        status_projection = {"status": 1, "updated_at": 1, "created_at": 1}
+        for subm_type in ["germline", "oncogenicity"]:
+            key = f"{subm_type}Submission"
+            for subm in self.clinvar_submission_collection.find(
+                {"type": subm_type, f"{key}.variant_id": {"$in": variant_ids}},
+                projection={f"{key}.variant_id": 1, **status_projection},
+            ).sort("created_at", pymongo.DESCENDING):
+                for var in subm.get(key) or []:
+                    set_status(var.get("variant_id"), subm_type, subm)
+
+        # Deprecated submissions list clinvar_collection documents, linked to variants by local_id
+        legacy_ids = {
+            doc["_id"]: doc["local_id"]
+            for doc in self.clinvar_collection.find(
+                {"csv_type": "variant", "local_id": {"$in": variant_ids}},
+                projection={"local_id": 1},
+            )
+        }
+        if legacy_ids:
+            for subm in self.clinvar_submission_collection.find(
+                {"variant_data": {"$in": list(legacy_ids)}},
+                projection={"variant_data": 1, **status_projection},
+            ).sort("created_at", pymongo.DESCENDING):
+                for doc_id in subm.get("variant_data") or []:
+                    if doc_id in legacy_ids:
+                        set_status(legacy_ids[doc_id], "germline", subm)
+
+        return statuses
+
     def clinvar_cases(self, institute_id: str = None) -> List[str]:
         """Fetch all cases with variants contained in a ClinVar submission object"""
         clinvar_case_ids = set()
