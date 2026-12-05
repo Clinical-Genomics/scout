@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
-import datetime
-import io
 import json
 import logging
 
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file
+from flask import Blueprint, abort, flash, jsonify, render_template, request
 from flask_login import current_user
 from pymongo import DESCENDING
 
@@ -14,8 +12,8 @@ from scout.constants import (
     CALLERS,
     CCV_COMPLETE_MAP,
     CCV_MAP,
-    DATE_DAY_FORMATTER,
     INHERITANCE_PALETTE,
+    SANGER_OPTIONS,
     SECONDARY_CRITERIA,
     VERBS_ICONS_MAP,
     VERBS_MAP,
@@ -75,66 +73,80 @@ def cases(institute_id):
     return controllers.cases(store, request, institute_id)
 
 
-@blueprint.route("/<institute_id>/verified")
-@templated("overview/verified.html")
-def verified(institute_id):
+def _institute_variants_page(institute_id: str, listing: str):
+    """Render, or export, the filtered and paginated causatives or verified variants.
+
+    The filter form is submitted with GET. An "export" arg of "csv" or "managed" downloads all
+    variants matching the filters instead of a page of them.
+    """
     institute_obj = institute_and_case(store, institute_id)
-    verified_vars = controllers.verified_vars(institute_id)
-    verified_stats = controllers.verified_stats(institute_id, verified_vars)
-    return dict(
+    form, institute_ids = controllers.institute_variants_filter_form(
+        store, institute_id, listing, request.args
+    )
+    data = {"variants": [], "result_size": 0, "page": 1, "verified_stats": None}
+
+    if not form.validate():
+        for field_errors in form.errors.values():
+            for error in field_errors:
+                flash(error, "warning")
+    else:
+        export = request.args.get("export")
+        if export == "csv":
+            return controllers.export_institute_variants_csv(store, listing, form, institute_ids)
+        if export == "managed":
+            return controllers.export_institute_variants_managed(
+                store, listing, form, institute_ids
+            )
+        data = controllers.institute_variants(
+            store,
+            listing,
+            form,
+            institute_ids,
+            page=request.args.get("page", 1, type=int),
+        )
+
+    return render_template(
+        f"overview/{listing}.html",
         acmg_map={key: ACMG_COMPLETE_MAP[value] for key, value in ACMG_MAP.items()},
         callers=CALLERS,
         ccv_map={key: CCV_COMPLETE_MAP[value] for key, value in CCV_MAP.items()},
+        form=form,
         inherit_palette=INHERITANCE_PALETTE,
         institute=institute_obj,
-        verified=verified_vars,
-        verified_stats=verified_stats,
+        listing=listing,
+        multi_institute=len(institute_ids) > 1,
+        per_page=controllers.INSTITUTE_VARIANTS_PER_PAGE,
+        sanger_options=SANGER_OPTIONS,
+        **data,
     )
+
+
+@blueprint.route("/<institute_id>/verified")
+def verified(institute_id):
+    """Display verified variants for one or more institutes."""
+    return _institute_variants_page(institute_id, "verified")
 
 
 @blueprint.route("/<institute_id>/causatives")
-@templated("overview/causatives.html")
 def causatives(institute_id):
-    institute_obj = institute_and_case(store, institute_id)
-    return dict(
-        acmg_map={key: ACMG_COMPLETE_MAP[value] for key, value in ACMG_MAP.items()},
-        callers=CALLERS,
-        causatives=controllers.causatives(institute_obj, request),
-        ccv_map={key: CCV_COMPLETE_MAP[value] for key, value in CCV_MAP.items()},
-        institute=institute_obj,
-        inherit_palette=INHERITANCE_PALETTE,
-    )
+    """Display causative variants for one or more institutes."""
+    return _institute_variants_page(institute_id, "causatives")
 
 
 @blueprint.route("/<institute_id>/<type>/get_managed_infile", methods=["GET"])
 def get_managed_infile(institute_id: str, type: str):
-    """Downloads a list of variants (causatives or verified) in the right format to be imported into the managed variants list."""
-    institute_obj = institute_and_case(store, institute_id)
-    if type == "causatives":
-        variants = controllers.causatives(institute_obj, request)
-    elif type == "verified":
-        variants = controllers.verified_vars(institute_obj["_id"])
-
-    managed_lines = controllers.variants_to_managed_variants(
-        variants=variants, type=type, institute_id=institute_id
+    """Download causative or verified variants as a managed variants infile.
+    Filters given as request args are applied, as on the causatives and verified pages."""
+    if type not in controllers.INSTITUTE_VARIANT_LISTINGS:
+        return abort(404)
+    institute_and_case(store, institute_id)
+    form, institute_ids = controllers.institute_variants_filter_form(
+        store, institute_id, type, request.args
     )
-    file_name = "_".join(
-        [
-            institute_id,
-            datetime.datetime.now().strftime(DATE_DAY_FORMATTER),
-            f"{type}.txt",
-        ]
-    )
-    txt_file = io.StringIO()
-    txt_file.write("\n".join(managed_lines))
-    txt_file.seek(0)
-
-    return send_file(
-        io.BytesIO(txt_file.getvalue().encode("utf-8")),
-        mimetype="text/plain",
-        as_attachment=True,
-        download_name=file_name,
-    )
+    if not form.validate():
+        flash("Invalid variant filters", "warning")
+        return safe_redirect_back(request)
+    return controllers.export_institute_variants_managed(store, type, form, institute_ids)
 
 
 @blueprint.route("/<institute_id>/filters", methods=["GET"])

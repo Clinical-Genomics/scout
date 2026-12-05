@@ -276,6 +276,30 @@ class PanelHandler:
 
         return self.panel_collection.find(query)
 
+    def institutes_panel_display_names(self, institute_ids: List[str]) -> Dict[str, str]:
+        """Return the display name of the latest version of each visible panel of institutes.
+
+        Args:
+            institute_ids: institute _ids
+
+        Returns:
+            dict of panel_name to display_name
+        """
+        pipeline = [
+            {
+                "$match": {
+                    "institute": {"$in": institute_ids},
+                    "$or": [{"hidden": {"$exists": False}}, {"hidden": False}],
+                }
+            },
+            {"$sort": {"version": pymongo.DESCENDING}},
+            {"$group": {"_id": "$panel_name", "display_name": {"$first": "$display_name"}}},
+        ]
+        return {
+            panel["_id"]: panel.get("display_name") or panel["_id"]
+            for panel in self.panel_collection.aggregate(pipeline)
+        }
+
     def gene_panels_dict(self, panel_names: List[str]) -> Dict[str, Dict]:
         """
         Return gene panel objects, by names list, as a dict keyed by panel name.
