@@ -39,7 +39,7 @@ from scout.server.blueprints.variant.controllers import (
 )
 from scout.server.blueprints.variant.controllers import variant as variant_controller
 from scout.server.blueprints.variant.controllers import variant_acmg as acmg_controller
-from scout.server.blueprints.variant.controllers import variant_acmg_post
+from scout.server.blueprints.variant.controllers import variant_acmg_post, variant_activity_events
 from scout.server.blueprints.variant.controllers import variant_ccv as ccv_controller
 from scout.server.blueprints.variant.controllers import variant_ccv_post
 from scout.server.blueprints.variant.verification_controllers import (
@@ -297,7 +297,10 @@ def variant_update(institute_id, case_name, variant_id):
     """Update user-defined information about a variant: manual rank, cancer tier,
     CLinGen-CGC-VICC classification, dismissal & mosaic tags."""
     institute_obj, case_obj = institute_and_case(store, institute_id, case_name)
-    variant_obj = store.variant(variant_id)
+    # The updates only need the stored variant fields, not the HGNC gene information
+    variant_obj = store.variant(variant_id, with_gene_info=False)
+    if variant_obj is None or variant_obj.get("case_id") != case_obj["_id"]:
+        return abort(404)
     user_obj = store.user(current_user.email)
     link = request.referrer
 
@@ -428,7 +431,25 @@ def variant_update(institute_id, case_name, variant_id):
             )
             flash("Reset mosaic tags: {}".format(",".join(variant_mosaic), "info"))
 
+    if _wants_json(request):
+        return jsonify(
+            {
+                "messages": get_flashed_messages(with_categories=True),
+                "activity_html": render_template(
+                    "variant/activity.html",
+                    events=variant_activity_events(
+                        store, institute_obj, case_obj, variant_obj["variant_id"]
+                    ),
+                ),
+            }
+        )
     return safe_redirect_back(request)
+
+
+def _wants_json(req) -> bool:
+    """True if the request asks for JSON rather than a page, as the variant page scripts do when
+    they save a form without reloading the page."""
+    return req.accept_mimetypes.best == "application/json"
 
 
 @variant_bp.route("/evaluations/<evaluation_id>", methods=["GET", "POST"])

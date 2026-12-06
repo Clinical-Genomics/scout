@@ -167,6 +167,19 @@ def get_igv_tracks() -> Set[str]:
     return igv_tracks
 
 
+def variant_activity_events(
+    store: MongoAdapter, institute_obj: dict, case_obj: dict, variant_id: str
+) -> List[dict]:
+    """Return the events of a variant in a case, with readable verbs for the activity panel.
+
+    variant_id is the variant's "variant_id", shared by the variant in all cases, not its document id.
+    """
+    events = list(store.events(institute_obj, case=case_obj, variant_id=variant_id))
+    for event in events:
+        event["verb"] = VERBS_MAP.get(event["verb"], f"did {event['verb']} for")
+    return events
+
+
 def variant(
     store: MongoAdapter,
     variant_id: Optional[str],
@@ -267,10 +280,7 @@ def variant(
     case_has_chanjo_coverage(case_obj)
     case_has_chanjo2_coverage(case_obj)
 
-    # Collect all the events for the variant
-    events = list(store.events(institute_obj, case=case_obj, variant_id=variant_id))
-    for event in events:
-        event["verb"] = VERBS_MAP.get(event["verb"], "did %s for".format(event["verb"]))
+    events = variant_activity_events(store, institute_obj, case_obj, variant_id)
 
     # Comments are not on case level so these needs to be fetched on their own
     variant_obj["comments"] = store.events(
