@@ -608,9 +608,9 @@ def get_loqusdb_obs_cases(
     """Get a list of cases where variant observations occurred. These are only the cases the user has access to.
     We need to add links to the variant in other cases where the variant has been observed.
 
-    Only cases owned by or shared with one of user_institute_ids are returned, in loqusdb family order
-    and at most LOQUSDB_OBS_CASES_LIMIT of them. Cases and variants are fetched in bulk, with only the
-    fields the observation badges need.
+    Only cases owned by or shared with one of user_institute_ids are returned, in loqusdb family
+    order and at most LOQUSDB_OBS_CASES_LIMIT of them. Cases and variants are fetched in bulk, with
+    only the fields the observation badges need.
     """
     other_case_ids = [case_id for case_id in obs_families if case_id != variant_obj["case_id"]]
     accessible_cases = store.accessible_cases(
