@@ -38,6 +38,31 @@ def test_add_and_get_case(
     assert adapter.case(case_id="non_existing") is None
 
 
+def test_accessible_cases(adapter: MongoAdapter, case_obj: Dict[str, Any]) -> None:
+    """Test fetching only the cases owned by or shared with a set of institutes."""
+
+    ## GIVEN a case owned by one institute, one shared with it and one from another institute
+    owned = dict(case_obj, _id="owned", owner="cust000", collaborators=[])
+    shared = dict(case_obj, _id="shared", owner="cust002", collaborators=["cust000"])
+    other = dict(case_obj, _id="other", owner="cust002", collaborators=["cust002"])
+    adapter.case_collection.insert_many([owned, shared, other])
+
+    ## WHEN fetching the cases accessible to cust000, with a projection
+    cases = adapter.accessible_cases(
+        case_ids=["owned", "shared", "other", "missing"],
+        institute_ids=["cust000"],
+        projection={"display_name": 1},
+    )
+
+    ## THEN only the owned and shared cases are returned, with the projected fields
+    assert set(cases) == {"owned", "shared"}
+    assert cases["owned"] == {"_id": "owned", "display_name": case_obj["display_name"]}
+
+    ## THEN no institutes or no cases give no cases
+    assert adapter.accessible_cases(case_ids=["owned"], institute_ids=[]) == {}
+    assert adapter.accessible_cases(case_ids=[], institute_ids=["cust000"]) == {}
+
+
 def test_load_case_integrity(
     adapter: MongoAdapter, institute_obj: Dict[str, Any], case_obj: Dict[str, Any]
 ) -> None:
