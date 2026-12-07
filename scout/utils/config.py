@@ -1,39 +1,30 @@
-import copy
-import importlib.util
 import pathlib
 
-DEFAULT_CONFIG = {
-    "MONGO_DBNAME": "scout",
-}
+from flask.config import Config
 
 
-def load_config(cli_options=None, cli_config=None, flask_conf=None) -> dict:
-    """Merge CLI options, YAML config, Flask config file, and defaults into one dict.
+def load_config(
+    cli_options: dict | None = None, flask_conf: str | pathlib.Path | None = None
+) -> dict:
+    """Load one Python configuration file, then apply non-None CLI overrides.
 
-    Priority (lowest → highest):
-        1. Defaults
-        2. Flask config file
-        3. YAML config (deprecated but supported)
-        4. CLI options
+    An explicit file replaces, rather than extends, scout/server/config.py.
+    Without an explicit file, scout/server/config.py is used.
     """
-    # 1. Defaults
-    config = copy.deepcopy(DEFAULT_CONFIG)
+    config_path = (
+        pathlib.Path(flask_conf).absolute()
+        if flask_conf
+        else pathlib.Path(__file__).resolve().parents[1] / "server" / "config.py"
+    )
+    if config_path.suffix.lower() in {".yaml", ".yml"}:
+        raise ValueError(
+            "YAML server configuration is no longer supported. Use a Python (.py) config file."
+        )
 
-    # 2. Flask config file (.py with uppercase vars)
-    if flask_conf:
-        flask_conf_path = pathlib.Path(flask_conf).absolute()
-        spec = importlib.util.spec_from_file_location("flask_conf", flask_conf_path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        flask_conf_dict = {k: getattr(module, k) for k in dir(module) if k.isupper()}
-        config.update(flask_conf_dict)
+    config = Config(str(config_path.parent))
+    config.from_pyfile(config_path.name)
 
-    # 3. YAML config (deprecated, but still supported)
-    if cli_config:
-        config.update({k.upper(): v for k, v in cli_config.items() if v is not None})
-
-    # 4. CLI options (highest priority)
     if cli_options:
         config.update({k.upper(): v for k, v in cli_options.items() if v is not None})
 
-    return config
+    return dict(config)

@@ -159,6 +159,15 @@ Instructions on how to enable this feature can be found in the document
 
 ## Server setup
 
+Scout accepts Python startup configuration only. For CLI startup, `--flask-config` selects
+a file; for WSGI startup, `SCOUT_CONFIG` selects a file. In both cases, the selected file
+replaces `scout/server/config.py`; without one, the bundled file is used.
+Non-None Scout CLI options override file settings. MongoDB environment variables override
+the corresponding connection settings for both CLI and WSGI startup.
+YAML server configuration (`--config`) is no longer supported.
+YAML case-loading files are unchanged. See [server configuration](docs/admin-guide/server.md#config)
+for migration instructions and configuration precedence.
+
 Scout needs a server config to know which databases to connect to etc. Depending on which
 information you provide you activate different parts of the interface automatically,
 including user authentication, coverage, and local observations.

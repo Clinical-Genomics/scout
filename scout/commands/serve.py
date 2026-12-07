@@ -8,6 +8,8 @@ from livereload import Server
 from pymongo.errors import ConnectionFailure, OperationFailure, ServerSelectionTimeoutError
 from werkzeug.serving import run_simple
 
+from scout.server.app import validate_server_secret_key
+
 LOG = logging.getLogger(__name__)
 
 
@@ -20,7 +22,6 @@ LOG = logging.getLogger(__name__)
 @with_appcontext
 def serve(host, port, debug, livereload, test):
     """Start the web server."""
-
     # Verify the database connectivity before launching the app
     mongo_client = current_app.config.get("MONGO_DATABASE").client
 
@@ -31,6 +32,11 @@ def serve(host, port, debug, livereload, test):
             return
     except (ServerSelectionTimeoutError, OperationFailure, ConnectionFailure) as err:
         sys.exit("No database connection available")
+
+    try:
+        validate_server_secret_key({**current_app.config, "DEBUG": debug or current_app.debug})
+    except ValueError as err:
+        raise click.ClickException(str(err)) from err
 
     if livereload:
         server = Server(current_app.wsgi_app)
