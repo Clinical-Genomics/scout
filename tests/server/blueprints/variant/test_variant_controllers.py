@@ -15,6 +15,7 @@ from scout.server.blueprints.variant.controllers import (
     check_reset_variant_ccv_classification,
     check_reset_variant_classification,
     get_igv_tracks,
+    get_loqusdb_obs_cases,
     observations,
     str_variant_reviewer,
     tx_overview,
@@ -260,6 +261,66 @@ def test_observations_controller_non_existing(app, institute_obj, case_obj, loqu
     assert data[loqus_id]["cases"] == []
 
 
+def test_get_loqusdb_obs_cases(adapter, case_obj, variant_obj):
+    """Test that loqusdb observations link only to accessible cases, in loqusdb family order."""
+
+    # GIVEN cases in loqusdb family order: the variant's own case, one from another institute,
+    # one shared with the user's institute, one owned by it and one that no longer exists
+    adapter.case_collection.insert_many(
+        [
+            dict(case_obj, _id="other_inst", owner="cust002", collaborators=["cust002"]),
+            dict(case_obj, _id="shared", owner="cust002", collaborators=["cust000"]),
+            dict(case_obj, _id="owned", owner="cust000", collaborators=[]),
+        ]
+    )
+    families = [variant_obj["case_id"], "other_inst", "shared", "removed", "owned"]
+    # GIVEN that the variant is only present in the owned case
+    adapter.variant_collection.insert_one(
+        dict(
+            variant_obj, _id="owned_variant", case_id="owned", variant_id=variant_obj["variant_id"]
+        )
+    )
+
+    # WHEN collecting the cases where the variant was observed, for a user of cust000
+    obs_cases = get_loqusdb_obs_cases(
+        store=adapter,
+        variant_obj=variant_obj,
+        category="snv",
+        obs_families=families,
+        user_institute_ids=["cust000"],
+    )
+
+    # THEN the accessible cases are returned in family order, with only the fields needed for links
+    assert [obs["case"]["_id"] for obs in obs_cases] == ["shared", "owned"]
+    assert set(obs_cases[0]["case"]) == {"_id", "display_name", "owner"}
+    # THEN the variant is linked where it exists in the other case
+    assert obs_cases[0]["variant"] is None
+    assert obs_cases[1]["variant"]["_id"] == "owned_variant"
+    assert obs_cases[1]["variant"]["category"] == variant_obj["category"]
+
+
+def test_get_loqusdb_obs_cases_limit(adapter, case_obj, variant_obj):
+    """Test that at most 50 observed cases are collected."""
+
+    # GIVEN more accessible observed cases than the limit
+    case_ids = [f"case_{i}" for i in range(60)]
+    adapter.case_collection.insert_many(
+        [dict(case_obj, _id=case_id, owner="cust000") for case_id in case_ids]
+    )
+
+    # WHEN collecting the cases where the variant was observed
+    obs_cases = get_loqusdb_obs_cases(
+        store=adapter,
+        variant_obj=variant_obj,
+        category="snv",
+        obs_families=case_ids,
+        user_institute_ids=["cust000"],
+    )
+
+    # THEN the first 50 cases in family order are returned
+    assert [obs["case"]["_id"] for obs in obs_cases] == case_ids[:50]
+
+
 @responses.activate
 def test_observations_controller_snv(app, institute_obj, loqusdburl):
     """Testing observation controller to retrieve observations for one SNV variant"""
@@ -298,7 +359,9 @@ def test_observations_controller_snv(app, institute_obj, loqusdburl):
 
     ## THEN loqus should return the occurrence from the first case
     assert case_obj["_id"] in data[loqus_id]["families"]
-    assert data[loqus_id]["cases"][0]["case"] == case_obj
+    assert data[loqus_id]["cases"][0]["case"] == {
+        key: case_obj[key] for key in ["_id", "display_name", "owner"]
+    }
     assert data[loqus_id]["cases"][0]["variant"]["_id"] == var_obj["_id"]
 
 
@@ -342,7 +405,9 @@ def test_observations_controller_sv(app, sv_variant_obj, institute_obj, loqusdbu
 
     ## THEN loqus should return the occurrence from the first case
     assert case_obj["_id"] in data[loqus_id]["families"]
-    assert data[loqus_id]["cases"][0]["case"] == case_obj
+    assert data[loqus_id]["cases"][0]["case"] == {
+        key: case_obj[key] for key in ["_id", "display_name", "owner"]
+    }
     assert data[loqus_id]["cases"][0]["variant"]["_id"] == sv_variant_obj["_id"]
 
 
