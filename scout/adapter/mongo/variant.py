@@ -265,6 +265,7 @@ class VariantHandler(VariantLoader):
         simple_id=None,
         variant_type="clinical",
         projection=None,
+        with_gene_info: bool = True,
     ):
         """Returns the specified variant.
 
@@ -274,6 +275,8 @@ class VariantHandler(VariantLoader):
             case_id (str): case id (will search with "variant_id")
             simple_id (str): a variant simple_id (example: 1_161184089_G_GTA)
             variant_type(str): 'research' or 'clinical' - default 'clinical'
+            with_gene_info(bool): add HGNC gene, transcript and disease information to the genes.
+                Callers that add gene information themselves can skip it to save queries.
 
         Returns:
             variant_object(Variant): A odm variant object
@@ -295,24 +298,39 @@ class VariantHandler(VariantLoader):
         variant_obj = self.variant_collection.find_one(query, projection=projection)
         if not variant_obj:
             return variant_obj
-        case_obj = self.case(
-            case_id=variant_obj["case_id"], projection=CASE_VARIANT_GET_BUILD_PROJECTION
-        )
 
-        if case_obj:
+        if with_gene_info:
+            case_obj = self.case(
+                case_id=variant_obj["case_id"], projection=CASE_VARIANT_GET_BUILD_PROJECTION
+            )
             variant_obj = self.add_gene_info(
                 variant_obj=variant_obj,
                 gene_panels=gene_panels,
-                build=case_obj["genome_build"],
+                build=case_obj["genome_build"] if case_obj else None,
             )
-        else:
-            variant_obj = self.add_gene_info(variant_obj=variant_obj, gene_panels=gene_panels)
 
         if variant_obj["chromosome"] in ["X", "Y"]:
             # TO DO add the build here
             variant_obj["is_par"] = is_par(variant_obj["chromosome"], variant_obj["position"])
 
         return variant_obj
+
+    def variants_in_cases(
+        self, variant_ids: List[str], case_ids: List[str], projection: Optional[dict] = None
+    ) -> Dict[Tuple[str, str], dict]:
+        """Fetch variants by variant_id from a set of cases in a single query.
+
+        Unlike variant(), no gene information is added, so a narrow projection keeps this cheap.
+        Returns a dict keyed on (case_id, variant_id).
+        """
+        if not (variant_ids and case_ids):
+            return {}
+        query = {"variant_id": {"$in": list(variant_ids)}, "case_id": {"$in": list(case_ids)}}
+        projection = {**projection, "case_id": 1, "variant_id": 1} if projection else None
+        variants = {}
+        for variant_obj in self.variant_collection.find(query, projection):
+            variants.setdefault((variant_obj["case_id"], variant_obj["variant_id"]), variant_obj)
+        return variants
 
     def overlapping_sv_variant(self, case_id, variant_obj):
         """Returns a SV for a case that is as similar as possible to a SV from another case

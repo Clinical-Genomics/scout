@@ -220,7 +220,8 @@ def variant(
     # If the variant is already collected we skip this part
     if not variant_obj:
         # NOTE this will query with variant_id == document_id, not the variant_id.
-        variant_obj = store.variant(variant_id)
+        # Gene information is added below by add_gene_info, together with the case panels.
+        variant_obj = store.variant(variant_id, with_gene_info=False)
 
     if not variant_obj:
         return abort(404)
@@ -285,16 +286,17 @@ def variant(
 
     managed_variant = store.find_managed_variant_id(variant_obj["variant_id"])
 
+    current_user_institutes = user_institutes(store, current_user)
     if variant_obj.get("category") == "cancer":
         variant_obj["matching_tiered"] = store.matching_tiered(
-            variant_obj, user_institutes(store, current_user), "cancer_tier"
+            variant_obj, current_user_institutes, "cancer_tier"
         )
         variant_obj["matching_escat_tiered"] = store.matching_tiered(
-            variant_obj, user_institutes(store, current_user), "escat_tier"
+            variant_obj, current_user_institutes, "escat_tier"
         )
     variant_obj["matching_ranked"] = store.get_matching_manual_ranked_variants(
         variant_obj,
-        user_institutes(store, current_user),
+        current_user_institutes,
         exclude_cases=[case_obj["_id"]],
     )
 
@@ -591,37 +593,44 @@ def variant_rank_scores(store: MongoAdapter, case_obj: dict, variant_obj: dict) 
     return rank_score_results
 
 
+LOQUSDB_OBS_CASES_LIMIT = 50
+LOQUSDB_OBS_CASE_PROJECTION = {"display_name": 1, "owner": 1}
+LOQUSDB_OBS_VARIANT_PROJECTION = {"category": 1}
+
+
 def get_loqusdb_obs_cases(
-    store: MongoAdapter, variant_obj: dict, category: str, obs_families: list = []
+    store: MongoAdapter,
+    variant_obj: dict,
+    category: str,
+    obs_families: list,
+    user_institute_ids: List[str],
 ) -> List[dict]:
     """Get a list of cases where variant observations occurred. These are only the cases the user has access to.
     We need to add links to the variant in other cases where the variant has been observed.
-    First we need to make sure that the user has access to these cases. The user_institute_ids holds
-    information about what institutes the user has access to.
+
+    Only cases owned by or shared with one of user_institute_ids are returned, in loqusdb family
+    order and at most LOQUSDB_OBS_CASES_LIMIT of them. Cases and variants are fetched in bulk, with
+    only the fields the observation badges need.
     """
+    other_case_ids = [case_id for case_id in obs_families if case_id != variant_obj["case_id"]]
+    accessible_cases = store.accessible_cases(
+        case_ids=other_case_ids,
+        institute_ids=user_institute_ids,
+        projection=LOQUSDB_OBS_CASE_PROJECTION,
+    )
+    obs_case_objs = [
+        accessible_cases[case_id] for case_id in other_case_ids if case_id in accessible_cases
+    ][:LOQUSDB_OBS_CASES_LIMIT]
+
+    other_variants = store.variants_in_cases(
+        variant_ids=[variant_obj["variant_id"]],
+        case_ids=[case_obj["_id"] for case_obj in obs_case_objs],
+        projection=LOQUSDB_OBS_VARIANT_PROJECTION,
+    )
+
     obs_cases = []
-    user_institutes_ids = set([inst["_id"] for inst in user_institutes(store, current_user)])
-    for i, case_id in enumerate(obs_families):
-        if len(obs_cases) == 50:
-            break
-        if case_id == variant_obj["case_id"]:
-            continue
-        # other case might belong to same institute, collaborators or other institutes
-        other_case = store.case(case_id)
-        if not other_case:
-            # Case could have been removed
-            LOG.debug("Case %s could not be found in database", case_id)
-            continue
-        other_institutes = set([other_case.get("owner")])
-        other_institutes.update(set(other_case.get("collaborators", [])))
-
-        if user_institutes_ids.isdisjoint(other_institutes):
-            # If the user does not have access to the information we skip it. Admins allowed by user_institutes.
-            continue
-
-        other_variant = store.variant(
-            case_id=other_case["_id"], document_id=variant_obj["variant_id"]
-        )
+    for other_case in obs_case_objs:
+        other_variant = other_variants.get((other_case["_id"], variant_obj["variant_id"]))
 
         # IF variant is SV variant, look for variants with different sub_category occurring at the same coordinates
         if other_variant is None and category == "sv":
@@ -653,6 +662,9 @@ def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> Di
     if category == "cancer_sv":
         category = "sv"
     loqus_query = loqusdb.get_loqus_query(variant_obj, category)
+    user_institute_ids = (
+        [inst["_id"] for inst in user_institutes(store, current_user)] if inst_loqus_ids else []
+    )
 
     for loqus_id in inst_loqus_ids:  # Loop over all loqusdb instances of an institute
         # collect observation on that loqusdb instance
@@ -679,7 +691,11 @@ def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> Di
         )
         # collect other cases where observations occurred
         obs_data[loqus_id]["cases"] = get_loqusdb_obs_cases(
-            store, variant_obj, category, obs_data[loqus_id].get("families", [])
+            store,
+            variant_obj,
+            category,
+            obs_data[loqus_id].get("families", []),
+            user_institute_ids,
         )
 
     return obs_data

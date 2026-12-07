@@ -127,14 +127,7 @@ class GeneHandler(object):
         if not gene_obj:
             return None
 
-        # Add the transcripts:
-        transcripts = []
-        tx_objs = self.transcripts(build=build, hgnc_id=gene_obj["hgnc_id"])
-        nr_tx = sum(1 for i in self.transcripts(build=build, hgnc_id=gene_obj["hgnc_id"]))
-        if nr_tx > 0:
-            for tx in tx_objs:
-                transcripts.append(tx)
-        gene_obj["transcripts"] = transcripts
+        gene_obj["transcripts"] = list(self.transcripts(build=build, hgnc_id=gene_obj["hgnc_id"]))
 
         return gene_obj
 
