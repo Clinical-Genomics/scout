@@ -495,6 +495,34 @@ def test_variants_assessment_shared_with_group(
     assert any(variant.get("group_assessments") for variant in res_variants)
 
 
+def test_variants_fetch_user_institutes_once(
+    app, mocker, real_variant_database, institute_obj, case_obj
+):
+    """The user's institutes are fetched once per page, not once or more per variant."""
+    mocked_user_institutes = mocker.patch(
+        "scout.server.blueprints.variants.controllers.user_institutes",
+        return_value=[{"_id": "cust000"}],
+    )
+    # GIVEN a db with several variants for a case
+    adapter = real_variant_database
+    variants_query_res = adapter.variants(
+        case_obj["_id"], query={"variant_type": "clinical"}, category="snv"
+    )
+
+    # WHEN preparing a page of variants
+    res = variants(
+        store=adapter,
+        institute_obj=institute_obj,
+        case_obj=case_obj,
+        variants_query=variants_query_res,
+    )
+
+    # THEN several variants are returned
+    assert len(res["variants"]) > 1
+    # THEN the user's institutes were fetched only once
+    assert mocked_user_institutes.call_count == 1
+
+
 def test_variants_research_no_shadow_clinical_assessments(
     app, mocker, real_variant_database, institute_obj, case_obj
 ):
