@@ -125,7 +125,7 @@ class VariantHandler(VariantLoader):
             # First loop over the variants transcripts
             for transcript in variant_gene.get("transcripts", []):
                 tx_id = transcript["transcript_id"]
-                if not tx_id in transcripts_dict:
+                if tx_id not in transcripts_dict:
                     continue
 
                 # This is the common information about the transcript

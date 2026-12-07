@@ -736,7 +736,7 @@ def populate_institute_form(form, institute_obj):
     default_phenotypes = [choice[0].split(" ")[0] for choice in form.pheno_groups.choices]
     if institute_obj.get("phenotype_groups"):
         for key, value in institute_obj["phenotype_groups"].items():
-            if not key in default_phenotypes:
+            if key not in default_phenotypes:
                 custom_group = " ".join(
                     [key, ",", value.get("name"), "( {} )".format(value.get("abbr"))]
                 )
