@@ -338,10 +338,17 @@ def add_gene_info(
                 transcript_str = "{}:{}".format(hgnc_symbol, refseq_id)
                 variant_obj["disease_associated_transcripts"].append(transcript_str)
 
-            # Add the associated disease terms
+            # Add the associated disease terms, shown in the gene-disease relations table
             disease_terms = store.disease_terms_by_gene(
-                hgnc_id, filter_project={"inheritance": 1, "source": 1}
+                hgnc_id,
+                filter_project={
+                    "inheritance": 1,
+                    "description": 1,
+                    "source": 1,
+                    "clingen_gene_validity": 1,
+                },
             )
+            variant_gene["disease_terms"] = disease_terms
 
             all_models.update(set(variant_gene["manual_inheritance"]))
             variant_gene["pli_score"] = hgnc_gene.get("pli_score")

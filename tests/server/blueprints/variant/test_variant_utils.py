@@ -1,5 +1,6 @@
 from scout.constants import DISMISS_VARIANT_OPTIONS
 from scout.server.blueprints.variant.utils import (
+    add_gene_info,
     add_panel_specific_gene_info,
     ccv_evaluation,
     clinsig_human,
@@ -652,3 +653,41 @@ def test_update_transcripts_information_versioned_refseq_transcript(variant_gene
     assert transcript["refseq_id"] == "NM_000001.4"
     assert transcript["is_primary"] is True
     assert transcript["is_disease_associated"] is True
+
+
+def test_add_gene_info_disease_terms(app, adapter, institute_obj):
+    """Test that add_gene_info adds the gene disease terms shown on the variant page."""
+
+    # GIVEN a database with an HGNC gene and a disease term for it
+    adapter.institute_collection.insert_one(institute_obj)
+    adapter.hgnc_collection.insert_one({"hgnc_id": 61, "hgnc_symbol": "ABCD1", "build": "37"})
+    adapter.disease_term_collection.insert_one(
+        {
+            "_id": "OMIM:300100",
+            "source": "OMIM",
+            "description": "Adrenoleukodystrophy",
+            "inheritance": ["XR"],
+            "genes": [61],
+            "hpo_terms": ["HP:0000001"],
+        }
+    )
+    # GIVEN a variant in that gene
+    variant = {"institute": institute_obj["_id"], "genes": [{"hgnc_id": 61, "transcripts": []}]}
+
+    # WHEN adding gene information
+    with app.app_context():
+        add_gene_info(store=adapter, variant_obj=variant, genome_build="37")
+
+    # THEN the gene has its disease terms, with description but without HPO terms
+    gene = variant["genes"][0]
+    assert gene["disease_terms"] == [
+        {
+            "_id": "OMIM:300100",
+            "source": "OMIM",
+            "description": "Adrenoleukodystrophy",
+            "inheritance": ["XR"],
+        }
+    ]
+    # THEN the inheritance models from the disease term are used
+    assert gene["omim_inheritance"] == ["XR"]
+    assert variant["all_models"] == {"XR"}
