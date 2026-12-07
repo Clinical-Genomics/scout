@@ -88,6 +88,9 @@ DISMISS_VARIANT_LINK = {
     "cancer": CANCER_VARIANT_PAGE,
 }
 
+# Variant gene fields shown from the current hgnc gene on the variants lists
+CURRENT_GENE_FIELDS = ["hgnc_symbol", "phenotypes", "incomplete_penetrance"]
+
 LOG = logging.getLogger(__name__)
 
 
@@ -165,9 +168,10 @@ def variants(
     """Pre-process list of variants."""
 
     skip_count = per_page * max(page - 1, 0)
-    variant_res = variants_query.skip(skip_count).limit(per_page)
+    variant_res = list(variants_query.skip(skip_count).limit(per_page))
 
     genome_build = get_case_genome_build(case_obj)
+    hgnc_genes = page_hgnc_genes(store, variant_res, genome_build)
 
     case_dismissed_vars = store.case_dismissed_variants(institute_obj, case_obj)
 
@@ -223,6 +227,7 @@ def variants(
                 genome_build=genome_build,
                 case_dismissed_vars=case_dismissed_vars,
                 query_form=query_form,
+                hgnc_genes=hgnc_genes,
             )
         )
 
@@ -365,8 +370,11 @@ def sv_mei_variants(
 
     case_dismissed_vars = store.case_dismissed_variants(institute_obj, case_obj)
 
+    variant_res = list(variants_query.skip(skip_count).limit(per_page))
+    hgnc_genes = page_hgnc_genes(store, variant_res, genome_build)
+
     case_affected_inds: list[str] = store._find_affected(case_obj)
-    for variant_obj in variants_query.skip(skip_count).limit(per_page):
+    for variant_obj in variant_res:
         set_overlapping_variants(variant_obj=variant_obj, limit_samples=case_affected_inds)
 
         # show previous classifications for research variants
@@ -388,6 +396,7 @@ def sv_mei_variants(
                 variant_obj,
                 genome_build=genome_build,
                 case_dismissed_vars=case_dismissed_vars,
+                hgnc_genes=hgnc_genes,
             )
         )
 
@@ -444,7 +453,10 @@ def fusion_variants(store, institute_obj, case_obj, variants_query, page=1, per_
 
     case_dismissed_vars = store.case_dismissed_variants(institute_obj, case_obj)
 
-    for variant_obj in variants_query.skip(skip_count).limit(per_page):
+    variant_res = list(variants_query.skip(skip_count).limit(per_page))
+    hgnc_genes = page_hgnc_genes(store, variant_res, genome_build)
+
+    for variant_obj in variant_res:
         # show previous classifications for research variants
         clinical_var_obj = variant_obj
         if variant_obj["variant_type"] == "research":
@@ -463,6 +475,7 @@ def fusion_variants(store, institute_obj, case_obj, variants_query, page=1, per_
             variant_obj,
             genome_build=genome_build,
             case_dismissed_vars=case_dismissed_vars,
+            hgnc_genes=hgnc_genes,
         )
 
         variants.append(parsed_variant)
@@ -652,55 +665,49 @@ def update_compounds(store, variant_obj, case_dismissed_vars):
     return has_changed
 
 
-def update_variant_genes(store, variant_obj, genome_build):
-    """Check if variant gene symbols or phenotype needs updating.
-    We update the variant if some information was missing from loading.
-    Or if gene symbols in reference genes have changed.
-    Args:
-        store(scout.adapter.MongoAdapter)
-        variant_obj(scout.models.Variant)
-        genome_build(str)
+def page_hgnc_genes(
+    store: MongoAdapter, variant_objs: Iterable[dict], genome_build: str
+) -> Dict[int, dict]:
+    """Fetch the current hgnc gene info for all genes of a page of variants, in one query.
+
     Returns:
-        has_changed(boolean)
+        A dict with hgnc_id as key and a gene document with the CURRENT_GENE_FIELDS as value
     """
-    has_changed = False
+    hgnc_ids = set()
+    for variant_obj in variant_objs:
+        genes = variant_obj.get("genes")
+        if genes:
+            hgnc_ids.update(gene["hgnc_id"] for gene in genes if gene.get("hgnc_id"))
+        else:
+            hgnc_ids.update(variant_obj.get("hgnc_ids") or [])
+    return store.hgnc_genes_by_id(hgnc_ids, build=genome_build, fields=CURRENT_GENE_FIELDS)
 
-    # Update the hgnc symbols if they are incorrect
-    variant_genes = variant_obj.get("genes")
 
-    # use hgnc_ids to populate variant genes if missing, e.g. for STR variants
-    if not variant_genes and variant_obj.get("hgnc_ids"):
-        variant_obj["genes"] = []
-        for hgnc_id in variant_obj.get("hgnc_ids"):
-            has_changed = True
-            variant_gene = {"hgnc_id": hgnc_id}
-            variant_obj["genes"].append(variant_gene)
-        variant_genes = variant_obj.get(
-            "genes"
-        )  # we need update variant_genes here, to get all fixes in one call to the function
+def add_current_gene_info(variant_obj: dict, hgnc_genes: Dict[int, dict], genome_build: str):
+    """Show the current gene symbol, phenotypes and incomplete penetrance on the variant genes.
 
-    if variant_genes is not None:
-        for gene_obj in variant_genes:
-            # If there is no hgnc id there is nothing we can do
-            if not gene_obj["hgnc_id"]:
-                continue
-            # Else we collect the gene object and check the id
-            if (
-                gene_obj.get("hgnc_symbol") is None
-                or gene_obj.get("phenotypes") is None
-                or gene_obj.get("incomplete_penetrance") is None
-            ):
-                hgnc_gene = store.hgnc_gene(gene_obj["hgnc_id"], build=genome_build)
-                if not hgnc_gene:
-                    continue
-                has_changed = True
-                gene_obj["hgnc_symbol"] = hgnc_gene["hgnc_symbol"]
-                # phenotypes may not exist for the hgnc_gene either, but try
-                gene_obj["phenotypes"] = hgnc_gene.get("phenotypes")
-                gene_obj["incomplete_penetrance"] = hgnc_gene.get("incomplete_penetrance")
+    The values stored on the variant genes at load are overlaid with the current hgnc genes,
+    for display only. Variants without genes, e.g. some STR variants, get genes from their hgnc_ids.
+
+    Args:
+        variant_obj: the variant, its genes are updated in place
+        hgnc_genes: current hgnc genes by hgnc_id, from page_hgnc_genes()
+        genome_build: "37" or "38", for the gene links
+    """
+    if not variant_obj.get("genes") and variant_obj.get("hgnc_ids"):
+        variant_obj["genes"] = [{"hgnc_id": hgnc_id} for hgnc_id in variant_obj["hgnc_ids"]]
+
+    for gene_obj in variant_obj.get("genes") or []:
+        if not gene_obj.get("hgnc_id"):
+            continue
+        hgnc_gene = hgnc_genes.get(gene_obj["hgnc_id"])
+        if hgnc_gene:
+            gene_obj["hgnc_symbol"] = hgnc_gene["hgnc_symbol"]
+            gene_obj["phenotypes"] = hgnc_gene.get("phenotypes") or []
+            gene_obj["incomplete_penetrance"] = bool(hgnc_gene.get("incomplete_penetrance"))
+        # Links are built from the gene symbol
+        if gene_obj.get("hgnc_symbol"):
             add_gene_links(gene_obj, genome_build)
-
-    return has_changed
 
 
 def _compound_follow_filter_freq(compound: dict, compound_var_obj: dict, query_form: dict) -> bool:
@@ -1033,6 +1040,7 @@ def parse_variant(
     get_compounds: bool = True,
     case_dismissed_vars: list = [],
     query_form: dict = None,
+    hgnc_genes: Optional[Dict[int, dict]] = None,
 ):
     """Parse information about variants.
     - Adds information about compounds and genes
@@ -1043,6 +1051,8 @@ def parse_variant(
         get_compounds - flags if compounds should be added to the returned variant object
         case_dismissed_vars - list of dismissed variants for this case
         query_form - query form data for additional compounds filtering
+        hgnc_genes - current hgnc genes for a page of variants, from page_hgnc_genes().
+            Fetched for this variant when not given.
     """
 
     compounds_have_changed = False
@@ -1055,11 +1065,9 @@ def parse_variant(
                 field_value=variant_obj["compounds"],
             )
 
-    genes_have_changed = update_variant_genes(store, variant_obj, genome_build)
-    if update and genes_have_changed:
-        store.variant_update_field(
-            variant_id=variant_obj["_id"], field_name="genes", field_value=variant_obj["genes"]
-        )
+    if hgnc_genes is None:
+        hgnc_genes = page_hgnc_genes(store, [variant_obj], genome_build)
+    add_current_gene_info(variant_obj, hgnc_genes, genome_build)
 
     variant_obj["comments"] = store.events(
         institute_obj,
@@ -1585,7 +1593,9 @@ def cancer_variants(
     per_page = 50
     skip_count = per_page * max(page - 1, 0)
 
-    variant_res = variants_query.skip(skip_count).limit(per_page)
+    variant_res = list(variants_query.skip(skip_count).limit(per_page))
+    # Same build as parse_variant() below, which uses its default build for cancer variants
+    hgnc_genes = page_hgnc_genes(store, variant_res, genome_build="37")
 
     gene_panel_lookup = store.gene_to_panels(case_obj)
     variants_list = []
@@ -1600,6 +1610,7 @@ def cancer_variants(
             variant,
             update=True,
             case_dismissed_vars=case_dismissed_vars,
+            hgnc_genes=hgnc_genes,
         )
 
         secondary_gene = None

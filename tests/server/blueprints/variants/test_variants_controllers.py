@@ -7,10 +7,12 @@ from wtforms import SelectField, StringField
 
 from scout.constants import CANCER_EXPORT_HEADER, CHROMOSOMES_38, EXPORT_HEADER
 from scout.server.blueprints.variants.controllers import (
+    add_current_gene_info,
     compounds_need_updating,
     gene_panel_choices,
     hide_compounds_query,
     match_gene_txs_variant_txs,
+    page_hgnc_genes,
     populate_chrom_choices,
     str_variants,
     sv_mei_variants,
@@ -826,3 +828,124 @@ def test_str_variants_sort_has_variant_rank_tiebreaker(app, institute_obj, case_
     # THEN the sort ends with variant_rank, which breaks ties between otherwise equal variants
     sort_spec = cursor.sort.call_args[0][0]
     assert sort_spec[-1][0] == "variant_rank"
+
+
+def test_page_hgnc_genes(adapter):
+    """Test fetching the current hgnc genes for a page of variants"""
+
+    # GIVEN hgnc genes
+    for hgnc_id, symbol in [(1, "AAA"), (2, "BBB"), (3, "CCC")]:
+        adapter.load_hgnc_gene(
+            {"hgnc_id": hgnc_id, "hgnc_symbol": symbol, "build": "37", "description": "A gene"}
+        )
+
+    # AND variants with genes, and a variant with only hgnc_ids, as some STR variants
+    variant_objs = [
+        {"genes": [{"hgnc_id": 1}, {"hgnc_id": None}], "hgnc_ids": [1]},
+        {"genes": [], "hgnc_ids": [2]},
+        {"genes": [{"hgnc_id": 4}]},
+    ]
+
+    # WHEN fetching the hgnc genes for the page
+    hgnc_genes = page_hgnc_genes(adapter, variant_objs, "37")
+
+    # THEN the genes of the variants found among the hgnc genes are returned
+    assert set(hgnc_genes) == {1, 2}
+
+    # AND they have the gene fields shown on the variants lists
+    assert hgnc_genes[1]["hgnc_symbol"] == "AAA"
+    assert "description" not in hgnc_genes[1]
+
+
+def test_add_current_gene_info():
+    """Test that variant genes show the current hgnc gene info"""
+
+    # GIVEN current hgnc genes, one without phenotypes or incomplete penetrance
+    hgnc_genes = {
+        1: {
+            "hgnc_id": 1,
+            "hgnc_symbol": "AAA",
+            "phenotypes": [{"mim_number": 100}],
+            "incomplete_penetrance": True,
+        },
+        2: {"hgnc_id": 2, "hgnc_symbol": "BBB"},
+    }
+
+    # AND a variant with genes as stored at load, with an outdated symbol and phenotypes,
+    # a gene missing from the hgnc genes and one without hgnc id
+    variant_obj = {
+        "genes": [
+            {"hgnc_id": 1},
+            {
+                "hgnc_id": 2,
+                "hgnc_symbol": "OLD_BBB",
+                "phenotypes": [{"mim_number": 200}],
+                "incomplete_penetrance": True,
+            },
+            {"hgnc_id": 3, "hgnc_symbol": "CCC"},
+            {"hgnc_id": 4},
+            {"hgnc_id": None},
+        ]
+    }
+
+    # WHEN adding the current gene info
+    add_current_gene_info(variant_obj, hgnc_genes, "37")
+
+    # THEN the genes show the current hgnc gene info, with empty defaults when it lacks some
+    gene_1, gene_2, gene_3, gene_4, gene_5 = variant_obj["genes"]
+    assert gene_1["hgnc_symbol"] == "AAA"
+    assert gene_1["phenotypes"] == [{"mim_number": 100}]
+    assert gene_1["incomplete_penetrance"] is True
+    assert gene_2["hgnc_symbol"] == "BBB"
+    assert gene_2["phenotypes"] == []
+    assert gene_2["incomplete_penetrance"] is False
+
+    # AND genes with a symbol get links
+    assert gene_2["hgnc_link"]
+    assert gene_3["hgnc_link"]
+
+    # AND genes missing from the hgnc genes keep their stored info
+    assert gene_3["hgnc_symbol"] == "CCC"
+    assert gene_4 == {"hgnc_id": 4}
+    assert gene_5 == {"hgnc_id": None}
+
+
+def test_add_current_gene_info_from_hgnc_ids():
+    """Test that variants with only hgnc_ids, as some STR variants, get genes"""
+
+    # GIVEN a variant without genes, but with hgnc_ids
+    variant_obj = {"hgnc_ids": [1]}
+
+    # WHEN adding the current gene info
+    add_current_gene_info(variant_obj, {1: {"hgnc_id": 1, "hgnc_symbol": "AAA"}}, "37")
+
+    # THEN the variant has a gene with the current info
+    assert variant_obj["genes"][0]["hgnc_symbol"] == "AAA"
+
+
+def test_variants_gene_info_not_saved(app, mocker, real_variant_database, institute_obj, case_obj):
+    """Test that the variants list shows the current gene info without saving it on the variants"""
+
+    mocker.patch(
+        "scout.server.blueprints.variants.controllers.user_institutes",
+        return_value=[{"_id": "cust000"}],
+    )
+    adapter = real_variant_database
+
+    # GIVEN a case with variants with genes
+    query = {"case_id": case_obj["_id"], "genes.0": {"$exists": True}}
+    stored_genes = {var["_id"]: var["genes"] for var in adapter.variant_collection.find(query)}
+    assert stored_genes
+
+    # WHEN showing the variants list
+    hgnc_query = mocker.spy(adapter, "hgnc_genes_by_id")
+    variants_query_res = adapter.variants(case_obj["_id"], query={}, category="snv")
+    res = variants(adapter, institute_obj, case_obj, variants_query_res)
+
+    # THEN the gene info for the page is fetched in one query
+    assert res["variants"]
+    assert hgnc_query.call_count == 1
+
+    # AND the stored genes are unchanged
+    for variant_obj in adapter.variant_collection.find(query):
+        assert variant_obj["genes"] == stored_genes[variant_obj["_id"]]

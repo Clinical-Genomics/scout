@@ -1,5 +1,5 @@
 import logging
-from typing import Dict, List, Optional, Set
+from typing import Dict, Iterable, List, Optional, Set
 
 import intervaltree
 from pymongo.errors import BulkWriteError, DuplicateKeyError
@@ -72,6 +72,32 @@ class GeneHandler(object):
             projection[item] = 1
 
         return self.hgnc_collection.find_one(query, projection)
+
+    def hgnc_genes_by_id(
+        self, hgnc_ids: Iterable[int], build: str = "37", fields: Optional[Iterable[str]] = None
+    ) -> Dict[int, dict]:
+        """Fetch several hgnc genes in one query, without transcripts.
+
+        Args:
+            hgnc_ids: HGNC ids of the genes to fetch
+            build: "37" or "38", defaults to "37" for other values
+            fields: gene fields to return, all fields if None. The hgnc_id is always included.
+
+        Returns:
+            A dict with hgnc_id as key and the gene document as value
+        """
+        build = str(build) if str(build) in ["37", "38"] else "37"
+        hgnc_ids = list(set(hgnc_ids))
+        if not hgnc_ids:
+            return {}
+        projection = None
+        if fields is not None:
+            projection = {field: 1 for field in fields}
+            projection["hgnc_id"] = 1
+        genes = self.hgnc_collection.find(
+            {"hgnc_id": {"$in": hgnc_ids}, "build": build}, projection
+        )
+        return {gene["hgnc_id"]: gene for gene in genes}
 
     def hgnc_gene(self, hgnc_identifier, build="37"):
         """Fetch a hgnc gene
