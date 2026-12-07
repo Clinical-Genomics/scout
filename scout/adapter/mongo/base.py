@@ -74,7 +74,7 @@ class MongoAdapter(
 
     def init_app(self, app):
         """Setup via Flask."""
-        dbname = app.config["MONGO_DBNAME"]
+        dbname = app.config["MONGO_DATABASE"].name
         LOG.info(f"Database name: {dbname}")
         self.setup(app.config["MONGO_DATABASE"])
 

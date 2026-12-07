@@ -24,6 +24,11 @@ Copy any settings you need from `scout/server/config.py` into your own file, inc
 `SECRET_KEY`, which is required for sessions. A missing or invalid explicit file fails startup;
 Scout does not fall back to the bundled file.
 
+To preserve existing remember-me cookies, copy your current `REMEMBER_COOKIE_NAME` into
+the explicit configuration file (`"scout_remember_me"` in the bundled file). If omitted,
+Flask-Login uses its default `"remember_token"` cookie name, which can require users to
+log in again if the site previously used a different name.
+
 YAML **case-loading** files passed to `scout load case` are unaffected and remain supported.
 
 The following example configuration can be used for running the development server (read further down):
