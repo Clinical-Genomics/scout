@@ -37,7 +37,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Removed unused `has_refseq` key from variant objects (#6771)
 - Consistent tab navigation: links from hub pages (variant and case lists, case page, variant page) to genes, panels, cases, variants, classifications and variant lists open in a new tab, while sidebar menu entries stay in the same tab (#6780)
 - Clicking the gene panel Save / audit button updates the audit date without changing the creation date or panel version, even when neither the name nor the description changes. The audit or deletion date is shown alongside the creation date, with unchanged audit dates omitted (#6724)
-- Variants list pages show the current gene symbol, OMIM phenotypes and incomplete penetrance for variant genes, fetched in one query per page, as the variant page does. Previously missing values were looked up gene by gene with transcripts on every page load, and saved on SNV and cancer variants only
+- Variants list pages show the current gene symbol, OMIM phenotypes and incomplete penetrance for variant genes, fetched in one query per page, as the variant page does. Previously missing values were looked up gene by gene with transcripts on every page load, and saved on SNV and cancer variants only (#6798)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
