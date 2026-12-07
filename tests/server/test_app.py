@@ -5,7 +5,12 @@ import pytest
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from scout.server.app import CHANJO_REPORT_PUBLIC_ENDPOINTS, create_app, register_request_hooks
+from scout.server.app import (
+    CHANJO_REPORT_PUBLIC_ENDPOINTS,
+    create_app,
+    register_request_hooks,
+    validate_server_secret_key,
+)
 
 
 def test_app_explicit_config_replaces_defaults(tmp_path: Path, mocker) -> None:
@@ -37,6 +42,29 @@ def test_app_no_config_uses_defaults(mocker) -> None:
         "check_user",
         "log_users_activity",
     ]
+
+
+@pytest.mark.parametrize("secret_key", [None, "this is not secret..."])
+def test_validate_server_secret_key_rejects_missing_or_default(secret_key: str | None) -> None:
+    """Production web startup must not use a missing or bundled session secret."""
+    with pytest.raises(ValueError, match="Set a unique SECRET_KEY"):
+        validate_server_secret_key({"SECRET_KEY": secret_key})
+
+
+@pytest.mark.parametrize("mode", ["DEBUG", "TESTING", "SCOUT_DEMO"])
+def test_validate_server_secret_key_allows_nonproduction_modes(mode: str) -> None:
+    """Debug, test, and demo instances may use the bundled development key."""
+    validate_server_secret_key({"SECRET_KEY": "this is not secret...", mode: True})
+
+
+def test_create_app_checks_secret_before_configuring_extensions(mocker) -> None:
+    """Validate the key before initializing extensions or registering routes."""
+    configure_extensions = mocker.patch("scout.server.app.configure_extensions")
+
+    with pytest.raises(ValueError, match="Set a unique SECRET_KEY"):
+        create_app(config={"SECRET_KEY": "this is not secret..."}, validate_secret_key=True)
+
+    configure_extensions.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -87,7 +115,7 @@ def test_auto_config_selection(config_path: str | None, monkeypatch, mocker) -> 
 
     result = runpy.run_module("scout.server.auto")
 
-    factory.assert_called_once_with(config_file=config_path)
+    factory.assert_called_once_with(config_file=config_path, validate_secret_key=True)
     assert result["app"] is app
     assert isinstance(app.wsgi_app, ProxyFix)
 

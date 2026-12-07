@@ -12,6 +12,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - The functionality for adding and removing VCF variants from a case page in a Beacon database has been removed (#6720)
 - Removed unused Jinja macros `add_modal_panel`, `hpo_group_item`, `dashboard_search_form` and `modify_panel`, and unused macro imports from templates (#6782)
 - Startup reads only the supplied Python configuration file, or `scout/server/config.py` when none is supplied. Removed YAML startup configuration and `-c/--config`; YAML case-loading files are unchanged (#6776)
+- Reject web-server startup outside debug or demo mode when `SECRET_KEY` is missing or still has the bundled development value (#6776)
 ### Fixed
 - Log the connected MongoDB database name rather than the configured name, which environment overrides may supersede (#6776)
 

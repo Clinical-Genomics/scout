@@ -23,6 +23,8 @@ For example, YAML `mongodb: scout` becomes `MONGO_DBNAME = "scout"`; `host`, `po
 Copy any settings you need from `scout/server/config.py` into your own file, including
 `SECRET_KEY`, which is required for sessions. A missing or invalid explicit file fails startup;
 Scout does not fall back to the bundled file.
+Web-server startup outside debug or demo mode also rejects a missing `SECRET_KEY` or the
+bundled development value (`"this is not secret..."`). Configure a unique secret in production.
 
 To preserve existing remember-me cookies, copy your current `REMEMBER_COOKIE_NAME` into
 the explicit configuration file (`"scout_remember_me"` in the bundled file). If omitted,

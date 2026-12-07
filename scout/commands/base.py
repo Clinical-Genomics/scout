@@ -51,6 +51,7 @@ def get_app(ctx: click.Context | None = None) -> Flask:
         "MONGO_USERNAME": options.params.get("username"),
         "MONGO_PASSWORD": options.params.get("password"),
         "MONGO_URI": options.params.get("mongo_uri"),
+        "SCOUT_DEMO": options.params.get("demo"),
     }
 
     # Echo the database name if demo mode is used

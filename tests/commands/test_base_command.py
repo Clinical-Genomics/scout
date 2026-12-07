@@ -52,6 +52,7 @@ def test_base_cmd_python_config(tmp_path: Path, mocker, option: str, override: l
     app = factory.spy_return
     expected_database = "scout-demo" if "--demo" in override else "cli-db" if override else "custom"
     assert app.config["MONGO_DBNAME"] == expected_database
+    assert app.config["SCOUT_DEMO"] is ("--demo" in override)
     assert app.config["OMIM_API_KEY"] == "test-key"
     assert "PHENOPACKET_API_URL" not in app.config
 

@@ -36,6 +36,7 @@ from .blueprints import (
     variants,
 )
 from .blueprints.dark_regions.views import dark_regions_bp
+from .config import SECRET_KEY as DEFAULT_SECRET_KEY
 from .filters import register_template_filters
 
 LOG = logging.getLogger(__name__)
@@ -52,7 +53,11 @@ CHANJO_REPORT_PUBLIC_ENDPOINTS = [
 ]
 
 
-def create_app(config_file: str | Path | None = None, config: dict | None = None) -> Flask:
+def create_app(
+    config_file: str | Path | None = None,
+    config: dict | None = None,
+    validate_secret_key: bool = False,
+) -> Flask:
     """Flask app factory function.
 
     # 1. Load the supplied Python config file, or server/config.py if none is supplied
@@ -68,6 +73,9 @@ def create_app(config_file: str | Path | None = None, config: dict | None = None
     app.jinja_env.globals["SCOUT_VERSION"] = __version__
 
     app.config.update(load_config(cli_options=config, flask_conf=config_file))
+
+    if validate_secret_key:
+        validate_server_secret_key(app.config)
 
     session_timeout_minutes = app.config.get("SESSION_TIMEOUT_MINUTES")
     if session_timeout_minutes:
@@ -88,6 +96,19 @@ def create_app(config_file: str | Path | None = None, config: dict | None = None
         configure_email_logging(app)
 
     return app
+
+
+def validate_server_secret_key(config: dict) -> None:
+    """Reject a missing or bundled secret key outside debug, test, and demo modes."""
+    if config.get("DEBUG") or config.get("TESTING") or config.get("SCOUT_DEMO"):
+        return
+
+    secret_key = config.get("SECRET_KEY")
+    if not secret_key or secret_key == DEFAULT_SECRET_KEY:
+        raise ValueError(
+            "Set a unique SECRET_KEY in the server configuration before starting Scout "
+            "outside debug or demo mode."
+        )
 
 
 def register_request_hooks(app: Flask) -> None:
