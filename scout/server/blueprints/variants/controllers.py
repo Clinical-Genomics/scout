@@ -1668,12 +1668,11 @@ def upload_panel(store, institute_id, case_name, stream):
 def gene_panel_choices(store: MongoAdapter, institute_obj: dict, case_obj: dict) -> List[Tuple]:
     """Populates the multiselect containing all the gene panels to be used in variants filtering."""
 
-    case_panels = [
-        (p["panel_name"], f'{p["display_name"]}')
-        for p in case_obj.get("panels", [])
-        if store.gene_panel(p["panel_name"]) is None
-        or not store.gene_panel(p["panel_name"]).get("hidden", False)
-    ]
+    case_panels = []
+    for case_panel in case_obj.get("panels", []):
+        latest_panel = store.gene_panel(case_panel["panel_name"], projection={"hidden": 1})
+        if latest_panel is None or not latest_panel.get("hidden", False):
+            case_panels.append((case_panel["panel_name"], f'{case_panel["display_name"]}'))
 
     institute_panels = [
         (name, f"{display_name} *")
