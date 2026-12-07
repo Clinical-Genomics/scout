@@ -89,7 +89,11 @@ def test_request_hooks_authentication(
     """Keep redirects and public endpoint exemptions unchanged after extracting hooks."""
     app = Flask("test-hooks", static_folder=None)
     app.config["LOGIN_DISABLED"] = login_disabled
-    view = mocker.Mock(return_value="OK", is_public=is_public)
+
+    def view() -> str:
+        return "OK"
+
+    view.is_public = is_public
     app.add_url_rule("/target", endpoint=endpoint, view_func=view)
     if endpoint != "public.index":
         app.add_url_rule("/", endpoint="public.index", view_func=view)

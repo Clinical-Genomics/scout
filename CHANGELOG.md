@@ -15,6 +15,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Reject web-server startup outside debug or demo mode when `SECRET_KEY` is missing or still has the bundled development value (#6776)
 ### Fixed
 - Log the connected MongoDB database name rather than the configured name, which environment overrides may supersede (#6776)
+- Fix authentication hook tests failing when Flask registers mock views
 
 ## [unreleased]
 ### Added
