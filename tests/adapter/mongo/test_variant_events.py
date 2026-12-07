@@ -86,6 +86,47 @@ def test_matching_manual_rank(
     }
 
 
+def test_matching_manual_rank_current_rank_only(
+    adapter, institute_obj, cancer_case_obj, user_obj, cancer_variant_obj
+):
+    """Test that matching manual ranks reflect the other variants' current rank, not old events"""
+
+    # GIVEN two other variants that were manually ranked
+    ranked_var = deepcopy(cancer_variant_obj)
+    ranked_var.update({"_id": "ranked_id", "case_id": "ranked_case"})
+    reset_var = deepcopy(cancer_variant_obj)
+    reset_var.update({"_id": "reset_id", "case_id": "reset_case"})
+    adapter.variant_collection.insert_many([ranked_var, reset_var])
+
+    for other_var, link in [(ranked_var, "ranked_link"), (reset_var, "reset_link")]:
+        adapter.update_manual_rank(
+            institute=institute_obj,
+            case=dict(cancer_case_obj, _id=other_var["case_id"]),
+            user=user_obj,
+            link=link,
+            variant=other_var,
+            manual_rank=10,
+        )
+    # GIVEN that the rank of one of them was reset afterwards
+    adapter.variant_collection.update_one({"_id": "reset_id"}, {"$unset": {"manual_rank": ""}})
+
+    # WHEN retrieving matching manual ranks
+    matching_ranked = adapter.get_matching_manual_ranked_variants(
+        query_variant=cancer_variant_obj, user_institutes=[{"_id": institute_obj["_id"]}]
+    )
+    # THEN only the variant that is still ranked is linked
+    assert matching_ranked[10]["links"] == {"ranked_link"}
+
+    # WHEN excluding the case of the ranked variant
+    matching_ranked = adapter.get_matching_manual_ranked_variants(
+        query_variant=cancer_variant_obj,
+        user_institutes=[{"_id": institute_obj["_id"]}],
+        exclude_cases=["ranked_case"],
+    )
+    # THEN nothing matches
+    assert matching_ranked == {}
+
+
 def test_mark_causative(adapter, institute_obj, case_obj, user_obj, variant_obj):
     # GIVEN a populated database with variants
     adapter.case_collection.insert_one(case_obj)

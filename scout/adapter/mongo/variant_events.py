@@ -1,6 +1,6 @@
 import logging
 from collections import Counter
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 import pymongo
 
@@ -292,6 +292,33 @@ class VariantEventHandler(object):
         sanger_ordered = [item for item in results]
         return sanger_ordered
 
+    def _events_and_current_variants(
+        self,
+        verb: str,
+        query_variant: dict,
+        user_institutes: List[dict],
+        variant_fields: List[str],
+    ) -> Tuple[List[dict], Dict[Tuple[str, str], dict]]:
+        """Return the events with a verb for the same variant in the user's institutes, together
+        with the variants those events refer to, keyed on (case_id, variant_id).
+
+        The variants are fetched in one query with only the fields needed to check their current
+        status, instead of one full variant (with gene information) per event.
+        """
+        query = {
+            "category": "variant",
+            "verb": verb,
+            "subject": query_variant["display_name"],
+            "institute": {"$in": [inst["_id"] for inst in user_institutes]},
+        }
+        events = list(self.event_collection.find(query, {"case": 1, "variant_id": 1, "link": 1}))
+        event_variants = self.variants_in_cases(
+            variant_ids={event["variant_id"] for event in events},
+            case_ids={event["case"] for event in events},
+            projection={field: 1 for field in variant_fields},
+        )
+        return events, event_variants
+
     def get_matching_manual_ranked_variants(self, query_variant, user_institutes, exclude_cases=[]):
         """
         Args:
@@ -304,17 +331,17 @@ class VariantEventHandler(object):
         """
 
         ranked = {}
-        query = {
-            "category": "variant",
-            "verb": "manual_rank",
-            "subject": query_variant["display_name"],
-            "institute": {"$in": [inst["_id"] for inst in user_institutes]},
-        }
+        ranked_events, event_variants = self._events_and_current_variants(
+            verb="manual_rank",
+            query_variant=query_variant,
+            user_institutes=user_institutes,
+            variant_fields=["manual_rank"],
+        )
 
-        for ranked_event in self.event_collection.find(query):
+        for ranked_event in ranked_events:
             # Check if variant is still ranked as suggested by the event
-            ranked_matching_variant = self.variant(
-                case_id=ranked_event["case"], document_id=ranked_event["variant_id"]
+            ranked_matching_variant = event_variants.get(
+                (ranked_event["case"], ranked_event["variant_id"])
             )
             if (
                 ranked_matching_variant is None
@@ -351,17 +378,17 @@ class VariantEventHandler(object):
                         {'1A': {"links": ["link/to/variant1", "link/to/variant2"], "label": 'danger'}, '3': {..}, }
         """
         tiered = {}
-        query = {
-            "category": "variant",
-            "verb": tier_field,
-            "subject": query_variant["display_name"],
-            "institute": {"$in": [inst["_id"] for inst in user_institutes]},
-        }
+        tiered_events, event_variants = self._events_and_current_variants(
+            verb=tier_field,
+            query_variant=query_variant,
+            user_institutes=user_institutes,
+            variant_fields=[tier_field],
+        )
 
-        for tiered_event in self.event_collection.find(query):
+        for tiered_event in tiered_events:
             # Check if variant is still tiered as suggested by the event
-            tiered_matching_variant = self.variant(
-                case_id=tiered_event["case"], document_id=tiered_event["variant_id"]
+            tiered_matching_variant = event_variants.get(
+                (tiered_event["case"], tiered_event["variant_id"])
             )
             if (
                 tiered_matching_variant is None
