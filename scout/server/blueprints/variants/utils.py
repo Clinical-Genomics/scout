@@ -2,6 +2,7 @@
 from scout.adapter import MongoAdapter
 
 # Panel fields used by the variant and variants pages for a case's latest panels
+# Only what the panel badges and gene panel lists need, not the full gene entries
 LATEST_PANEL_PROJECTION = {
     "panel_name": 1,
     "display_name": 1,

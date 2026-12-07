@@ -815,6 +815,25 @@ class CaseHandler(object):
 
         return self.case_collection.find_one(filter=query, projection=projection)
 
+    def accessible_cases(
+        self, case_ids: List[str], institute_ids: List[str], projection: Optional[Dict] = None
+    ) -> Dict[str, dict]:
+        """Fetch the cases among case_ids that are owned by or shared with any of institute_ids.
+
+        Returns a dict keyed on case _id. Cases that don't exist or that the institutes can't
+        access are left out.
+        """
+        if not (case_ids and institute_ids):
+            return {}
+        query = {
+            "_id": {"$in": list(case_ids)},
+            "$or": [
+                {"owner": {"$in": list(institute_ids)}},
+                {"collaborators": {"$in": list(institute_ids)}},
+            ],
+        }
+        return {case["_id"]: case for case in self.case_collection.find(query, projection)}
+
     def delete_case(self, case_id=None, institute_id=None, display_name=None):
         """Delete a single case from database
 

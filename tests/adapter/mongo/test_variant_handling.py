@@ -197,6 +197,59 @@ def test_load_coordinates(real_populated_database, variant_objs, case_obj):
     assert new_nr_variants_in_gene > nr_variants_in_gene
 
 
+def test_variant_without_gene_info(adapter, variant_obj, mocker):
+    """Test fetching a variant without adding HGNC gene information"""
+
+    # GIVEN a variant in the database
+    adapter.variant_collection.insert_one(variant_obj)
+    add_gene_info = mocker.spy(adapter, "add_gene_info")
+
+    # WHEN fetching it without gene information
+    result = adapter.variant(document_id=variant_obj["_id"], with_gene_info=False)
+
+    # THEN the variant is returned as stored, without adding gene information
+    assert result["_id"] == variant_obj["_id"]
+    assert result.get("genes") == variant_obj.get("genes")
+    add_gene_info.assert_not_called()
+
+    # WHEN fetching it with gene information, the default
+    adapter.variant(document_id=variant_obj["_id"])
+
+    # THEN gene information is added
+    add_gene_info.assert_called_once()
+
+
+def test_variants_in_cases(adapter, variant_obj):
+    """Test fetching variants by variant_id from several cases in one query"""
+
+    # GIVEN the same variant in two cases, and a different variant in one of them
+    adapter.variant_collection.insert_many(
+        [
+            dict(variant_obj, _id="var_a", case_id="case_a", variant_id="vid", manual_rank=3),
+            dict(variant_obj, _id="var_b", case_id="case_b", variant_id="vid"),
+            dict(variant_obj, _id="var_c", case_id="case_b", variant_id="other_vid"),
+        ]
+    )
+
+    # WHEN fetching the variant from both cases with a projection
+    variants = adapter.variants_in_cases(
+        variant_ids=["vid"], case_ids=["case_a", "case_b"], projection={"manual_rank": 1}
+    )
+
+    # THEN both are returned keyed on case and variant_id, with only the projected fields
+    assert set(variants) == {("case_a", "vid"), ("case_b", "vid")}
+    assert variants[("case_a", "vid")] == {
+        "_id": "var_a",
+        "case_id": "case_a",
+        "variant_id": "vid",
+        "manual_rank": 3,
+    }
+    assert "manual_rank" not in variants[("case_b", "vid")]
+
+    # THEN no cases give no variants
+    assert adapter.variants_in_cases(variant_ids=["vid"], case_ids=[]) == {}
+
+
 def test_variant_non_existing(adapter):
     """Test to get a variant when it does not exist"""
     # GIVEN a adapter and the id of a non existing variant
