@@ -1594,7 +1594,7 @@ def cancer_variants(
     skip_count = per_page * max(page - 1, 0)
 
     variant_res = list(variants_query.skip(skip_count).limit(per_page))
-    # Same build as parse_variant() below, which uses its default build for cancer variants
+    # Same build as parse_variant() below, which uses its default build for cancer variants (#6801)
     hgnc_genes = page_hgnc_genes(store, variant_res, genome_build="37")
 
     gene_panel_lookup = store.gene_to_panels(case_obj)
