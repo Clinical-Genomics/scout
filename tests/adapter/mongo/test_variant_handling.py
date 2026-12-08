@@ -288,3 +288,47 @@ def test_case_variants_count(real_populated_database, case_obj, institute_obj, v
     # THEN it should return the expected result
     assert vars_by_type["clinical"]["snv"] == nr_clinical
     assert vars_by_type["research"]["sv"] == nr_research
+
+
+def test_add_missing_str_genes(real_populated_database, case_obj):
+    """Test adding genes to STR variants loaded with hgnc_ids only, as before Scout 4.105."""
+    adapter = real_populated_database
+    # GIVEN a case with STR variants loaded today, which get genes from their hgnc_ids
+    adapter.load_variants(
+        case_obj, variant_type="clinical", category="str", rank_threshold=None, build="37"
+    )
+    loaded_genes = {
+        variant["_id"]: variant["genes"]
+        for variant in adapter.variant_collection.find(
+            {"category": "str", "hgnc_ids.0": {"$exists": True}}
+        )
+    }
+    assert loaded_genes
+    assert adapter.add_missing_str_genes() == {"cases": 0, "variants": 0, "updated": 0}
+
+    # GIVEN that the genes are missing, as for STRs loaded before Scout 4.105
+    adapter.variant_collection.update_many(
+        {"_id": {"$in": list(loaded_genes)}}, {"$unset": {"genes": ""}}
+    )
+
+    # WHEN running a dry run
+    result = adapter.add_missing_str_genes(dry_run=True)
+    # THEN the variants are counted but not updated
+    assert result == {"cases": 1, "variants": len(loaded_genes), "updated": 0}
+    assert adapter.variant_collection.count_documents({"genes": {"$exists": True}}) == 0
+
+    # WHEN running it for another case
+    result = adapter.add_missing_str_genes(case_id="another_case")
+    # THEN nothing is found
+    assert result == {"cases": 0, "variants": 0, "updated": 0}
+
+    # WHEN adding the missing genes for the case
+    result = adapter.add_missing_str_genes(case_id=case_obj["_id"])
+    # THEN all variants are updated, with the same genes as when loading the case today
+    assert result == {"cases": 1, "variants": len(loaded_genes), "updated": len(loaded_genes)}
+    for variant in adapter.variant_collection.find({"_id": {"$in": list(loaded_genes)}}):
+        assert variant["genes"] == loaded_genes[variant["_id"]]
+
+    # WHEN running it again
+    # THEN there is nothing left to update
+    assert adapter.add_missing_str_genes() == {"cases": 0, "variants": 0, "updated": 0}

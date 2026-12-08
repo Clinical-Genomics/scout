@@ -17,6 +17,7 @@ from .panel import panel as panel_command
 from .panelapp import panelapp_green as panelapp_green_command
 from .phenotype_groups import groups as groups_command
 from .report import report as report_command
+from .str_genes import str_genes as str_genes_command
 from .user import user as user_command
 
 LOG = logging.getLogger(__name__)
@@ -44,4 +45,5 @@ update.add_command(omim_command)
 update.add_command(panel_command)
 update.add_command(panelapp_green_command)
 update.add_command(report_command)
+update.add_command(str_genes_command)
 update.add_command(user_command)

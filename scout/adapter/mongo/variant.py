@@ -8,6 +8,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 # Third party modules
 import pymongo
 
+from scout.build.variant.gene import build_gene
 from scout.server.utils import get_case_genome_build
 
 # Local modules
@@ -22,6 +23,22 @@ EXISTS = {"$exists": True}
 MATCHQ = "$match"
 CARRIER = r"[12]"  # same as re.compile()"1|2")
 ELEM_MATCH = "$elemMatch"
+
+# STR variants loaded before Scout 4.105 have hgnc_ids but no genes (#5751)
+STR_WITHOUT_GENES_QUERY = {
+    "category": "str",
+    "hgnc_ids": {"$exists": True, "$ne": []},
+    "$or": [{"genes": {"$exists": False}}, {"genes": None}, {"genes": []}],
+}
+# The hgnc gene fields used by build_gene
+STR_GENE_PROJECTION = {
+    "hgnc_id": 1,
+    "hgnc_symbol": 1,
+    "ensembl_id": 1,
+    "description": 1,
+    "inheritance_models": 1,
+    "phenotypes": 1,
+}
 
 CASE_VARIANT_GET_BUILD_PROJECTION = {"genome_build": 1}
 CASE_CAUSATIVES_PROJECTION = {
@@ -256,6 +273,68 @@ class VariantHandler(VariantLoader):
             {"$set": {field_name: field_value}},
             return_document=pymongo.ReturnDocument.AFTER,
         )
+
+    def add_missing_str_genes(
+        self, case_id: Optional[str] = None, dry_run: bool = False
+    ) -> Dict[str, int]:
+        """Add genes to STR variants that only have hgnc_ids.
+
+        STR variants loaded before Scout 4.105 got hgnc_ids but no genes. The genes are built from
+        the hgnc_ids and the case genome build, the same way the variant loader builds them.
+        Only variants that still have no genes are updated, so the method can be run again.
+
+        Args:
+            case_id: only update the STR variants of this case
+            dry_run: count the variants and cases without updating them
+
+        Returns:
+            A dict with the number of "cases" and "variants" found, and "updated" variants
+        """
+        query = dict(STR_WITHOUT_GENES_QUERY)
+        if case_id:
+            query["case_id"] = case_id
+
+        result = {"cases": 0, "variants": 0, "updated": 0}
+        for variant_case_id in self.variant_collection.distinct("case_id", query):
+            case_query = dict(query, case_id=variant_case_id)
+            variants = list(self.variant_collection.find(case_query, {"hgnc_ids": 1}))
+            result["cases"] += 1
+            result["variants"] += len(variants)
+            if dry_run:
+                continue
+
+            case_obj = self.case(case_id=variant_case_id, projection={"genome_build": 1})
+            if case_obj is None:
+                LOG.warning("Case %s not found, skipping its STR variants", variant_case_id)
+                continue
+            build = get_case_genome_build(case_obj)
+
+            hgnc_ids = {hgnc_id for variant in variants for hgnc_id in variant["hgnc_ids"]}
+            hgncid_to_gene = {
+                gene["hgnc_id"]: gene
+                for gene in self.hgnc_collection.find(
+                    {"hgnc_id": {"$in": list(hgnc_ids)}, "build": build}, STR_GENE_PROJECTION
+                )
+            }
+            updates = [
+                pymongo.UpdateOne(
+                    dict(STR_WITHOUT_GENES_QUERY, _id=variant["_id"]),
+                    {
+                        "$set": {
+                            "genes": [
+                                build_gene({"hgnc_id": hgnc_id}, hgncid_to_gene)
+                                for hgnc_id in variant["hgnc_ids"]
+                                if hgnc_id
+                            ]
+                        }
+                    },
+                )
+                for variant in variants
+            ]
+            result["updated"] += self.variant_collection.bulk_write(
+                updates, ordered=False
+            ).modified_count
+        return result
 
     def variant(
         self,
