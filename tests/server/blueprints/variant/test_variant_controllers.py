@@ -20,6 +20,7 @@ from scout.server.blueprints.variant.controllers import (
     str_variant_reviewer,
     tx_overview,
     variant,
+    variant_activity_events,
     variant_rank_scores,
 )
 from scout.server.blueprints.variant.utils import evaluation
@@ -259,6 +260,30 @@ def test_observations_controller_non_existing(app, institute_obj, case_obj, loqu
     assert data[loqus_id]["total"] == n_cases
     ## THEN assert the cases variable is in data but it's an empty list
     assert data[loqus_id]["cases"] == []
+
+
+@responses.activate
+def test_observations_controller_not_found_with_description(app, institute_obj, loqusdburl, mocker):
+    """Test that a variant missing from a loqusdb instance with a description has 0 observations."""
+
+    # GIVEN a loqusdb instance with a description, linked to the institute
+    loqus_id = "test"
+    mocker.patch.dict(loqusdb.loqusdb_settings[loqus_id], {"description": "Rare disease"})
+    store.institute_collection.find_one_and_update(
+        {"_id": institute_obj["_id"]}, {"$set": {"loqusdb_id": loqus_id}}
+    )
+
+    # GIVEN that loqusdb doesn't know the variant
+    var_obj = store.variant_collection.find_one({"category": "snv"})
+    var_name = f"{var_obj['chromosome']}_{var_obj['position']}_{var_obj['reference']}_{var_obj['alternative']}"
+    responses.add(responses.GET, f"{loqusdburl}/variants/{var_name}", json={}, status=200)
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+        data = observations(store, loqusdb, var_obj)
+
+    # THEN the variant has 0 observations, with the instance description
+    assert data[loqus_id] == {"observations": 0, "instance_description": "Rare disease"}
 
 
 def test_get_loqusdb_obs_cases(adapter, case_obj, variant_obj):
@@ -792,4 +817,30 @@ def test_str_variant_reviewer_service_error_message(app, monkeypatch, status, bo
     assert str(data["individuals"][0]["svg"]) == "<SVG></SVG>"
     assert flashed == [
         ("warning", f"Individual 0 plot: Scout-REViewer-Service could not make the plot: {message}")
+    ]
+
+
+def test_variant_activity_events(adapter, institute_obj, case_obj):
+    """Test that variant events get readable verbs, also for verbs without a description."""
+
+    # GIVEN events for a variant, one with a known verb and one with an unknown verb
+    for verb in ["manual_rank", "new_verb"]:
+        adapter.event_collection.insert_one(
+            {
+                "institute": institute_obj["_id"],
+                "case": case_obj["_id"],
+                "variant_id": "a_variant_id",
+                "category": "variant",
+                "verb": verb,
+                "created_at": datetime.datetime.now(),
+            }
+        )
+
+    # WHEN collecting the variant activity
+    events = variant_activity_events(adapter, institute_obj, case_obj, "a_variant_id")
+
+    # THEN the verbs are readable
+    assert sorted(event["verb"] for event in events) == [
+        "did new_verb for",
+        "updated manual rank for",
     ]

@@ -5,8 +5,10 @@ from urllib.parse import urlencode
 import requests
 from flask import (
     Blueprint,
+    abort,
     current_app,
     flash,
+    get_flashed_messages,
     jsonify,
     redirect,
     render_template,
@@ -37,7 +39,7 @@ from scout.server.blueprints.variant.controllers import (
 )
 from scout.server.blueprints.variant.controllers import variant as variant_controller
 from scout.server.blueprints.variant.controllers import variant_acmg as acmg_controller
-from scout.server.blueprints.variant.controllers import variant_acmg_post
+from scout.server.blueprints.variant.controllers import variant_acmg_post, variant_activity_events
 from scout.server.blueprints.variant.controllers import variant_ccv as ccv_controller
 from scout.server.blueprints.variant.controllers import variant_ccv_post
 from scout.server.blueprints.variant.verification_controllers import (
@@ -93,10 +95,6 @@ def variant_by_id(variant_id):
         flash("An error occurred while retrieving variant object", "danger")
         return redirect(url_for("public.index"))
 
-    if current_app.config.get("LOQUSDB_SETTINGS"):
-        LOG.debug("Fetching loqusdb information for %s", variant_id)
-        data["observations"] = observations(store, loqusdb, data["variant"])
-
     if data["variant"].get("category") == "sv":
         return render_template("variant/sv-variant.html", **data)
 
@@ -124,11 +122,31 @@ def variant(variant_id, institute_id=None, case_name=None):
             url_for("variants.variants", institute_id=institute_id, case_name=case_name)
         )
 
+    return data
+
+
+@variant_bp.route("/<institute_id>/<case_name>/<variant_id>/observations", methods=["GET"])
+def variant_observations(institute_id, case_name, variant_id):
+    """Render the loqusdb observations table for a variant.
+
+    The variant pages load this after they are shown, so that slow loqusdb requests don't hold up
+    the page. Loqusdb errors are shown in the table instead of being flashed on the next page.
+    """
+    _, case_obj = institute_and_case(store, institute_id, case_name)
+    variant_obj = store.variant(variant_id, with_gene_info=False)
+    if variant_obj is None or variant_obj.get("case_id") != case_obj["_id"]:
+        return abort(404)
+
+    obs_data = {}
     if current_app.config.get("LOQUSDB_SETTINGS"):
         LOG.debug("Fetching loqusdb information for %s", variant_id)
-        data["observations"] = observations(store, loqusdb, data["variant"])
+        obs_data = observations(store, loqusdb, variant_obj)
 
-    return data
+    return render_template(
+        "variant/observations.html",
+        observations=obs_data,
+        messages=get_flashed_messages(with_categories=True),
+    )
 
 
 @variant_bp.route("/<institute_id>/<case_name>/cancer/<variant_id>")
@@ -150,10 +168,6 @@ def cancer_variant(institute_id, case_name, variant_id):
             )
         )
 
-    if current_app.config.get("LOQUSDB_SETTINGS"):
-        LOG.debug("Fetching loqusdb information for %s", variant_id)
-        data["observations"] = observations(store, loqusdb, data["variant"])
-
     return data
 
 
@@ -173,10 +187,6 @@ def sv_variant(institute_id, case_name, variant_id):
         return redirect(
             url_for("variants.sv_variants", institute_id=institute_id, case_name=case_name)
         )
-
-    if current_app.config.get("LOQUSDB_SETTINGS"):
-        LOG.debug("Fetching loqusdb information for %s", variant_id)
-        data["observations"] = observations(store, loqusdb, data["variant"])
 
     return data
 
@@ -287,7 +297,10 @@ def variant_update(institute_id, case_name, variant_id):
     """Update user-defined information about a variant: manual rank, cancer tier,
     CLinGen-CGC-VICC classification, dismissal & mosaic tags."""
     institute_obj, case_obj = institute_and_case(store, institute_id, case_name)
-    variant_obj = store.variant(variant_id)
+    # The updates only need the stored variant fields, not the HGNC gene information
+    variant_obj = store.variant(variant_id, with_gene_info=False)
+    if variant_obj is None or variant_obj.get("case_id") != case_obj["_id"]:
+        return abort(404)
     user_obj = store.user(current_user.email)
     link = request.referrer
 
@@ -418,7 +431,25 @@ def variant_update(institute_id, case_name, variant_id):
             )
             flash("Reset mosaic tags: {}".format(",".join(variant_mosaic), "info"))
 
+    if _wants_json(request):
+        return jsonify(
+            {
+                "messages": get_flashed_messages(with_categories=True),
+                "activity_html": render_template(
+                    "variant/activity.html",
+                    events=variant_activity_events(
+                        store, institute_obj, case_obj, variant_obj["variant_id"]
+                    ),
+                ),
+            }
+        )
     return safe_redirect_back(request)
+
+
+def _wants_json(req) -> bool:
+    """True if the request asks for JSON rather than a page, as the variant page scripts do when
+    they save a form without reloading the page."""
+    return req.accept_mimetypes.best == "application/json"
 
 
 @variant_bp.route("/evaluations/<evaluation_id>", methods=["GET", "POST"])
