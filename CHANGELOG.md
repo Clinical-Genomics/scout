@@ -16,6 +16,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6758)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
+- Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
 - CNV classification of copy number losses and gains following the ACMG/ClinGen technical standards (Riggs et al. 2020), from a Classify CNV button on the SV variant page. Stored as ACMG evaluations, setting the variant's ACMG classification, with hints on overlapping genes and ClinGen dosage sensitive genes and regions (#6784)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
@@ -39,6 +40,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Consistent tab navigation: links from hub pages (variant and case lists, case page, variant page) to genes, panels, cases, variants, classifications and variant lists open in a new tab, while sidebar menu entries stay in the same tab (#6780)
 - Clicking the gene panel Save / audit button updates the audit date without changing the creation date or panel version, even when neither the name nor the description changes. The audit or deletion date is shown alongside the creation date, with unchanged audit dates omitted (#6724)
 - Faster variant page: loqusdb observed cases, and manual ranks and tiers from other cases, are looked up in bulk with only the needed fields; gene information is added once; and case panels are fetched without their gene details (#6790)
+- Variants list pages fetch the user's institutes once per page instead of three times per variant, and previous ACMG and ClinGen-CGC-VIGG classifications are looked up by index. Run `scout index --update` to add the new `acmg` and `ccv` indexes (#6796)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
@@ -55,6 +57,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
 - `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
 - Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6779)
+- Parse STR `PathologicStruc` in the Stranger Integer list format (`0,1,2,6`) as well as the old string list format (`[0, 1, 2, 6]`), and no longer count all motifs when the only pathologic motif is motif 0 (#6726)
 
 ## [4.116]
 ### Added
