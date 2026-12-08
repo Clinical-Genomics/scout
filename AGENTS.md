@@ -152,6 +152,12 @@ after a parent is merged use `gh stack sync`, rather than merging the parent or 
 child: merge commits keep the parent's original commits in the child and conflict with a squashed
 parent. A local gh-stack agent skill may be available under `.claude/skills/gh-stack`.
 
+Updating a stack rewrites its history and needs a force-push, which leaves the author's local
+branches out of date. When `main` moves, merge it into other people's ordinary PR branches as
+usual, but leave other people's stacks to their authors: comment on the PR if `main` conflicts
+with it. If such a stack must be updated anyway (e.g. to unblock a merge), agree with the author
+first and comment afterwards that their local branches need resetting to the remote.
+
 Release PRs (`version_X.Y` branches) rename `## [unreleased]` in `CHANGELOG.md` to the version and
 bump the version in `pyproject.toml`. Keep the PR description's release notes in sync with that
 `CHANGELOG.md` section, with one `- [ ]` checkbox per entry for manual testing sign-off, and keep
