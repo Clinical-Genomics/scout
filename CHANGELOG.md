@@ -16,6 +16,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6758)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
+- Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
 - Causatives and verified variants pages are paginated and filtered on the server, with filters for institutes, variant category, analysis type, genes and panels, scores, variant quality, classification, verification, ClinVar submission and dates. They show the ClinVar submission status and when and by whom each variant was marked causative or verified, and export all matching variants as CSV or a managed variants infile (#6789)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
@@ -56,6 +57,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
 - `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
 - Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6779)
+- Parse STR `PathologicStruc` in the Stranger Integer list format (`0,1,2,6`) as well as the old string list format (`[0, 1, 2, 6]`), and no longer count all motifs when the only pathologic motif is motif 0 (#6726)
 - `scout export causatives --within-days` returns the causatives marked within the given number of days, as its help says, instead of all causatives of cases with any causative event in that time (#6789)
 
 ## [4.116]
