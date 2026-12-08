@@ -23,8 +23,9 @@
    * `data-bs-toggle="tooltip"` attribute.  The tooltip is anchored to
    * `<body>` so it is never clipped by overflow-hidden parents.
    */
-  function initTooltips() {
-   const tooltipTriggerList = Array.prototype.slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+  function initTooltips(root) {
+    const scope = root || document;
+    const tooltipTriggerList = Array.prototype.slice.call(scope.querySelectorAll('[data-bs-toggle="tooltip"]'));
     tooltipTriggerList.forEach(function(tooltipTriggerEl) {
       void new bootstrap.Tooltip(tooltipTriggerEl, { container: "body" });
     });
@@ -191,6 +192,139 @@
   }
 
   /**
+   * Shows a short-lived Bootstrap toast in the lower right corner of the page.
+   *
+   * @param {string} message  - The text to show, inserted as text, not HTML.
+   * @param {string} category - A Bootstrap colour such as "info", "warning" or "danger".
+   */
+  function showToast(message, category) {
+    let container = document.getElementById("variant-toasts");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "variant-toasts";
+      container.className = "toast-container position-fixed bottom-0 end-0 p-3";
+      document.body.appendChild(container);
+    }
+    // Bootstrap 5.1 has no text-bg-* helpers, so pair each background with a readable text colour
+    const textColours = { info: "text-dark", warning: "text-dark", success: "text-white", danger: "text-white" };
+    const colour = Object.prototype.hasOwnProperty.call(textColours, category) ? category : "info";
+    const toast = document.createElement("div");
+    toast.className = "toast align-items-center border-0 bg-" + colour + " " + textColours[colour];
+    toast.setAttribute("role", colour === "danger" ? "alert" : "status");
+    toast.setAttribute("aria-live", colour === "danger" ? "assertive" : "polite");
+    toast.setAttribute("aria-atomic", "true");
+
+    const row = document.createElement("div");
+    row.className = "d-flex";
+    const body = document.createElement("div");
+    body.className = "toast-body";
+    body.textContent = message;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn-close me-2 m-auto" + (textColours[colour] === "text-white" ? " btn-close-white" : "");
+    close.setAttribute("data-bs-dismiss", "toast");
+    close.setAttribute("aria-label", "Close");
+    row.appendChild(body);
+    row.appendChild(close);
+    toast.appendChild(row);
+    container.appendChild(toast);
+
+    toast.addEventListener("hidden.bs.toast", function() {
+      toast.remove();
+    });
+    new bootstrap.Toast(toast, { delay: colour === "danger" ? 10000 : 4000 }).show();
+  }
+
+  /**
+   * Saves the variant forms marked with `data-save-without-reload` (variant tag,
+   * tiers, dismissal and mosaic tags) in the background instead of reloading the page.
+   *
+   * The form is posted as a normal submit would be, including the clicked button, which
+   * the server uses to tell a reset from no change. The server answers with its messages,
+   * shown as toasts, and the updated activity panel. Without JavaScript the forms still
+   * submit and reload the page as before.
+   */
+  function initSaveWithoutReload() {
+    document.querySelectorAll("form[data-save-without-reload]").forEach(function(form) {
+      form.addEventListener("submit", function(event) {
+        event.preventDefault();
+        const submitter = event.submitter;
+        const formData = submitter ? new FormData(form, submitter) : new FormData(form);
+        const buttonLabel = submitter ? submitter.innerHTML : null;
+        if (submitter) {
+          submitter.disabled = true;
+          submitter.innerHTML =
+            '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>' +
+            '<span class="visually-hidden">Saving</span>';
+        }
+
+        fetch(form.action, {
+          method: "POST",
+          body: formData,
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        })
+          .then(function(response) {
+            const contentType = response.headers.get("Content-Type") || "";
+            if (!response.ok || !contentType.includes("application/json")) {
+              throw new Error("HTTP " + response.status);
+            }
+            return response.json();
+          })
+          .then(function(data) {
+            (data.messages || []).forEach(function(message) {
+              showToast(message[1], message[0]);
+            });
+            const activity = document.getElementById("variant-activity");
+            if (activity && data.activity_html) {
+              activity.innerHTML = data.activity_html;
+            }
+          })
+          .catch(function() {
+            showToast("The change could not be saved. Please reload the page and try again.", "danger");
+          })
+          .finally(function() {
+            if (submitter) {
+              submitter.disabled = false;
+              submitter.innerHTML = buttonLabel;
+            }
+          });
+      });
+    });
+  }
+
+  /**
+   * Loads the loqusdb observations table into the "Local observations" panel.
+   *
+   * The table is rendered by Scout from the URL in the container's
+   * `data-observations-url` attribute, after the page is shown, so that slow
+   * loqusdb requests don't hold up the variant page.
+   *
+   * @param {HTMLElement} [container] - The panel body, `#loqusdb-observations` by default.
+   */
+  function loadObservations(container) {
+    const target = container || document.getElementById("loqusdb-observations");
+    if (!target || !target.dataset.observationsUrl) {
+      return;
+    }
+    fetch(target.dataset.observationsUrl, { credentials: "same-origin" })
+      .then(function(response) {
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+        return response.text();
+      })
+      .then(function(html) {
+        target.innerHTML = html;
+        initTooltips(target);
+      })
+      .catch(function() {
+        target.innerHTML =
+          '<div class="alert alert-warning py-1 mb-0">Local observations could not be loaded.</div>';
+      });
+  }
+
+  /**
    * Fetches Chanjo2 gene coverage data from `coverageUrl` and updates the
    * per-gene coverage indicator buttons on the page.
    *
@@ -342,6 +476,8 @@
     initSelectPickers();
     bindCopyButtons();
     initMatchingVariantsChevron();
+    loadObservations();
+    initSaveWithoutReload();
   }
 
   global.init_variant_scripts = initVariantScripts;
@@ -350,6 +486,8 @@
   global.set_scrolly_table = setScrollyTable;
   global.set_tooltip_content = setTooltipContent;
   global.update_gene_has_full_coverage = updateGeneHasFullCoverage;
+  global.load_observations = loadObservations;
+  global.show_toast = showToast;
   global.init_matching_variants_chevron = initMatchingVariantsChevron;
   global.flipArrowIcon = flipArrowIcon;
 })(globalThis);

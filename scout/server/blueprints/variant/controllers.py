@@ -167,6 +167,19 @@ def get_igv_tracks() -> Set[str]:
     return igv_tracks
 
 
+def variant_activity_events(
+    store: MongoAdapter, institute_obj: dict, case_obj: dict, variant_id: str
+) -> List[dict]:
+    """Return the events of a variant in a case, with readable verbs for the activity panel.
+
+    variant_id is the variant's "variant_id", shared by the variant in all cases, not its document id.
+    """
+    events = list(store.events(institute_obj, case=case_obj, variant_id=variant_id))
+    for event in events:
+        event["verb"] = VERBS_MAP.get(event["verb"], f"did {event['verb']} for")
+    return events
+
+
 def variant(
     store: MongoAdapter,
     variant_id: Optional[str],
@@ -267,10 +280,7 @@ def variant(
     case_has_chanjo_coverage(case_obj)
     case_has_chanjo2_coverage(case_obj)
 
-    # Collect all the events for the variant
-    events = list(store.events(institute_obj, case=case_obj, variant_id=variant_id))
-    for event in events:
-        event["verb"] = VERBS_MAP.get(event["verb"], "did %s for".format(event["verb"]))
+    events = variant_activity_events(store, institute_obj, case_obj, variant_id)
 
     # Comments are not on case level so these needs to be fetched on their own
     variant_obj["comments"] = store.events(
@@ -669,9 +679,6 @@ def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> Di
     for loqus_id in inst_loqus_ids:  # Loop over all loqusdb instances of an institute
         # collect observation on that loqusdb instance
         obs_data[loqus_id] = loqusdb.get_variant(loqus_query, loqusdb_id=loqus_id)
-        instance_description = loqusdb.loqusdb_settings.get(loqus_id, {}).get("description")
-        if instance_description:
-            obs_data[loqus_id]["instance_description"] = instance_description
 
         if obs_data[loqus_id] is None:
             flash(
@@ -681,7 +688,13 @@ def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> Di
             obs_data[loqus_id] = {"observations": "N/A"}
             continue
 
-        if obs_data[loqus_id] == {}:  # Variant was not found
+        variant_found = obs_data[loqus_id] != {}
+
+        instance_description = loqusdb.loqusdb_settings.get(loqus_id, {}).get("description")
+        if instance_description:
+            obs_data[loqus_id]["instance_description"] = instance_description
+
+        if not variant_found:
             obs_data[loqus_id]["observations"] = 0
             continue
 

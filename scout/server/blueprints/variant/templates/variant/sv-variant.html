@@ -92,7 +92,7 @@
     <div class="col-md-4">
       {{ frequencies(variant) }}
       {% if config['LOQUSDB_SETTINGS'] %}
-        {{ observations_panel(variant, observations, case) }}
+        {{ observations_panel(institute, case, variant) }}
         {{ old_observations(variant) }}
       {% endif %}
 
@@ -152,7 +152,7 @@
     <div class="col-12">{{ ext_links(variant) }}</div>
   </div>
   <div class="row">
-    <div class="col-12">{{ activity_panel(events|reverse) }}</div>
+    <div class="col-12" id="variant-activity">{{ activity_panel(events|reverse) }}</div>
   </div>
 
   {% if config['MAIL_USERNAME'] %}
