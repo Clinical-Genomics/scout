@@ -40,6 +40,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Clicking the gene panel Save / audit button updates the audit date without changing the creation date or panel version, even when neither the name nor the description changes. The audit or deletion date is shown alongside the creation date, with unchanged audit dates omitted (#6724)
 - Faster variant page: loqusdb observed cases, and manual ranks and tiers from other cases, are looked up in bulk with only the needed fields; gene information is added once; and case panels are fetched without their gene details (#6790)
 - Variants list pages fetch the user's institutes once per page instead of three times per variant, and previous ACMG and ClinGen-CGC-VIGG classifications are looked up by index. Run `scout index --update` to add the new `acmg` and `ccv` indexes (#6796)
+- Variant pages load the loqusdb local observations table after the page is shown, so slow loqusdb requests no longer hold up the page or the reload after saving. Loqusdb errors are shown in the table instead of being flashed on the next page (#6791)
+- The variant tag, AMP and ESCAT tier, dismiss and mosaic tag forms on variant pages save without reloading the page, and confirm with a message and an updated activity panel (#6794)
 - Variants list pages fetch only the needed fields of gene panels, and the latest panel version without reading every older version (#6797)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
@@ -58,6 +60,9 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
 - Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6779)
 - Parse STR `PathologicStruc` in the Stranger Integer list format (`0,1,2,6`) as well as the old string list format (`[0, 1, 2, 6]`), and no longer count all motifs when the only pathologic motif is motif 0 (#6726)
+- A variant missing from a loqusdb instance with a description showed N/A instead of 0 observations, and a missing loqusdb instance with a description raised an error (#6791)
+- Variant updates (tags, tiers, dismissal, mosaic tags, classifications) are refused for a variant that doesn't belong to the case in the URL (#6794)
+- Variant activity showed "did %s for" for events without a description, instead of the event name (#6794)
 
 ## [4.116]
 ### Added
