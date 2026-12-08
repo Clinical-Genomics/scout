@@ -23,8 +23,9 @@
    * `data-bs-toggle="tooltip"` attribute.  The tooltip is anchored to
    * `<body>` so it is never clipped by overflow-hidden parents.
    */
-  function initTooltips() {
-   const tooltipTriggerList = Array.prototype.slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+  function initTooltips(root) {
+    const scope = root || document;
+    const tooltipTriggerList = Array.prototype.slice.call(scope.querySelectorAll('[data-bs-toggle="tooltip"]'));
     tooltipTriggerList.forEach(function(tooltipTriggerEl) {
       void new bootstrap.Tooltip(tooltipTriggerEl, { container: "body" });
     });
@@ -191,6 +192,37 @@
   }
 
   /**
+   * Loads the loqusdb observations table into the "Local observations" panel.
+   *
+   * The table is rendered by Scout from the URL in the container's
+   * `data-observations-url` attribute, after the page is shown, so that slow
+   * loqusdb requests don't hold up the variant page.
+   *
+   * @param {HTMLElement} [container] - The panel body, `#loqusdb-observations` by default.
+   */
+  function loadObservations(container) {
+    const target = container || document.getElementById("loqusdb-observations");
+    if (!target || !target.dataset.observationsUrl) {
+      return;
+    }
+    fetch(target.dataset.observationsUrl, { credentials: "same-origin" })
+      .then(function(response) {
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+        return response.text();
+      })
+      .then(function(html) {
+        target.innerHTML = html;
+        initTooltips(target);
+      })
+      .catch(function() {
+        target.innerHTML =
+          '<div class="alert alert-warning py-1 mb-0">Local observations could not be loaded.</div>';
+      });
+  }
+
+  /**
    * Fetches Chanjo2 gene coverage data from `coverageUrl` and updates the
    * per-gene coverage indicator buttons on the page.
    *
@@ -342,6 +374,7 @@
     initSelectPickers();
     bindCopyButtons();
     initMatchingVariantsChevron();
+    loadObservations();
   }
 
   global.init_variant_scripts = initVariantScripts;
@@ -350,6 +383,7 @@
   global.set_scrolly_table = setScrollyTable;
   global.set_tooltip_content = setTooltipContent;
   global.update_gene_has_full_coverage = updateGeneHasFullCoverage;
+  global.load_observations = loadObservations;
   global.init_matching_variants_chevron = initMatchingVariantsChevron;
   global.flipArrowIcon = flipArrowIcon;
 })(globalThis);

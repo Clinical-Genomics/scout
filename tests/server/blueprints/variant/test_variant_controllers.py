@@ -261,6 +261,30 @@ def test_observations_controller_non_existing(app, institute_obj, case_obj, loqu
     assert data[loqus_id]["cases"] == []
 
 
+@responses.activate
+def test_observations_controller_not_found_with_description(app, institute_obj, loqusdburl, mocker):
+    """Test that a variant missing from a loqusdb instance with a description has 0 observations."""
+
+    # GIVEN a loqusdb instance with a description, linked to the institute
+    loqus_id = "test"
+    mocker.patch.dict(loqusdb.loqusdb_settings[loqus_id], {"description": "Rare disease"})
+    store.institute_collection.find_one_and_update(
+        {"_id": institute_obj["_id"]}, {"$set": {"loqusdb_id": loqus_id}}
+    )
+
+    # GIVEN that loqusdb doesn't know the variant
+    var_obj = store.variant_collection.find_one({"category": "snv"})
+    var_name = f"{var_obj['chromosome']}_{var_obj['position']}_{var_obj['reference']}_{var_obj['alternative']}"
+    responses.add(responses.GET, f"{loqusdburl}/variants/{var_name}", json={}, status=200)
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+        data = observations(store, loqusdb, var_obj)
+
+    # THEN the variant has 0 observations, with the instance description
+    assert data[loqus_id] == {"observations": 0, "instance_description": "Rare disease"}
+
+
 def test_get_loqusdb_obs_cases(adapter, case_obj, variant_obj):
     """Test that loqusdb observations link only to accessible cases, in loqusdb family order."""
 
