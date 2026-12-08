@@ -593,6 +593,212 @@ def test_update_tracks_settings(app, user_obj, mocker, mock_redirect):
             assert track in preferred_tracks
 
 
+@responses.activate
+def test_variant_page_loads_observations_later(app, institute_obj, case_obj, variant_obj):
+    """Test that the variant page doesn't wait for loqusdb, but links to the observations table."""
+
+    # GIVEN an institute linked to a loqusdb instance
+    store.institute_collection.update_one(
+        {"_id": institute_obj["_id"]}, {"$set": {"loqusdb_id": "test"}}
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN opening the variant page
+        resp = client.get(
+            url_for(
+                "variant.variant",
+                institute_id=institute_obj["_id"],
+                case_name=case_obj["display_name"],
+                variant_id=variant_obj["_id"],
+            )
+        )
+
+    # THEN the page is shown without any request to loqusdb
+    assert resp.status_code == 200
+    assert len(responses.calls) == 0
+    # THEN the observations panel links to the observations table
+    observations_url = url_for(
+        "variant.variant_observations",
+        institute_id=institute_obj["_id"],
+        case_name=case_obj["display_name"],
+        variant_id=variant_obj["_id"],
+    )
+    assert f'data-observations-url="{observations_url}"' in resp.data.decode()
+
+
+@responses.activate
+def test_variant_observations(app, institute_obj, case_obj, loqusdburl, variant_obj):
+    """Test the loqusdb observations table loaded by the variant page."""
+
+    # GIVEN an institute linked to a loqusdb instance that has seen the variant 7 times
+    store.institute_collection.update_one(
+        {"_id": institute_obj["_id"]}, {"$set": {"loqusdb_id": "test"}}
+    )
+    loqus_id = "_".join(
+        str(variant_obj[key]) for key in ["chromosome", "position", "reference", "alternative"]
+    )
+    responses.add(
+        responses.GET,
+        f"{loqusdburl}/variants/{loqus_id}",
+        json={"families": [case_obj["_id"]], "observations": 7, "homozygote": 1, "total": 9},
+        status=200,
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN loading the observations table
+        resp = client.get(
+            url_for(
+                "variant.variant_observations",
+                institute_id=institute_obj["_id"],
+                case_name=case_obj["display_name"],
+                variant_id=variant_obj["_id"],
+            )
+        )
+
+    # THEN the table shows the observation counts, without the rest of the page
+    html = resp.data.decode()
+    assert resp.status_code == 200
+    assert "Nr obs." in html
+    assert ">7<" in html.replace(" ", "").replace("\n", "")
+    assert "<html" not in html
+
+
+def test_variant_observations_other_case(app, institute_obj, case_obj, variant_obj):
+    """Test that observations can't be loaded for a variant through another case."""
+
+    # GIVEN a variant that belongs to another case
+    other_case_variant = dict(variant_obj, _id="other_case_variant", case_id="other_case")
+    store.variant_collection.insert_one(other_case_variant)
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN requesting its observations through a case the user has access to
+        resp = client.get(
+            url_for(
+                "variant.variant_observations",
+                institute_id=institute_obj["_id"],
+                case_name=case_obj["display_name"],
+                variant_id=other_case_variant["_id"],
+            )
+        )
+
+    # THEN it is not found
+    assert resp.status_code == 404
+
+
+def test_variant_observations_error_in_table(app, institute_obj, case_obj, variant_obj):
+    """Test that loqusdb errors are shown in the observations table instead of flashed later."""
+
+    # GIVEN an institute linked to a loqusdb instance that is not configured
+    store.institute_collection.update_one(
+        {"_id": institute_obj["_id"]}, {"$set": {"loqusdb_id": "missing_instance"}}
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN loading the observations table
+        resp = client.get(
+            url_for(
+                "variant.variant_observations",
+                institute_id=institute_obj["_id"],
+                case_name=case_obj["display_name"],
+                variant_id=variant_obj["_id"],
+            )
+        )
+        # THEN the error is part of the table
+        assert "Could not find a Loqus instance with id:missing_instance" in resp.data.decode()
+
+        # THEN it is not flashed again on the next page
+        with client.session_transaction() as session:
+            assert not session.get("_flashes")
+
+
+def _variant_update_url(institute_obj: dict, case_obj: dict, variant_id: str) -> str:
+    return url_for(
+        "variant.variant_update",
+        institute_id=institute_obj["_id"],
+        case_name=case_obj["display_name"],
+        variant_id=variant_id,
+    )
+
+
+def test_variant_update_without_reload(app, institute_obj, case_obj, variant_obj):
+    """Test that the variant page scripts get the messages and the activity panel as JSON."""
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN saving a variant tag from the page scripts, which ask for JSON
+        resp = client.post(
+            _variant_update_url(institute_obj, case_obj, variant_obj["_id"]),
+            data={"manual_rank": "7"},
+            headers={"Accept": "application/json"},
+        )
+
+        # THEN the change is saved
+        assert store.variant_collection.find_one({"_id": variant_obj["_id"]})["manual_rank"] == 7
+        # THEN the response has the message and the activity panel with the new event
+        assert resp.status_code == 200
+        assert resp.json["messages"] == [["info", "Variant tag was updated"]]
+        assert "updated manual rank for" in resp.json["activity_html"]
+        # THEN the message is not flashed again on the next page
+        with client.session_transaction() as session:
+            assert not session.get("_flashes")
+
+
+def test_variant_update_reset_dismiss_without_reload(app, institute_obj, case_obj, variant_obj):
+    """Test that a dismissal is reset when the dismiss form is saved with nothing selected."""
+
+    # GIVEN a dismissed variant of the case
+    store.variant_collection.update_one(
+        {"_id": variant_obj["_id"]}, {"$set": {"dismiss_variant": ["2"]}}
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN saving the dismiss form with nothing selected, which sends only the Save button
+        resp = client.post(
+            _variant_update_url(institute_obj, case_obj, variant_obj["_id"]),
+            data={"dismiss": ""},
+            headers={"Accept": "application/json"},
+        )
+
+    # THEN the dismissal is reset
+    assert resp.status_code == 200
+    assert not store.variant_collection.find_one({"_id": variant_obj["_id"]}).get("dismiss_variant")
+    assert resp.json["messages"][0][1].startswith("Reset variant dismissal")
+
+
+def test_variant_update_variant_of_other_case(app, institute_obj, case_obj, variant_obj):
+    """Test that a variant can't be updated through a case it doesn't belong to."""
+
+    # GIVEN a variant that belongs to another case
+    other_case_variant = dict(variant_obj, _id="other_case_variant", case_id="other_case")
+    store.variant_collection.insert_one(other_case_variant)
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN updating it through a case the user has access to
+        resp = client.post(
+            _variant_update_url(institute_obj, case_obj, other_case_variant["_id"]),
+            data={"manual_rank": "7"},
+        )
+
+    # THEN it is not found, and not updated
+    assert resp.status_code == 404
+    assert "manual_rank" not in store.variant_collection.find_one(
+        {"_id": other_case_variant["_id"]}
+    )
+
+
 def test_cnv_acmg_api(app):
     """Test the CNV classification endpoint."""
     with app.test_client() as client:
