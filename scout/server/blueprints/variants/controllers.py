@@ -169,6 +169,7 @@ def variants(
     genome_build = get_case_genome_build(case_obj)
 
     case_dismissed_vars = store.case_dismissed_variants(institute_obj, case_obj)
+    institutes = user_institutes(store, current_user)
 
     update_case_panels(store, case_obj)
 
@@ -222,6 +223,7 @@ def variants(
                 genome_build=genome_build,
                 case_dismissed_vars=case_dismissed_vars,
                 query_form=query_form,
+                institutes=institutes,
             )
         )
 
@@ -363,6 +365,7 @@ def sv_mei_variants(
     genome_build = get_case_genome_build(case_obj)
 
     case_dismissed_vars = store.case_dismissed_variants(institute_obj, case_obj)
+    institutes = user_institutes(store, current_user)
 
     case_affected_inds: list[str] = store._find_affected(case_obj)
     for variant_obj in variants_query.skip(skip_count).limit(per_page):
@@ -387,6 +390,7 @@ def sv_mei_variants(
                 variant_obj,
                 genome_build=genome_build,
                 case_dismissed_vars=case_dismissed_vars,
+                institutes=institutes,
             )
         )
 
@@ -442,6 +446,7 @@ def fusion_variants(store, institute_obj, case_obj, variants_query, page=1, per_
     genome_build = get_case_genome_build(case_obj)
 
     case_dismissed_vars = store.case_dismissed_variants(institute_obj, case_obj)
+    institutes = user_institutes(store, current_user)
 
     for variant_obj in variants_query.skip(skip_count).limit(per_page):
         # show previous classifications for research variants
@@ -462,6 +467,7 @@ def fusion_variants(store, institute_obj, case_obj, variants_query, page=1, per_
             variant_obj,
             genome_build=genome_build,
             case_dismissed_vars=case_dismissed_vars,
+            institutes=institutes,
         )
 
         variants.append(parsed_variant)
@@ -1024,6 +1030,7 @@ def parse_variant(
     get_compounds: bool = True,
     case_dismissed_vars: list = [],
     query_form: dict = None,
+    institutes: Optional[List[dict]] = None,
 ):
     """Parse information about variants.
     - Adds information about compounds and genes
@@ -1034,6 +1041,8 @@ def parse_variant(
         get_compounds - flags if compounds should be added to the returned variant object
         case_dismissed_vars - list of dismissed variants for this case
         query_form - query form data for additional compounds filtering
+        institutes - the current user's institutes, fetched once per page by callers that
+            parse many variants. Fetched here when not given.
     """
 
     compounds_have_changed = False
@@ -1059,16 +1068,17 @@ def parse_variant(
         comments=True,
     )
 
-    variant_obj["matching_tiered"] = store.matching_tiered(
-        variant_obj, user_institutes(store, current_user), "cancer_tier"
-    )
+    if institutes is None:
+        institutes = user_institutes(store, current_user)
+
+    variant_obj["matching_tiered"] = store.matching_tiered(variant_obj, institutes, "cancer_tier")
 
     variant_obj["matching_escat_tiered"] = store.matching_tiered(
-        variant_obj, user_institutes(store, current_user), "escat_tier"
+        variant_obj, institutes, "escat_tier"
     )
 
     variant_obj["matching_ranked"] = store.get_matching_manual_ranked_variants(
-        variant_obj, user_institutes(store, current_user), exclude_cases=[case_obj["_id"]]
+        variant_obj, institutes, exclude_cases=[case_obj["_id"]]
     )
 
     variant_genes = variant_obj.get("genes")
@@ -1573,6 +1583,7 @@ def cancer_variants(
     """
 
     case_dismissed_vars = store.case_dismissed_variants(institute_obj, case_obj)
+    institutes = user_institutes(store, current_user)
     per_page = 50
     skip_count = per_page * max(page - 1, 0)
 
@@ -1591,6 +1602,7 @@ def cancer_variants(
             variant,
             update=True,
             case_dismissed_vars=case_dismissed_vars,
+            institutes=institutes,
         )
 
         secondary_gene = None
