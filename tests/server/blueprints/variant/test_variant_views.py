@@ -593,20 +593,14 @@ def test_update_tracks_settings(app, user_obj, mocker, mock_redirect):
             assert track in preferred_tracks
 
 
-def _case_snv(case_obj: dict) -> dict:
-    """Return an SNV of the case from the test database."""
-    return store.variant_collection.find_one({"case_id": case_obj["_id"], "category": "snv"})
-
-
 @responses.activate
-def test_variant_page_loads_observations_later(app, institute_obj, case_obj):
+def test_variant_page_loads_observations_later(app, institute_obj, case_obj, variant_obj):
     """Test that the variant page doesn't wait for loqusdb, but links to the observations table."""
 
     # GIVEN an institute linked to a loqusdb instance
     store.institute_collection.update_one(
         {"_id": institute_obj["_id"]}, {"$set": {"loqusdb_id": "test"}}
     )
-    variant = _case_snv(case_obj)
 
     with app.test_client() as client:
         client.get(url_for("auto_login"))
@@ -617,7 +611,7 @@ def test_variant_page_loads_observations_later(app, institute_obj, case_obj):
                 "variant.variant",
                 institute_id=institute_obj["_id"],
                 case_name=case_obj["display_name"],
-                variant_id=variant["_id"],
+                variant_id=variant_obj["_id"],
             )
         )
 
@@ -629,22 +623,21 @@ def test_variant_page_loads_observations_later(app, institute_obj, case_obj):
         "variant.variant_observations",
         institute_id=institute_obj["_id"],
         case_name=case_obj["display_name"],
-        variant_id=variant["_id"],
+        variant_id=variant_obj["_id"],
     )
     assert f'data-observations-url="{observations_url}"' in resp.data.decode()
 
 
 @responses.activate
-def test_variant_observations(app, institute_obj, case_obj, loqusdburl):
+def test_variant_observations(app, institute_obj, case_obj, loqusdburl, variant_obj):
     """Test the loqusdb observations table loaded by the variant page."""
 
     # GIVEN an institute linked to a loqusdb instance that has seen the variant 7 times
     store.institute_collection.update_one(
         {"_id": institute_obj["_id"]}, {"$set": {"loqusdb_id": "test"}}
     )
-    variant = _case_snv(case_obj)
     loqus_id = "_".join(
-        str(variant[key]) for key in ["chromosome", "position", "reference", "alternative"]
+        str(variant_obj[key]) for key in ["chromosome", "position", "reference", "alternative"]
     )
     responses.add(
         responses.GET,
@@ -662,7 +655,7 @@ def test_variant_observations(app, institute_obj, case_obj, loqusdburl):
                 "variant.variant_observations",
                 institute_id=institute_obj["_id"],
                 case_name=case_obj["display_name"],
-                variant_id=variant["_id"],
+                variant_id=variant_obj["_id"],
             )
         )
 
@@ -674,12 +667,12 @@ def test_variant_observations(app, institute_obj, case_obj, loqusdburl):
     assert "<html" not in html
 
 
-def test_variant_observations_other_case(app, institute_obj, case_obj):
+def test_variant_observations_other_case(app, institute_obj, case_obj, variant_obj):
     """Test that observations can't be loaded for a variant through another case."""
 
     # GIVEN a variant that belongs to another case
-    variant = dict(_case_snv(case_obj), _id="other_case_variant", case_id="other_case")
-    store.variant_collection.insert_one(variant)
+    other_case_variant = dict(variant_obj, _id="other_case_variant", case_id="other_case")
+    store.variant_collection.insert_one(other_case_variant)
 
     with app.test_client() as client:
         client.get(url_for("auto_login"))
@@ -690,7 +683,7 @@ def test_variant_observations_other_case(app, institute_obj, case_obj):
                 "variant.variant_observations",
                 institute_id=institute_obj["_id"],
                 case_name=case_obj["display_name"],
-                variant_id=variant["_id"],
+                variant_id=other_case_variant["_id"],
             )
         )
 
@@ -698,14 +691,13 @@ def test_variant_observations_other_case(app, institute_obj, case_obj):
     assert resp.status_code == 404
 
 
-def test_variant_observations_error_in_table(app, institute_obj, case_obj):
+def test_variant_observations_error_in_table(app, institute_obj, case_obj, variant_obj):
     """Test that loqusdb errors are shown in the observations table instead of flashed later."""
 
     # GIVEN an institute linked to a loqusdb instance that is not configured
     store.institute_collection.update_one(
         {"_id": institute_obj["_id"]}, {"$set": {"loqusdb_id": "missing_instance"}}
     )
-    variant = _case_snv(case_obj)
 
     with app.test_client() as client:
         client.get(url_for("auto_login"))
@@ -716,7 +708,7 @@ def test_variant_observations_error_in_table(app, institute_obj, case_obj):
                 "variant.variant_observations",
                 institute_id=institute_obj["_id"],
                 case_name=case_obj["display_name"],
-                variant_id=variant["_id"],
+                variant_id=variant_obj["_id"],
             )
         )
         # THEN the error is part of the table

@@ -125,7 +125,7 @@ def variant(variant_id, institute_id=None, case_name=None):
     return data
 
 
-@variant_bp.route("/<institute_id>/<case_name>/<variant_id>/observations")
+@variant_bp.route("/<institute_id>/<case_name>/<variant_id>/observations", methods=["GET"])
 def variant_observations(institute_id, case_name, variant_id):
     """Render the loqusdb observations table for a variant.
 
