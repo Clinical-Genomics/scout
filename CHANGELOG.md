@@ -16,6 +16,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6758)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
+- Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -55,6 +56,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Demo ClinGen gene-disease validity resource path pointed to a missing file (#6748)
 - `scout serve` handles requests in threads, so an idle browser connection no longer delays page loads by several seconds (#6781)
 - Display STR motif counts of zero as valid estimated sizes, and preserve missing MC alleles as missing (#6779)
+- Parse STR `PathologicStruc` in the Stranger Integer list format (`0,1,2,6`) as well as the old string list format (`[0, 1, 2, 6]`), and no longer count all motifs when the only pathologic motif is motif 0 (#6726)
 
 ## [4.116]
 ### Added
