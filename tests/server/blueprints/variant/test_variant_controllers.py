@@ -20,6 +20,7 @@ from scout.server.blueprints.variant.controllers import (
     str_variant_reviewer,
     tx_overview,
     variant,
+    variant_activity_events,
     variant_rank_scores,
 )
 from scout.server.blueprints.variant.utils import evaluation
@@ -816,4 +817,30 @@ def test_str_variant_reviewer_service_error_message(app, monkeypatch, status, bo
     assert str(data["individuals"][0]["svg"]) == "<SVG></SVG>"
     assert flashed == [
         ("warning", f"Individual 0 plot: Scout-REViewer-Service could not make the plot: {message}")
+    ]
+
+
+def test_variant_activity_events(adapter, institute_obj, case_obj):
+    """Test that variant events get readable verbs, also for verbs without a description."""
+
+    # GIVEN events for a variant, one with a known verb and one with an unknown verb
+    for verb in ["manual_rank", "new_verb"]:
+        adapter.event_collection.insert_one(
+            {
+                "institute": institute_obj["_id"],
+                "case": case_obj["_id"],
+                "variant_id": "a_variant_id",
+                "category": "variant",
+                "verb": verb,
+                "created_at": datetime.datetime.now(),
+            }
+        )
+
+    # WHEN collecting the variant activity
+    events = variant_activity_events(adapter, institute_obj, case_obj, "a_variant_id")
+
+    # THEN the verbs are readable
+    assert sorted(event["verb"] for event in events) == [
+        "did new_verb for",
+        "updated manual rank for",
     ]
