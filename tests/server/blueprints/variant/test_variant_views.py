@@ -728,24 +728,21 @@ def _variant_update_url(institute_obj: dict, case_obj: dict, variant_id: str) ->
     )
 
 
-def test_variant_update_without_reload(app, institute_obj, case_obj):
+def test_variant_update_without_reload(app, institute_obj, case_obj, variant_obj):
     """Test that the variant page scripts get the messages and the activity panel as JSON."""
-
-    # GIVEN a variant of the case
-    variant = _case_snv(case_obj)
 
     with app.test_client() as client:
         client.get(url_for("auto_login"))
 
         # WHEN saving a variant tag from the page scripts, which ask for JSON
         resp = client.post(
-            _variant_update_url(institute_obj, case_obj, variant["_id"]),
+            _variant_update_url(institute_obj, case_obj, variant_obj["_id"]),
             data={"manual_rank": "7"},
             headers={"Accept": "application/json"},
         )
 
         # THEN the change is saved
-        assert store.variant_collection.find_one({"_id": variant["_id"]})["manual_rank"] == 7
+        assert store.variant_collection.find_one({"_id": variant_obj["_id"]})["manual_rank"] == 7
         # THEN the response has the message and the activity panel with the new event
         assert resp.status_code == 200
         assert resp.json["messages"] == [["info", "Variant tag was updated"]]
@@ -755,13 +752,12 @@ def test_variant_update_without_reload(app, institute_obj, case_obj):
             assert not session.get("_flashes")
 
 
-def test_variant_update_reset_dismiss_without_reload(app, institute_obj, case_obj):
+def test_variant_update_reset_dismiss_without_reload(app, institute_obj, case_obj, variant_obj):
     """Test that a dismissal is reset when the dismiss form is saved with nothing selected."""
 
     # GIVEN a dismissed variant of the case
-    variant = _case_snv(case_obj)
     store.variant_collection.update_one(
-        {"_id": variant["_id"]}, {"$set": {"dismiss_variant": ["2"]}}
+        {"_id": variant_obj["_id"]}, {"$set": {"dismiss_variant": ["2"]}}
     )
 
     with app.test_client() as client:
@@ -769,33 +765,35 @@ def test_variant_update_reset_dismiss_without_reload(app, institute_obj, case_ob
 
         # WHEN saving the dismiss form with nothing selected, which sends only the Save button
         resp = client.post(
-            _variant_update_url(institute_obj, case_obj, variant["_id"]),
+            _variant_update_url(institute_obj, case_obj, variant_obj["_id"]),
             data={"dismiss": ""},
             headers={"Accept": "application/json"},
         )
 
     # THEN the dismissal is reset
     assert resp.status_code == 200
-    assert not store.variant_collection.find_one({"_id": variant["_id"]}).get("dismiss_variant")
+    assert not store.variant_collection.find_one({"_id": variant_obj["_id"]}).get("dismiss_variant")
     assert resp.json["messages"][0][1].startswith("Reset variant dismissal")
 
 
-def test_variant_update_variant_of_other_case(app, institute_obj, case_obj):
+def test_variant_update_variant_of_other_case(app, institute_obj, case_obj, variant_obj):
     """Test that a variant can't be updated through a case it doesn't belong to."""
 
     # GIVEN a variant that belongs to another case
-    variant = dict(_case_snv(case_obj), _id="other_case_variant", case_id="other_case")
-    store.variant_collection.insert_one(variant)
+    other_case_variant = dict(variant_obj, _id="other_case_variant", case_id="other_case")
+    store.variant_collection.insert_one(other_case_variant)
 
     with app.test_client() as client:
         client.get(url_for("auto_login"))
 
         # WHEN updating it through a case the user has access to
         resp = client.post(
-            _variant_update_url(institute_obj, case_obj, variant["_id"]),
+            _variant_update_url(institute_obj, case_obj, other_case_variant["_id"]),
             data={"manual_rank": "7"},
         )
 
     # THEN it is not found, and not updated
     assert resp.status_code == 404
-    assert "manual_rank" not in store.variant_collection.find_one({"_id": variant["_id"]})
+    assert "manual_rank" not in store.variant_collection.find_one(
+        {"_id": other_case_variant["_id"]}
+    )
