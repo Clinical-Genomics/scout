@@ -473,8 +473,7 @@ def fusion_variants(store, institute_obj, case_obj, variants_query, page=1, per_
         if clinical_var_obj is not None:
             variant_obj["clinical_assessments"] = get_manual_assessments(clinical_var_obj)
 
-        parsed_variant = 
-        (
+        parsed_variant = parse_variant(
             store,
             institute_obj,
             case_obj,
