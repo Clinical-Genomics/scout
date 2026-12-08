@@ -176,6 +176,26 @@ INDEXES = {
             name="owner_display_name",
         ),
     ],
+    "acmg": [
+        IndexModel(
+            [("variant_id", ASCENDING), ("created_at", DESCENDING)],
+            name="variant_id_created_at",
+        ),
+        IndexModel(
+            [("variant_specific", ASCENDING), ("created_at", DESCENDING)],
+            name="variant_specific_created_at",
+        ),
+    ],
+    "ccv": [
+        IndexModel(
+            [("variant_id", ASCENDING), ("created_at", DESCENDING)],
+            name="variant_id_created_at",
+        ),
+        IndexModel(
+            [("variant_specific", ASCENDING), ("created_at", DESCENDING)],
+            name="variant_specific_created_at",
+        ),
+    ],
     "managed_variant": [
         IndexModel(
             [("managed_variant_id", ASCENDING)],
