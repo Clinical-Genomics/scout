@@ -27,7 +27,6 @@ from scout.constants import (
     PHENOTYPE_GROUPS,
     SANGER_OPTIONS,
     SO_TERMS,
-    SPIDEX_LEVELS,
 )
 from scout.constants.disease_parsing import DISEASE_INHERITANCE_TERMS_MAPPER
 from scout.models.case import STATUS
@@ -37,7 +36,6 @@ ANALYSIS_CHOICES = [(t, t.upper()) for t in ANALYSIS_TYPES]
 CATEGORY_CHOICES = [("snv", "SNV"), ("sv", "SV")]
 FUNC_ANNOTATIONS = [(term, term.replace("_", " ")) for term in SO_TERMS]
 REGION_ANNOTATIONS = [(term, term.replace("_", " ")) for term in FEATURE_TYPES]
-SPIDEX_CHOICES = [(term, term.replace("_", " ")) for term in SPIDEX_LEVELS]
 DISMISS_VARIANT_CHOICES = [
     (str(key), value["label"]) for key, value in DISMISS_VARIANT_OPTIONS.items()
 ]
@@ -223,7 +221,13 @@ class GeneVariantFiltersForm(FlaskForm):
     )
 
     # shared with FiltersForm
-    spidex_human = SelectMultipleField("SPIDEX", choices=SPIDEX_CHOICES)
+    spliceai_score = BetterDecimalField(
+        "SpliceAI",
+        validators=[
+            validators.Optional(),
+            validators.NumberRange(min=0, max=1, message="SpliceAI score must be between 0 and 1."),
+        ],
+    )
 
     # shared with CaseFiltersForm
     institute = SelectMultipleField(choices=[])
