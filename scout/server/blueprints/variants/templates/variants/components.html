@@ -535,7 +535,8 @@
       <strong>AVI</strong>
       {% if 'avi_phred' in variant and variant.avi_phred is not none %}{{ variant.avi_phred|float|round(1) }}{% else %}-{% endif %}<br>
       <strong>SpliceAI</strong>
-      {% if 'spliceai' in variant and variant.spliceai is not none %}{{ variant.spliceai|float|round(1) }} - {{ variant.spliceai|get_label_or_color_by_score('spliceai', 'label') }}{% else %}-{% endif %}<br>
+      {% set spliceai_highest = variant.spliceai_scores|spliceai_max %}
+      {% if spliceai_highest is not none %}{{ spliceai_highest|round(2) }} - {{ spliceai_highest|get_label_or_color_by_score('spliceai', 'label') }}{% else %}-{% endif %}<br>
     </div>
   ">
     {% if 'cadd_score' in variant and variant.cadd_score is not none %}

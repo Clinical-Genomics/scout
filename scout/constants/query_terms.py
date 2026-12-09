@@ -38,7 +38,7 @@ SECONDARY_CRITERIA = [
     "clingen_ngi",
     "swegen",
     "swegen_freq",
-    "spidex_human",
+    "spliceai_score",
     "cadd_score",
     "revel",
     "genetic_models",

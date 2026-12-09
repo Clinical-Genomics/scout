@@ -303,7 +303,7 @@ def list_remove_none(in_list: list) -> list:
 
 
 def spliceai_max(values: list) -> Optional[float]:
-    """Returns a list of SpliceAI values, extracting floats only from values like 'score:0.23'."""
+    """Return the highest SpliceAI value, including values like 'GENE:0.23'."""
     float_values = []
     for value in values:
         if isinstance(value, str):
