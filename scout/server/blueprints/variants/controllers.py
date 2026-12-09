@@ -36,7 +36,6 @@ from scout.constants import (
     MANUAL_RANK_OPTIONS,
     MOSAICISM_OPTIONS,
     SEVERE_SO_TERMS,
-    SPIDEX_HUMAN,
     SV_EXPORT_HEADER,
     VARIANTS_TARGET_FROM_CATEGORY,
 )
@@ -931,39 +930,31 @@ def _compound_follow_filter_clnsig(
     return False
 
 
-def _compound_follow_filter_spidex(
+def _compound_follow_filter_spliceai(
     compound: dict, compound_var_obj: dict, query_form: dict
 ) -> bool:
-    """When compound follow filter is selected, apply relevant settings from the query filter onto dismissing compounds.
+    """Apply the SpliceAI threshold when compounds follow the variant filter.
 
-    There are some filter options that are rather unique, like the leveled spidex one. SPIDEX score levels are symmetric
-    around 0, with different level ranges, so that e.g. the intervals [-1, -2] and [1, 2] are both medium.
-    The spidex score on the variant object is a scalar. The user selects one or more levels such as "medium" to filter in
-    the query.
-
-    Returns boolean, true if the compound was hidden.
+    Return whether the compound was hidden.
     """
-    spidex_human = query_form.get("spidex_human")
-    if spidex_human:
-        compound_spidex = compound_var_obj.get("spidex")
-        if compound_spidex is not None:
-            keep = any(
-                level in spidex_human
-                and (
-                    (
-                        compound_spidex > SPIDEX_HUMAN[level]["neg"][0]
-                        and compound_spidex < SPIDEX_HUMAN[level]["neg"][1]
-                    )
-                    or (
-                        compound_spidex > SPIDEX_HUMAN[level]["pos"][0]
-                        and compound_spidex < SPIDEX_HUMAN[level]["pos"][1]
-                    )
-                )
-                for level in SPIDEX_HUMAN
-            )
-            if not keep:
-                compound["is_dismissed"] = True
-                return True
+    raw_threshold = query_form.get("spliceai_score")
+    if raw_threshold is None:
+        return False
+
+    try:
+        threshold = float(raw_threshold)
+    except (TypeError, ValueError):
+        flash(f"error converting {raw_threshold}", category="error")
+        return False
+
+    scores = [
+        gene["spliceai_score"]
+        for gene in compound_var_obj.get("genes", [])
+        if gene.get("spliceai_score") is not None
+    ]
+    if not scores or max(scores) <= threshold:
+        compound["is_dismissed"] = True
+        return True
 
     return False
 
@@ -995,7 +986,7 @@ def compound_follow_filter(compound: dict, compound_var_obj: dict, query_form: d
     if _compound_follow_filter_clnsig(compound, compound_var_obj, query_form):
         return
 
-    if _compound_follow_filter_spidex(compound, compound_var_obj, query_form):
+    if _compound_follow_filter_spliceai(compound, compound_var_obj, query_form):
         return
 
 
@@ -1680,12 +1671,11 @@ def upload_panel(store, institute_id, case_name, stream):
 def gene_panel_choices(store: MongoAdapter, institute_obj: dict, case_obj: dict) -> List[Tuple]:
     """Populates the multiselect containing all the gene panels to be used in variants filtering."""
 
-    case_panels = [
-        (p["panel_name"], f'{p["display_name"]}')
-        for p in case_obj.get("panels", [])
-        if store.gene_panel(p["panel_name"]) is None
-        or not store.gene_panel(p["panel_name"]).get("hidden", False)
-    ]
+    case_panels = []
+    for case_panel in case_obj.get("panels", []):
+        latest_panel = store.gene_panel(case_panel["panel_name"], projection={"hidden": 1})
+        if latest_panel is None or not latest_panel.get("hidden", False):
+            case_panels.append((case_panel["panel_name"], f'{case_panel["display_name"]}'))
 
     institute_panels = [
         (name, f"{display_name} *")
@@ -1774,6 +1764,34 @@ def populate_filters_form(store, institute_obj, case_obj, user_obj, category, re
     return form
 
 
+# Keys a saved filter can hold besides search terms: set when stashing or locking it, or
+# posted along with the filter form.
+SAVED_FILTER_METADATA_KEYS = {
+    "category",
+    "display_name",
+    "filters",
+    "institute_id",
+    "lock",
+    "owner",
+    "page",
+    "scroll_pos",
+}
+
+
+def flash_unused_filter_terms(filter_obj: dict, form: FlaskForm):
+    """Warn when a saved filter has search terms that the filter form no longer has, e.g. a
+    removed filter like SPIDEX. The form drops them, so the search runs without them."""
+    unused_terms = sorted(set(filter_obj) - set(form._fields) - SAVED_FILTER_METADATA_KEYS)
+    if not unused_terms:
+        return
+    flash(
+        f"Filter \"{filter_obj.get('display_name')}\" has search terms that are no longer available "
+        f"and were not used in the search: {', '.join(unused_terms)}. Please review the filter "
+        "settings, and save an updated filter if needed.",
+        "warning",
+    )
+
+
 def persistent_filter_actions(
     store, institute_obj, case_obj, user_obj, category, request_form, FiltersFormClass
 ):
@@ -1836,6 +1854,7 @@ def persistent_filter_actions(
         if filter_obj is not None:
             filter_obj = store.retrieve_filter(filter_id)
             form = FiltersFormClass(MultiDict(filter_obj))
+            flash_unused_filter_terms(filter_obj, form)
         else:
             flash("Requested filter could not be audited.", "warning")
             form = FiltersFormClass(request_form)
@@ -1892,6 +1911,7 @@ def persistent_filter_actions(
                 return MultiDict(filter)
 
             form = FiltersFormClass(_coerce_formdata(filter_obj))
+            flash_unused_filter_terms(filter_obj, form)
         else:
             flash("Requested filter was not found", "warning")
 

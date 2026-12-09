@@ -2,7 +2,9 @@ import copy
 import logging
 
 from bson.objectid import ObjectId
+from flask import get_flashed_messages
 from flask_wtf import FlaskForm
+from werkzeug.datastructures import MultiDict
 from wtforms import SelectField, StringField
 
 from scout.constants import CANCER_EXPORT_HEADER, CHROMOSOMES_38, EXPORT_HEADER
@@ -11,6 +13,7 @@ from scout.server.blueprints.variants.controllers import (
     gene_panel_choices,
     hide_compounds_query,
     match_gene_txs_variant_txs,
+    persistent_filter_actions,
     populate_chrom_choices,
     str_variants,
     sv_mei_variants,
@@ -19,6 +22,7 @@ from scout.server.blueprints.variants.controllers import (
     variants,
     variants_export_header,
 )
+from scout.server.blueprints.variants.forms import FiltersForm
 from scout.server.extensions import store
 
 LOG = logging.getLogger(__name__)
@@ -129,7 +133,7 @@ def test_hide_compounds_follow_filter(app, variant_obj):
     assert compounds[0]["is_dismissed"]
 
 
-def test_hide_compounds_follow_filter_spidex(app, variant_obj):
+def test_hide_compounds_follow_filter_spliceai(app, variant_obj):
     """Test hiding compounds from view given hide compounds follow filter options"""
 
     # GIVEN a variant
@@ -141,7 +145,7 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
         "end": variant_obj["position"] + 3,
         "reference": "A",
         "alternative": "G",
-        "spidex": -1.5,  # medium
+        "genes": [{"hgnc_id": 0, "spliceai_score": 0.2}],
     }
     store.variant_collection.insert_one(compound_variant_obj)
 
@@ -153,8 +157,8 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
     # GIVEN a variant with the other variant as an only compound
     variant_obj["compounds"] = [compound_variant_dict]
 
-    # WHEN asking for hiding compounds with higher rank score threshold
-    query_form = {"spidex_human": ["high"], "compound_follow_filter": True}
+    # WHEN asking for compounds with a higher SpliceAI score
+    query_form = {"spliceai_score": 0.5, "compound_follow_filter": True}
 
     # WHEN calling the function
     hide_compounds_query(store, variant_obj, query_form)
@@ -171,8 +175,8 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
     # GIVEN a variant with the other variant as an only compound
     variant_obj["compounds"] = [compound_variant_dict]
 
-    # WHEN asking for hiding compounds within the spidex score interval
-    query_form = {"spidex_human": ["medium"], "compound_follow_filter": True}
+    # WHEN asking for compounds below the SpliceAI score
+    query_form = {"spliceai_score": 0.19, "compound_follow_filter": True}
 
     # WHEN calling the function
     hide_compounds_query(store, variant_obj, query_form)
@@ -189,8 +193,10 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
     # GIVEN a variant with the other variant as an only compound
     variant_obj["compounds"] = [compound_variant_dict]
 
-    # WHEN asking for hiding compounds within a spidex score interval with both the containing and the higher level
-    query_form = {"spidex_human": ["medium", "high"], "compound_follow_filter": True}
+    # WHEN another gene has a score above the SpliceAI threshold
+    compound_variant_obj["genes"].append({"hgnc_id": 1, "spliceai_score": 0.9})
+    store.variant_collection.replace_one({"_id": "a_compound"}, compound_variant_obj)
+    query_form = {"spliceai_score": 0.5, "compound_follow_filter": True}
 
     # WHEN calling the function
     hide_compounds_query(store, variant_obj, query_form)
@@ -200,6 +206,26 @@ def test_hide_compounds_follow_filter_spidex(app, variant_obj):
 
     # THEN the only compound again appears not dismissed
     assert not compounds[0]["is_dismissed"]
+
+    # WHEN setting it back to visible
+    compound_variant_dict["is_dismissed"] = False
+
+    # GIVEN a variant with the other variant as an only compound
+    variant_obj["compounds"] = [compound_variant_dict]
+
+    # WHEN the compound has a zero SpliceAI score and the threshold is 0
+    compound_variant_obj["genes"] = [{"hgnc_id": 0, "spliceai_score": 0.0}]
+    store.variant_collection.replace_one({"_id": "a_compound"}, compound_variant_obj)
+    query_form = {"spliceai_score": 0, "compound_follow_filter": True}
+
+    # WHEN calling the function
+    hide_compounds_query(store, variant_obj, query_form)
+
+    # WHEN checking its compounds
+    compounds = variant_obj.get("compounds")
+
+    # THEN the compound is dismissed, as the variants query only returns scores above the threshold
+    assert compounds[0]["is_dismissed"]
 
 
 def test_hide_compounds_follow_filter_region(app, variant_obj):
@@ -436,6 +462,27 @@ def test_gene_panel_choices(app, institute_obj, case_obj):
 
     # And institute-specific panel should be in the choices as well
     assert ("institute_panel_name", "Institute Panel display name *") in panel_options
+
+
+def test_gene_panel_choices_hidden_panel(app, institute_obj, case_obj, testpanel_obj):
+    """Test that hidden case panels are not offered in the gene panel filter select"""
+
+    # GIVEN a database with a hidden gene panel
+    testpanel_obj["panel_name"] = "hidden_panel"
+    testpanel_obj["hidden"] = True
+    store.panel_collection.insert_one(testpanel_obj)
+
+    # AND a case with that panel
+    case_obj["panels"] = [
+        {"panel_name": testpanel_obj["panel_name"], "display_name": testpanel_obj["display_name"]}
+    ]
+    institute_obj["gene_panels"] = {}
+
+    # WHEN the functions creates the option for the filters select
+    panel_options = gene_panel_choices(store, institute_obj, case_obj)
+
+    # THEN the hidden panel is not among the choices
+    assert panel_options == [("hpo", "HPO")]
 
 
 def test_variants_assessment_shared_with_group(
@@ -854,3 +901,52 @@ def test_str_variants_sort_has_variant_rank_tiebreaker(app, institute_obj, case_
     # THEN the sort ends with variant_rank, which breaks ties between otherwise equal variants
     sort_spec = cursor.sort.call_args[0][0]
     assert sort_spec[-1][0] == "variant_rank"
+
+
+def _load_saved_filter(institute_obj, case_obj, user_obj, filter_obj) -> tuple:
+    """Stash a filter, load it on the SNV variants page and return the form and flashed messages."""
+    filter_id = store.stash_filter(filter_obj, institute_obj, case_obj, user_obj, "snv")
+    form = persistent_filter_actions(
+        store,
+        institute_obj,
+        case_obj,
+        user_obj,
+        "snv",
+        MultiDict({"load_filter": "Load filter", "filters": str(filter_id)}),
+        FiltersForm,
+    )
+    return form, get_flashed_messages(with_categories=True)
+
+
+def test_load_filter_with_unused_terms(app, institute_obj, case_obj, user_obj, filter_obj):
+    """Test that loading a saved filter with terms the filter form no longer has warns the user."""
+
+    # GIVEN a saved filter with a SPIDEX term, which was replaced by SpliceAI
+    filter_obj["spidex_human"] = "high"
+
+    with app.test_request_context():
+        # WHEN loading the filter
+        form, flashed = _load_saved_filter(institute_obj, case_obj, user_obj, filter_obj)
+
+    # THEN the remaining terms are loaded into the form
+    assert form.region_annotations.data == ["exonic", "splicing"]
+
+    # AND the user is warned that the SPIDEX term was not used
+    assert len(flashed) == 1
+    category, message = flashed[0]
+    assert category == "warning"
+    assert "clinical-exonic-splicing" in message
+    assert "not used in the search: spidex_human." in message
+
+
+def test_load_filter_without_unused_terms(app, institute_obj, case_obj, user_obj, filter_obj):
+    """Test that loading a saved filter with only current terms gives no warning."""
+
+    # GIVEN a saved filter with only current terms
+    with app.test_request_context():
+        # WHEN loading the filter
+        form, flashed = _load_saved_filter(institute_obj, case_obj, user_obj, filter_obj)
+
+    # THEN the filter is loaded without warnings
+    assert form.region_annotations.data == ["exonic", "splicing"]
+    assert flashed == []
