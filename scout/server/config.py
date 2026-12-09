@@ -79,10 +79,9 @@ ACCREDITATION_BADGE = "swedac-1926-iso17025.png"
 # BEACON_URL = "http://localhost:6000/apiv1.0"
 # BEACON_TOKEN = "DEMO"
 
-# Variant Library (GRCh38 variant classification app). When set, SNV variant pages of the listed
-# institutes get buttons to classify the variant in, or view it in, Variant Library
+# Variant Library (GRCh38 variant classification app). When set, variant pages of institutes that
+# have the Variant Library setting on get links to its classification and variant pages
 # VARIANT_LIBRARY_URL = "https://variant-library.example.com"
-# VARIANT_LIBRARY_INSTITUTES = ["cust002"]
 
 # ClinVar API URL
 # The test endpoint is used by default.

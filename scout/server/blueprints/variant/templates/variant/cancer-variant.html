@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% from "utils.html" import comments_panel, activity_panel %}
-{% from "variant/utils.html" import overlapping_panel, genes_panel, transcripts_panel, proteins_panel, pin_button, causative_button, modal_causative, custom_annotations %}
+{% from "variant/utils.html" import overlapping_panel, genes_panel, transcripts_panel, proteins_panel, pin_button, causative_button, modal_causative, custom_annotations, variant_library_buttons %}
 {% from "variant/tx_overview.html" import disease_associated, transcripts_overview %}
 {% from "variant/variant_details.html" import frequencies, gtcall_panel, observations_panel, old_observations, mappability_list, severity_list %}
 {% from "variant/buttons.html" import database_buttons, variant_tag_button, variant_tier_button, dismiss_variant_button, mosaic_variant_button, splice_junctions_button %}
@@ -73,6 +73,7 @@
     {% endif %}
 
     {{ matching_variants(managed_variant, causatives, variant.matching_ranked, variant.matching_tiered, variant.matching_escat_tiered) }}
+    {{ variant_library_buttons(variant_library) }}
     <div class="row">
       <div class="col-sm-3">
         {{ panel_classify(variant, institute, case, ACMG_OPTIONS, CCV_OPTIONS, manual_rank_options, cancer_tier_options, escat_tier_options, dismiss_variant_options, mosaic_variant_options, evaluations, ccv_evaluations) }}

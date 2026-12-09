@@ -7,7 +7,7 @@ import requests
 import responses
 from flask import url_for
 
-from scout.server.extensions import store
+from scout.server.extensions import store, variant_library
 from scout.utils.broad_liftover_client import LIFTOVER_URL
 
 
@@ -273,8 +273,10 @@ def test_variant_library_buttons(app, institute_obj, case_obj):
     # GIVEN an SNV in a GRCh38 case, and an institute listed for Variant Library
     variant = store.variant_collection.find_one({"case_id": case_obj["_id"], "category": "snv"})
     store.case_collection.update_one({"_id": case_obj["_id"]}, {"$set": {"genome_build": "38"}})
-    app.config["VARIANT_LIBRARY_URL"] = "https://vl.example.com"
-    app.config["VARIANT_LIBRARY_INSTITUTES"] = [institute_obj["internal_id"]]
+    store.institute_collection.update_one(
+        {"_id": institute_obj["_id"]}, {"$set": {"variant_library": True}}
+    )
+    variant_library.url = "https://vl.example.com"
     identifier = (
         f"chr{variant['chromosome']}-{variant['position']}-"
         f"{variant['reference']}-{variant['alternative']}"
@@ -300,7 +302,10 @@ def test_variant_library_buttons(app, institute_obj, case_obj):
         store.case_collection.update_one(
             {"_id": case_obj["_id"]}, {"$set": {"genome_build": case_obj.get("genome_build")}}
         )
-        app.config["VARIANT_LIBRARY_URL"] = None
+        variant_library.url = None
+        store.institute_collection.update_one(
+            {"_id": institute_obj["_id"]}, {"$unset": {"variant_library": ""}}
+        )
 
 
 def test_variant_by_document_id(app, variant_obj):
