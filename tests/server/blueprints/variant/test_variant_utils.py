@@ -1,3 +1,5 @@
+from flask import Flask
+
 from scout.constants import DISMISS_VARIANT_OPTIONS
 from scout.server.blueprints.variant.utils import (
     add_gene_info,
@@ -17,6 +19,8 @@ from scout.server.blueprints.variant.utils import (
     update_inheritance_model,
     update_representative_gene,
     update_transcripts_information,
+    variant_library_identifier,
+    variant_library_links,
 )
 
 
@@ -660,3 +664,51 @@ def test_add_gene_info_disease_terms(app, adapter, institute_obj):
     # THEN the inheritance models from the disease term are used
     assert gene["omim_inheritance"] == ["XR"]
     assert variant["all_models"] == {"XR"}
+
+
+SNV = {
+    "category": "snv",
+    "chromosome": "7",
+    "position": 140753336,
+    "reference": "A",
+    "alternative": "T",
+}
+
+
+def test_variant_library_identifier():
+    """Test canonical Variant Library identifiers from variants."""
+    # GIVEN a GRCh38 SNV, THEN its identifier names chromosome, position and alleles
+    assert variant_library_identifier(SNV, "38") == "chr7-140753336-A-T"
+    # GIVEN a mitochondrial variant, THEN the chromosome is M, however it is named
+    assert variant_library_identifier({**SNV, "chromosome": "MT"}, "38") == "chrM-140753336-A-T"
+    assert variant_library_identifier({**SNV, "chromosome": "chrM"}, "38") == "chrM-140753336-A-T"
+
+
+def test_variant_library_identifier_unsupported():
+    """Test that variants Variant Library cannot name get no identifier."""
+    # GIVEN a GRCh37 variant, THEN there is none: Variant Library is GRCh38 only
+    assert variant_library_identifier(SNV, "37") is None
+    # GIVEN other categories, symbolic or too long alleles or unknown chromosomes, THEN none
+    assert variant_library_identifier({**SNV, "category": "sv"}, "38") is None
+    assert variant_library_identifier({**SNV, "alternative": "<DEL>"}, "38") is None
+    assert variant_library_identifier({**SNV, "reference": "A" * 51}, "38") is None
+    assert variant_library_identifier({**SNV, "chromosome": "GL000"}, "38") is None
+
+
+def test_variant_library_links():
+    """Test that links need a configured URL, a listed institute and a nameable variant."""
+    institute = {"_id": "cust002"}
+    app = Flask(__name__)
+    with app.app_context():
+        # GIVEN an institute and URL that are configured, THEN classify and view links
+        app.config["VARIANT_LIBRARY_URL"] = "https://vl.example.com/"
+        app.config["VARIANT_LIBRARY_INSTITUTES"] = ["cust002"]
+        assert variant_library_links(SNV, institute, "38") == {
+            "classify": "https://vl.example.com/classify/chr7-140753336-A-T",
+            "view": "https://vl.example.com/variants/chr7-140753336-A-T",
+        }
+        # THEN no links for another institute, a GRCh37 case or without a URL
+        assert variant_library_links(SNV, {"_id": "cust000"}, "38") is None
+        assert variant_library_links(SNV, institute, "37") is None
+        app.config["VARIANT_LIBRARY_URL"] = None
+        assert variant_library_links(SNV, institute, "38") is None

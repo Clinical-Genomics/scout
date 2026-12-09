@@ -2,7 +2,7 @@
 {% from "variant/buttons.html" import database_buttons %}
 {% from "utils.html" import activity_panel, comments_panel, pedigree_panel %}
 {% from "variants/utils.html" import compounds_table, variant_norm_rank_score, variant_rank_score %}
-{% from "variant/utils.html" import causative_button, genes_panel, modal_causative, overlapping_panel, pin_button, proteins_panel, transcripts_panel, custom_annotations, gene_panels %}
+{% from "variant/utils.html" import causative_button, genes_panel, modal_causative, overlapping_panel, pin_button, proteins_panel, variant_library_buttons, transcripts_panel, custom_annotations, gene_panels %}
 {% from "variant/tx_overview.html" import disease_associated, transcripts_overview %}
 {% from "variant/gene_disease_relations.html" import autozygosity_panel, genemodels_panel, inheritance_panel, orpha_omim_phenotypes %}
 {% from "variant/variant_details.html" import conservations, frequencies, gtcall_panel, mappability, observations_panel, old_observations, severity_list, str_db_card %}
@@ -66,6 +66,9 @@
   {% if config['MAIL_USERNAME'] %}
     {# Email setting must be setup #}
     <li class="nav-item text-nowrap">{{ sanger_button(variant) }}</li>
+  {% endif %}
+  {% if variant_library %}
+    <li class="nav-item text-nowrap">{{ variant_library_buttons(variant_library) }}</li>
   {% endif %}
   <li class="nav-item">{{ pin_button(variant, case, institute) }}</li>
   <li class="nav-item text-nowrap">{{ causative_button(variant, case, institute) }}</li>

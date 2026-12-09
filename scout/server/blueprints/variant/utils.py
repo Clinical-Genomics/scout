@@ -1,6 +1,9 @@
 import logging
 import re
 from typing import Dict, List, Optional, Tuple
+from urllib.parse import quote
+
+from flask import current_app
 
 from scout.adapter import MongoAdapter
 from scout.constants import (
@@ -847,3 +850,67 @@ def populate_dismiss_variant_choices(
             available_tags[key] = value_copy
 
     return available_tags
+
+
+VARIANT_LIBRARY_ALLELE = re.compile(r"^[ACGT]{1,50}$")
+VARIANT_LIBRARY_CHROMOSOMES = {str(chrom) for chrom in range(1, 23)} | {"X", "Y", "M"}
+
+
+def variant_library_identifier(variant_obj: dict, genome_build: str) -> Optional[str]:
+    """Return the Variant Library canonical identifier (chr7-140753336-A-T) of a variant.
+
+    Variant Library is GRCh38 only and names small variants by chromosome, position, reference and
+    alternative allele. No identifier is returned for other builds, categories or alleles.
+
+    Args:
+        variant_obj(dict): a variant document
+        genome_build(str): "37" or "38"
+
+    Returns:
+        identifier(str|None)
+    """
+    if genome_build != "38" or variant_obj.get("category") != "snv":
+        return None
+    chromosome = str(variant_obj.get("chromosome", "")).removeprefix("chr")
+    chromosome = "M" if chromosome == "MT" else chromosome
+    reference = variant_obj.get("reference", "")
+    alternative = variant_obj.get("alternative", "")
+    position = variant_obj.get("position")
+    if (
+        chromosome not in VARIANT_LIBRARY_CHROMOSOMES
+        or not isinstance(position, int)
+        or position < 1
+        or not VARIANT_LIBRARY_ALLELE.match(reference)
+        or not VARIANT_LIBRARY_ALLELE.match(alternative)
+    ):
+        return None
+    return f"chr{chromosome}-{position}-{reference}-{alternative}"
+
+
+def variant_library_links(
+    variant_obj: dict, institute_obj: dict, genome_build: str
+) -> Optional[Dict[str, str]]:
+    """Return links to classify a variant in, or view it in, Variant Library.
+
+    Links are returned only when VARIANT_LIBRARY_URL is configured, the institute is one of
+    VARIANT_LIBRARY_INSTITUTES and the variant can be named in Variant Library.
+
+    Args:
+        variant_obj(dict): a variant document
+        institute_obj(dict): the institute document
+        genome_build(str): "37" or "38"
+
+    Returns:
+        links(dict|None): with "classify" and "view" urls
+    """
+    base_url = (current_app.config.get("VARIANT_LIBRARY_URL") or "").rstrip("/")
+    institutes = current_app.config.get("VARIANT_LIBRARY_INSTITUTES") or []
+    if not base_url or not institute_obj or institute_obj.get("_id") not in institutes:
+        return None
+    identifier = variant_library_identifier(variant_obj, genome_build)
+    if not identifier:
+        return None
+    return {
+        "classify": f"{base_url}/classify/{quote(identifier)}",
+        "view": f"{base_url}/variants/{quote(identifier)}",
+    }
