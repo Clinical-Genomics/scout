@@ -438,6 +438,27 @@ def test_gene_panel_choices(app, institute_obj, case_obj):
     assert ("institute_panel_name", "Institute Panel display name *") in panel_options
 
 
+def test_gene_panel_choices_hidden_panel(app, institute_obj, case_obj, testpanel_obj):
+    """Test that hidden case panels are not offered in the gene panel filter select"""
+
+    # GIVEN a database with a hidden gene panel
+    testpanel_obj["panel_name"] = "hidden_panel"
+    testpanel_obj["hidden"] = True
+    store.panel_collection.insert_one(testpanel_obj)
+
+    # AND a case with that panel
+    case_obj["panels"] = [
+        {"panel_name": testpanel_obj["panel_name"], "display_name": testpanel_obj["display_name"]}
+    ]
+    institute_obj["gene_panels"] = {}
+
+    # WHEN the functions creates the option for the filters select
+    panel_options = gene_panel_choices(store, institute_obj, case_obj)
+
+    # THEN the hidden panel is not among the choices
+    assert panel_options == [("hpo", "HPO")]
+
+
 def test_variants_assessment_shared_with_group(
     app, mocker, real_variant_database, institute_obj, case_obj
 ):
