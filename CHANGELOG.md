@@ -17,6 +17,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
 - Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
+- A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
 - CNV classification of copy number losses and gains following the ACMG/ClinGen technical standards (Riggs et al. 2020), from a Classify CNV button on the SV variant page. Stored as ACMG evaluations, setting the variant's ACMG classification, with hints on overlapping genes and ClinGen dosage sensitive genes and regions (#6784)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
@@ -44,6 +45,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant pages load the loqusdb local observations table after the page is shown, so slow loqusdb requests no longer hold up the page or the reload after saving. Loqusdb errors are shown in the table instead of being flashed on the next page (#6791)
 - The variant tag, AMP and ESCAT tier, dismiss and mosaic tag forms on variant pages save without reloading the page, and confirm with a message and an updated activity panel (#6794)
 - Variants list pages fetch only the needed fields of gene panels, and the latest panel version without reading every older version (#6797)
+- Replace the SPIDEX variant filter with a SpliceAI score threshold (#6788)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
@@ -64,6 +66,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - A variant missing from a loqusdb instance with a description showed N/A instead of 0 observations, and a missing loqusdb instance with a description raised an error (#6791)
 - Variant updates (tags, tiers, dismissal, mosaic tags, classifications) are refused for a variant that doesn't belong to the case in the URL (#6794)
 - Variant activity showed "did %s for" for events without a description, instead of the event name (#6794)
+- Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
+- Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
 
 ## [4.116]
 ### Added
