@@ -311,7 +311,7 @@ class QueryHandler(object):
 
         # check if any of the secondary criteria was specified in the query:
         for term in SECONDARY_CRITERIA:
-            if query.get(term):
+            if not _criterion_is_unset(query.get(term)):
                 secondary_terms = True
                 break
 
@@ -614,7 +614,7 @@ class QueryHandler(object):
             )
 
         for criterion in SECONDARY_CRITERIA:
-            if not query.get(criterion):
+            if _criterion_is_unset(query.get(criterion)):
                 continue
 
             match criterion:
@@ -848,6 +848,12 @@ class QueryHandler(object):
                     )
 
         return mongo_secondary_query
+
+
+def _criterion_is_unset(value) -> bool:
+    """A filter criterion is unset when it has no value or is an unticked checkbox.
+    A 0 is a valid threshold, e.g. a SpliceAI score above 0."""
+    return value is None or value is False or value == "" or value == []
 
 
 def _get_methbat_significance_query(query: dict) -> list:

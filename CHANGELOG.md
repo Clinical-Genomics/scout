@@ -17,6 +17,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
 - Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
+- A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -65,6 +66,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant updates (tags, tiers, dismissal, mosaic tags, classifications) are refused for a variant that doesn't belong to the case in the URL (#6794)
 - Variant activity showed "did %s for" for events without a description, instead of the event name (#6794)
 - Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
+- Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
 
 ## [4.116]
 ### Added

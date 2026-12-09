@@ -604,6 +604,27 @@ def test_build_spliceai_score(adapter):
     assert mongo_query["$and"] == [{"genes.spliceai_score": {"$gt": 0.2}}]
 
 
+def test_build_secondary_query_zero_threshold(adapter):
+    """Test that 0 is used as a filter threshold, unlike empty values and unticked checkboxes."""
+    case_id = "cust000"
+
+    # GIVEN a query with a SpliceAI score threshold of 0
+    # AND empty values and unticked checkboxes for other secondary criteria
+    query = {
+        "spliceai_score": 0,
+        "cadd_score": None,
+        "revel": "",
+        "genetic_models": [],
+        "decipher": False,
+    }
+
+    # WHEN building the query
+    mongo_query = adapter.build_query(case_id, query=query)
+
+    # THEN only the SpliceAI threshold is used
+    assert mongo_query["$and"] == [{"genes.spliceai_score": {"$gt": 0.0}}]
+
+
 def test_build_has_clnsig(
     adapter,
     case_obj,

@@ -952,7 +952,7 @@ def _compound_follow_filter_spliceai(
         for gene in compound_var_obj.get("genes", [])
         if gene.get("spliceai_score") is not None
     ]
-    if not scores or max(scores) < threshold:
+    if not scores or max(scores) <= threshold:
         compound["is_dismissed"] = True
         return True
 
@@ -1764,6 +1764,34 @@ def populate_filters_form(store, institute_obj, case_obj, user_obj, category, re
     return form
 
 
+# Keys a saved filter can hold besides search terms: set when stashing or locking it, or
+# posted along with the filter form.
+SAVED_FILTER_METADATA_KEYS = {
+    "category",
+    "display_name",
+    "filters",
+    "institute_id",
+    "lock",
+    "owner",
+    "page",
+    "scroll_pos",
+}
+
+
+def flash_unused_filter_terms(filter_obj: dict, form: FlaskForm):
+    """Warn when a saved filter has search terms that the filter form no longer has, e.g. a
+    removed filter like SPIDEX. The form drops them, so the search runs without them."""
+    unused_terms = sorted(set(filter_obj) - set(form._fields) - SAVED_FILTER_METADATA_KEYS)
+    if not unused_terms:
+        return
+    flash(
+        f"Filter \"{filter_obj.get('display_name')}\" has search terms that are no longer available "
+        f"and were not used in the search: {', '.join(unused_terms)}. Please review the filter "
+        "settings, and save an updated filter if needed.",
+        "warning",
+    )
+
+
 def persistent_filter_actions(
     store, institute_obj, case_obj, user_obj, category, request_form, FiltersFormClass
 ):
@@ -1826,6 +1854,7 @@ def persistent_filter_actions(
         if filter_obj is not None:
             filter_obj = store.retrieve_filter(filter_id)
             form = FiltersFormClass(MultiDict(filter_obj))
+            flash_unused_filter_terms(filter_obj, form)
         else:
             flash("Requested filter could not be audited.", "warning")
             form = FiltersFormClass(request_form)
@@ -1882,6 +1911,7 @@ def persistent_filter_actions(
                 return MultiDict(filter)
 
             form = FiltersFormClass(_coerce_formdata(filter_obj))
+            flash_unused_filter_terms(filter_obj, form)
         else:
             flash("Requested filter was not found", "warning")
 
