@@ -42,6 +42,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variants list pages fetch the user's institutes once per page instead of three times per variant, and previous ACMG and ClinGen-CGC-VIGG classifications are looked up by index. Run `scout index --update` to add the new `acmg` and `ccv` indexes (#6796)
 - Variant pages load the loqusdb local observations table after the page is shown, so slow loqusdb requests no longer hold up the page or the reload after saving. Loqusdb errors are shown in the table instead of being flashed on the next page (#6791)
 - The variant tag, AMP and ESCAT tier, dismiss and mosaic tag forms on variant pages save without reloading the page, and confirm with a message and an updated activity panel (#6794)
+- Variants list pages fetch only the needed fields of gene panels, and the latest panel version without reading every older version (#6797)
 - Variants list pages show the current gene symbol, OMIM phenotypes and incomplete penetrance for variant genes, fetched in one query per page, as the variant page does. Previously missing values were looked up gene by gene with transcripts on every page load, and saved on SNV and cancer variants only (#6798)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
