@@ -595,47 +595,34 @@ def test_build_clinsig_high_confidence_plus_region_and_gnomad(real_variant_datab
         assert (gnomad_filter and anno_filter) or clisig_filter
 
 
-def test_build_spidex_not_reported(adapter):
+def test_build_spliceai_score(adapter):
     case_id = "cust000"
-    spidex_human = ["not_reported"]
-
-    query = {"spidex_human": spidex_human}
+    query = {"spliceai_score": 0.2}
 
     mongo_query = adapter.build_query(case_id, query=query)
 
-    assert mongo_query["$and"] == [{"$or": [{"spidex": NOT_EXISTS}]}]
+    assert mongo_query["$and"] == [{"genes.spliceai_score": {"$gt": 0.2}}]
 
 
-def test_build_spidex_high(adapter):
+def test_build_secondary_query_zero_threshold(adapter):
+    """Test that 0 is used as a filter threshold, unlike empty values and unticked checkboxes."""
     case_id = "cust000"
-    spidex_human = ["high"]
 
-    query = {"spidex_human": spidex_human}
+    # GIVEN a query with a SpliceAI score threshold of 0
+    # AND empty values and unticked checkboxes for other secondary criteria
+    query = {
+        "spliceai_score": 0,
+        "cadd_score": None,
+        "revel": "",
+        "genetic_models": [],
+        "decipher": False,
+    }
 
+    # WHEN building the query
     mongo_query = adapter.build_query(case_id, query=query)
 
-    assert mongo_query["$and"] == [
-        {
-            "$or": [
-                {
-                    "$or": [
-                        {
-                            "$and": [
-                                {"spidex": {"$gt": -float("inf")}},
-                                {"spidex": {"$lt": -2}},
-                            ]
-                        },
-                        {
-                            "$and": [
-                                {"spidex": {"$gt": 2}},
-                                {"spidex": {"$lt": float("inf")}},
-                            ]
-                        },
-                    ]
-                }
-            ]
-        }
-    ]
+    # THEN only the SpliceAI threshold is used
+    assert mongo_query["$and"] == [{"genes.spliceai_score": {"$gt": 0.0}}]
 
 
 def test_build_has_clnsig(
