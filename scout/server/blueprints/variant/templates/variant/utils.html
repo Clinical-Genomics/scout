@@ -549,11 +549,13 @@
 
 {% macro variant_library_buttons(variant_library) %}
   {% if variant_library %}
-    <li class="nav-item text-nowrap">
-    <a class="btn btn-secondary text-white" href="{{ variant_library.classify }}" rel="noopener" target="_blank"
-       title="Classify this variant in Variant Library">Classify with Variant Library</a>
-    <a class="btn btn-secondary text-white" href="{{ variant_library.view }}" rel="noopener" target="_blank"
-       title="Open this variant in Variant Library">View in Variant Library</a>
-    </li>
+    <div class="row mb-2">
+      <div class="col-12">
+        <a class="btn btn-secondary text-white" href="{{ variant_library.classify }}" rel="noopener" target="_blank"
+           title="Classify this variant in Variant Library">Classify with Variant Library</a>
+        <a class="btn btn-secondary text-white" href="{{ variant_library.view }}" rel="noopener" target="_blank"
+           title="Open this variant in Variant Library">View in Variant Library</a>
+      </div>
+    </div>
   {% endif %}
 {% endmacro %}
