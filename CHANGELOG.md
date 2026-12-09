@@ -67,6 +67,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant activity showed "did %s for" for events without a description, instead of the event name (#6794)
 - Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
 - Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
+- Cancer SNV variant gene information now uses the case genome build (#6804)
 - Distinguish reference and missing STR calls when estimating repeat counts (#6786)
 
 ## [4.116]
