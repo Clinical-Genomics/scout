@@ -67,9 +67,7 @@
     {# Email setting must be setup #}
     <li class="nav-item text-nowrap">{{ sanger_button(variant) }}</li>
   {% endif %}
-  {% if variant_library %}
-    <li class="nav-item text-nowrap">{{ variant_library_buttons(variant_library) }}</li>
-  {% endif %}
+  {{ variant_library_buttons(variant_library) }}
   <li class="nav-item">{{ pin_button(variant, case, institute) }}</li>
   <li class="nav-item text-nowrap">{{ causative_button(variant, case, institute) }}</li>
   {{ super() }}
