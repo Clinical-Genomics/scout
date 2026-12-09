@@ -5,6 +5,7 @@ import decimal
 import io
 import logging
 from typing import Dict, Iterator, List, Optional, Tuple
+from urllib.parse import unquote
 
 from flask import (
     Response,
@@ -550,8 +551,8 @@ def institute_variant_csv_row(variant: dict) -> list:
             variant.get("sub_category"),
             variant.get("variant_type"),
             " | ".join(variant.get("hgnc_symbols") or []),
-            first_rep_gene.get("hgvs_identifier"),
-            first_rep_gene.get("hgvsp_identifier"),
+            unquote(first_rep_gene.get("hgvs_identifier") or ""),
+            unquote(first_rep_gene.get("hgvsp_identifier") or ""),
             " | ".join(sorted(set(variant.get("functional_annotations") or []))),
             variant.get("rank_score"),
             variant.get("cadd_score"),

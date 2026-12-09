@@ -289,3 +289,28 @@ def test_institutes_panel_display_names(adapter):
     # WHEN asking for the panel display names of the institute
     # THEN only the visible panel is returned, with the name of its latest version
     assert adapter.institutes_panel_display_names([INSTITUTE_ID]) == {"123": "Ciliopathy"}
+
+
+def test_institute_variants_query_spliceai(adapter):
+    """Test the SpliceAI filter, shared with the variants pages, on the institute variants pages."""
+
+    # GIVEN variants with different SpliceAI scores
+    adapter.variant_collection.insert_many(
+        [
+            _variant("splicing", genes=[{"hgnc_id": 17284, "spliceai_score": 0.8}]),
+            _variant("weak", genes=[{"hgnc_id": 17284, "spliceai_score": 0.1}]),
+            _variant("zero", genes=[{"hgnc_id": 17284, "spliceai_score": 0.0}]),
+            _variant("no_score", genes=[{"hgnc_id": 17284}]),
+        ]
+    )
+    variant_ids = ["splicing", "weak", "zero", "no_score"]
+
+    # WHEN filtering on a SpliceAI score above 0.5
+    query = adapter.institute_variants_query(variant_ids, {"spliceai_score": 0.5})
+    # THEN only the variant above the threshold is returned
+    assert [var["_id"] for var in adapter.variant_collection.find(query)] == ["splicing"]
+
+    # WHEN filtering on a SpliceAI score above 0
+    query = adapter.institute_variants_query(variant_ids, {"spliceai_score": 0})
+    # THEN the threshold is applied, leaving out variants scored 0 or not scored
+    assert {var["_id"] for var in adapter.variant_collection.find(query)} == {"splicing", "weak"}

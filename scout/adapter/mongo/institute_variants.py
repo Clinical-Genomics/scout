@@ -27,6 +27,7 @@ SHARED_SECONDARY_CRITERIA = [
     "rank_score",
     "region_annotations",
     "revel",
+    "spliceai_score",
 ]
 
 
@@ -232,8 +233,6 @@ class InstituteVariantHandler:
         }
         and_clauses = self.secondary_query(secondary_query) if secondary_query else []
 
-        if query.get("spliceai_score") is not None:
-            and_clauses.append({"genes.spliceai_score": {"$gt": float(query["spliceai_score"])}})
         for caller in query.get("callers") or []:
             and_clauses.append({caller: "Pass"})
         if quality_clause := quality_query(query):
