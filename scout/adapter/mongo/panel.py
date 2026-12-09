@@ -242,12 +242,9 @@ class PanelHandler:
             query["version"] = version
             return self.panel_collection.find_one(query, projection)
 
-        res = self.panel_collection.find(query, projection).sort("version", -1)
+        res = self.panel_collection.find(query, projection).sort("version", -1).limit(1)
 
-        for panel in res:
-            return panel
-
-        return None
+        return next(res, None)
 
     def gene_panels(self, panel_id=None, institute_id=None, version=None, include_hidden=False):
         """Return all gene panels
@@ -377,7 +374,7 @@ class PanelHandler:
 
         gene_format can be either "symbol" or "hgnc_id"
         """
-        genes_projection = {"genes": 1}
+        genes_projection = {f"genes.{gene_format}": 1}
         panel_obj = None
         if panel_id:
             panel_obj = self.panel(panel_id, projection=genes_projection)
