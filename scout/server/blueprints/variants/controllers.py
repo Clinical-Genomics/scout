@@ -1589,6 +1589,7 @@ def cancer_variants(
 
     variant_res = variants_query.skip(skip_count).limit(per_page)
 
+    genome_build = get_case_genome_build(case_obj)
     gene_panel_lookup = store.gene_to_panels(case_obj)
     variants_list = []
     case_affected_inds: list[str] = store._find_affected(case_obj)
@@ -1601,6 +1602,7 @@ def cancer_variants(
             case_obj,
             variant,
             update=True,
+            genome_build=genome_build,
             case_dismissed_vars=case_dismissed_vars,
             institutes=institutes,
         )

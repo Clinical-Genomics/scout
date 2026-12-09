@@ -68,6 +68,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant activity showed "did %s for" for events without a description, instead of the event name (#6794)
 - Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
 - Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
+- Cancer SNV variant gene information now uses the case genome build (#6804)
 - `scout export causatives --within-days` returns the causatives marked within the given number of days, as its help says, instead of all causatives of cases with any causative event in that time (#6789)
 
 ## [4.116]
