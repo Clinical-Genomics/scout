@@ -63,6 +63,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - A variant missing from a loqusdb instance with a description showed N/A instead of 0 observations, and a missing loqusdb instance with a description raised an error (#6791)
 - Variant updates (tags, tiers, dismissal, mosaic tags, classifications) are refused for a variant that doesn't belong to the case in the URL (#6794)
 - Variant activity showed "did %s for" for events without a description, instead of the event name (#6794)
+- Cancer SNV variant gene information now uses the case genome build (#6801)
 
 ## [4.116]
 ### Added
