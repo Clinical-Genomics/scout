@@ -8,7 +8,6 @@ from scout.constants import (
     FUNDAMENTAL_CRITERIA,
     PRIMARY_CRITERIA,
     SECONDARY_CRITERIA,
-    SPIDEX_HUMAN,
     TRUSTED_REVSTAT_LEVEL,
     VARIANT_GENOTYPE_FILTERS,
 )
@@ -312,7 +311,7 @@ class QueryHandler(object):
 
         # check if any of the secondary criteria was specified in the query:
         for term in SECONDARY_CRITERIA:
-            if query.get(term):
+            if not _criterion_is_unset(query.get(term)):
                 secondary_terms = True
                 break
 
@@ -615,7 +614,7 @@ class QueryHandler(object):
             )
 
         for criterion in SECONDARY_CRITERIA:
-            if not query.get(criterion):
+            if _criterion_is_unset(query.get(criterion)):
                 continue
 
             match criterion:
@@ -677,8 +676,10 @@ class QueryHandler(object):
                         }
                     )
 
-                case "spidex_human":
-                    mongo_secondary_query.append({"$or": _get_spidex_query(query)})
+                case "spliceai_score":
+                    mongo_secondary_query.append(
+                        {"genes.spliceai_score": {"$gt": float(query["spliceai_score"])}}
+                    )
 
                 case "revel":
                     revel = query["revel"]
@@ -849,6 +850,12 @@ class QueryHandler(object):
         return mongo_secondary_query
 
 
+def _criterion_is_unset(value) -> bool:
+    """A filter criterion is unset when it has no value or is an unticked checkbox.
+    A 0 is a valid threshold, e.g. a SpliceAI score above 0."""
+    return value is None or value is False or value == "" or value == []
+
+
 def _get_methbat_significance_query(query: dict) -> list:
     """Construct methbat significance query. This involves selecting values of importance from
     the compare label, summary label, and also checking for currently only one string in the
@@ -871,37 +878,6 @@ def _get_methbat_significance_query(query: dict) -> list:
                 }
             )
     return methbat_query
-
-
-def _get_spidex_query(query: dict) -> list:
-    """Construct spidex query. Build the or part starting with empty SPIDEX values."""
-    spidex_human = query["spidex_human"]
-
-    spidex_query_or_part = []
-    if "not_reported" in spidex_human:
-        spidex_query_or_part.append({"spidex": NOT_EXISTS})
-
-    for spidex_level in SPIDEX_HUMAN:
-        if spidex_level in spidex_human:
-            spidex_query_or_part.append(
-                {
-                    "$or": [
-                        {
-                            "$and": [
-                                {"spidex": {"$gt": SPIDEX_HUMAN[spidex_level]["neg"][0]}},
-                                {"spidex": {"$lt": SPIDEX_HUMAN[spidex_level]["neg"][1]}},
-                            ]
-                        },
-                        {
-                            "$and": [
-                                {"spidex": {"$gt": SPIDEX_HUMAN[spidex_level]["pos"][0]}},
-                                {"spidex": {"$lt": SPIDEX_HUMAN[spidex_level]["pos"][1]}},
-                            ]
-                        },
-                    ]
-                }
-            )
-    return spidex_query_or_part
 
 
 def _get_outlier_query(query: dict) -> dict:
