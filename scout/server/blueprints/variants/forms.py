@@ -32,7 +32,6 @@ from scout.constants import (
     ONC_CLNSIG,
     OUTLIER_TYPES,
     SO_TERMS,
-    SPIDEX_LEVELS,
     SV_TYPES,
     VARIANT_GENOTYPE_CHOICES,
 )
@@ -52,7 +51,6 @@ FUNC_ANNOTATIONS = [(term, term.replace("_", " ")) for term in SO_TERMS]
 REGION_ANNOTATIONS = [(term, term.replace("_", " ")) for term in FEATURE_TYPES]
 SV_TYPE_CHOICES = [(term, term.replace("_", " ").upper()) for term in SV_TYPES]
 OUTLIER_TYPE_CHOICES = [(term, term.replace("_", " ").upper()) for term in OUTLIER_TYPES]
-SPIDEX_CHOICES = [(term, term.replace("_", " ")) for term in SPIDEX_LEVELS]
 FUSION_CALLER_CHOICES = [(term.get("id"), term.get("name")) for term in CALLERS.get("fusion")]
 
 
@@ -195,7 +193,13 @@ class FiltersForm(VariantFiltersForm):
     symbol_file = FileField("Symbol File")
 
     clinvar_trusted_revstat = BooleanField("CLINSIG Confident")
-    spidex_human = SelectMultipleField("SPIDEX", choices=SPIDEX_CHOICES)
+    spliceai_score = BetterDecimalField(
+        "SpliceAI",
+        validators=[
+            validators.Optional(),
+            validators.NumberRange(min=0, max=1, message="SpliceAI score must be between 0 and 1."),
+        ],
+    )
 
     clinical_filter = SubmitField(label="Clinical filter")
 
