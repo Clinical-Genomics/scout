@@ -6,7 +6,18 @@ from os.path import abspath, exists, isabs
 LOG = logging.getLogger(__name__)
 
 REQUIRED_FIELDS = ["name", "type", "url"]
-TRACK_KEYS = ["name", "type", "format", "url", "indexURL", "min", "max", "autoscale", "color"]
+TRACK_KEYS = [
+    "name",
+    "type",
+    "format",
+    "url",
+    "indexURL",
+    "height",
+    "min",
+    "max",
+    "autoscale",
+    "color",
+]
 URL_PATTERN = re.compile("https?://")
 REFERENCE_URL_KEYS = ["fastaURL", "indexURL", "cytobandURL", "aliasURL"]
 

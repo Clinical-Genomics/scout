@@ -69,7 +69,7 @@ CUSTOM_IGV_TRACKS = [
 ]
 ```
 
-Tracks of type "wig" can also set `min`, `max`, `autoscale` and `color`. For example, to let users choose gnomAD pext tracks for single tissues, which UCSC provides for 50 GTEx tissues in `https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/` (and `.../gbdb/hg19/...`), add a group like this to your existing list:
+Custom tracks are 70 pixels high unless they set a `height`. Tracks of type "wig" can also set `min`, `max`, `autoscale` and `color`. For example, to let users choose gnomAD pext tracks for single tissues, which UCSC provides for 50 GTEx tissues in `https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/` (and `.../gbdb/hg19/...`), add a group like this to your existing list:
 ```
 CUSTOM_IGV_TRACKS = [
     {
@@ -85,6 +85,7 @@ CUSTOM_IGV_TRACKS = [
                 "min": 0,
                 "max": 1,
                 "autoscale": False,
+                "height": 40,
             },
         ],
     },

@@ -88,7 +88,7 @@
                           name: "{{ custTrack.name }}",
                           type: "{{ custTrack.type }}",
                           format: "{{ custTrack.format }}",
-                          height: 70,
+                          height: {{ custTrack.height or 70 }},
                           {% if custTrack.min is defined %}min: {{ custTrack.min }},{% endif %}
                           {% if custTrack.max is defined %}max: {{ custTrack.max }},{% endif %}
                           {% if custTrack.autoscale is defined %}autoscale: {{ custTrack.autoscale|tojson }},{% endif %}

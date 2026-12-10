@@ -56,7 +56,7 @@ def test_align_handler_custom_local_tracks():
 
 
 def test_align_handler_custom_wig_track_settings():
-    """Test that custom wig tracks keep their scale and color settings"""
+    """Test that custom wig tracks keep their height, scale and color settings"""
 
     # GIVEN app config settings with a custom bigWig track on a fixed scale
     track = {
@@ -69,12 +69,13 @@ def test_align_handler_custom_wig_track_settings():
         "max": 1,
         "autoscale": False,
         "color": "rgb(0, 90, 160)",
+        "height": 40,
     }
 
     # WHEN initializing the app
     create_app(config=dict(CUSTOM_IGV_TRACKS=[{"tracks": [track]}]))
 
-    # THEN the track keeps its scale and color settings
+    # THEN the track keeps its height, scale and color settings
     custom_track = config_igv_tracks.tracks["38"][0]
-    for key in ["min", "max", "autoscale", "color"]:
+    for key in ["height", "min", "max", "autoscale", "color"]:
         assert custom_track[key] == track[key]
