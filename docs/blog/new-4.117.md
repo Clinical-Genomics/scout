@@ -50,4 +50,4 @@
 
 ### More to come for pext
 
-GTEx is post-mortem adult tissue, so exons used mainly during development can look poorly expressed. The original [pext preprint](https://www.biorxiv.org/content/10.1101/554444v2.full) already discusses fetal brain expression. We hope to add more tissues in the future, such as developmental data from Developmental GTEx or BrainVar, and perhaps aggregated tracks for disease-relevant tissues.
+GTEx is post-mortem adult tissue, so exons used mainly during development can look poorly expressed. The original pext paper ([Cummings et al., Nature 2020](https://doi.org/10.1038/s41586-020-2329-2)) also computed pext from fetal brain RNA-seq. We hope to add more tissues in the future, such as developmental data from Developmental GTEx or BrainVar, and perhaps aggregated tracks for disease-relevant tissues.
