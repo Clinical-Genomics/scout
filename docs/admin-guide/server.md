@@ -4,7 +4,36 @@ This document will explain how we like to run Scout in both development and prod
 
 ## Config
 
-In order to run the web server, it is usually necessary to provide a number of parameters. All available parameters should be specified in a python-formatted configuration file. This config file is passed as a parameter when the application is launched. The following example of a config file is is used for running the development server (read further down):
+Scout loads exactly one Python configuration file, containing uppercase settings:
+
+- With `scout --flask-config /path/to/config.py ...`, or `SCOUT_CONFIG=/path/to/config.py`
+  for the WSGI entry point, only that file is loaded. It does **not** inherit settings from
+  `scout/server/config.py`.
+- Without an explicit configuration file, Scout loads `scout/server/config.py`.
+
+Non-None CLI options override settings in the selected file. MongoDB environment variables
+still override the corresponding connection settings. Flask and individual extensions also retain
+their own built-in defaults; these do not come from another Scout configuration file.
+
+YAML server configuration and the former `-c/--config` option are no longer supported.
+To migrate, convert settings to uppercase Python assignments and use `-f/--flask-config`.
+For example, YAML `mongodb: scout` becomes `MONGO_DBNAME = "scout"`; `host`, `port`, `username`,
+`password` and `mongo_uri` become `MONGO_HOST`, `MONGO_PORT`, `MONGO_USERNAME`,
+`MONGO_PASSWORD` and `MONGO_URI`. `omim_api_key` becomes `OMIM_API_KEY`.
+Copy any settings you need from `scout/server/config.py` into your own file, including
+`SECRET_KEY`, which is required for sessions. A missing or invalid explicit file fails startup;
+Scout does not fall back to the bundled file.
+Web-server startup outside debug or demo mode also rejects a missing `SECRET_KEY` or the
+bundled development value (`"this is not secret..."`). Configure a unique secret in production.
+
+To preserve existing remember-me cookies, copy your current `REMEMBER_COOKIE_NAME` into
+the explicit configuration file (`"scout_remember_me"` in the bundled file). If omitted,
+Flask-Login uses its default `"remember_token"` cookie name, which can require users to
+log in again if the site previously used a different name.
+
+YAML **case-loading** files passed to `scout load case` are unaffected and remain supported.
+
+The following example configuration can be used for running the development server (read further down):
 
 ```python
 # -*- coding: utf-8 -*-
@@ -52,6 +81,9 @@ ACCREDITATION_BADGE = "swedac-1926-iso17025.png"
 # Chanjo database connection string - used by chanjo report to create coverage reports
 # SQLALCHEMY_DATABASE_URI = "mysql+pymysql://test_user:test_passwordw@127.0.0.1:3306/chanjo"
 
+# Optional external Rust-based variant loader. See the variant loading guide before enabling.
+# VARIANTS_LOADER = "/opt/scout_loader/scout_loader-v0.2.1-linux-x86_64"
+
 # Configure gens service
 # GENS_HOST = "127.0.0.1"
 # GENS_PORT = 5000
@@ -66,11 +98,6 @@ ACCREDITATION_BADGE = "swedac-1926-iso17025.png"
 # MME_ACCEPTS = "application/vnd.ga4gh.matchmaker.v1.0+json"
 # MME_URL = "http://localhost:9020"
 # MME_TOKEN = "DEMO"
-
-# Beacon connection settings
-# - Tested with cgbeacon2 (https://github.com/Clinical-Genomics/cgbeacon2) -
-# BEACON_URL = "http://localhost:6000/apiv1.0"
-# BEACON_TOKEN = "DEMO"
 
 # ClinVar API URL
 # The test endpoint is used by default.
@@ -146,6 +173,13 @@ RANK_MODEL_LINK_POSTFIX = "-.ini"
 SV_RANK_MODEL_LINK_PREFIX = "https://raw.githubusercontent.com/Clinical-Genomics/reference-files/master/rare-disease/rank_model/svrank_model_-v"
 SV_RANK_MODEL_LINK_POSTFIX = "-.ini"
 ```
+
+Scout uses its built-in Python variant loader unless `VARIANTS_LOADER` is set to the absolute path
+of an executable `scout_loader` binary. The optional Rust loader is a beta feature, not fully tested
+or recommended for production. See
+[Variant loading backends](./loading-variants.md#variant-loading-backends) for details and download
+links.
+
 ### Minimal config
 
 Unless you aim to install all subsystems that Scout can interact with, you are well advised to start by commenting out anything more than what you use. Try the default one in scout/scout/server/config.py - or start from the following:
@@ -175,7 +209,10 @@ FLASK_DEBUG=1 \
 SCOUT_CONFIG="/full/path/to/flask.conf.py" \
 flask run
 ```
-The server can also be started from the scout cli with the command `scout serve`. The default config file that will be used when no other configuration option is provided will be the one present under scout/server/config.py. To use an alternative flask config, you can use the `-f/ --flask_config` option. Example: `scout -f path/to/flask.conf.py serve`.
+The server can also be started from the Scout CLI with the deprecated command `scout serve`.
+To use a different Python config, use `-f/--flask-config`, for example:
+`scout -f path/to/flask.conf.py serve`. This file replaces `scout/server/config.py`.
+Both CLI and WSGI startup use the bundled file when no explicit file is provided.
 
 
 ## Production
@@ -192,7 +229,10 @@ gunicorn \
     scout.server.auto:app
 ```
 
-Note that while it might still be necessary to provide a `SCOUT_CONFIG` environment variable pointing to python config file to run a full web server, some parameters like those used to connect to MongoDB (`MONGO_HOST`, `MONGO_DBNAME`, `MONGO_PORT`, `MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_URI`) can be also be passed as environment variables. In that case they will have precedence over those provided in the config file.
+`SCOUT_CONFIG` is optional; omit it to use `scout/server/config.py`. MongoDB connection
+parameters (`MONGO_HOST`, `MONGO_DBNAME`, `MONGO_PORT`, `MONGO_USERNAME`, `MONGO_PASSWORD`,
+`MONGO_URI`) can also be passed as environment variables. They take precedence over the
+corresponding connection settings in the config file or CLI.
 
 If you are running a larger environment, where this is one component, we encourage a reverse proxy configuration where Scout is served by Gunicorn, and reverse proxied by [NGINX](https://nginx.org/en/). Then NGINX will handle the secure communication.
 

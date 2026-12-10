@@ -173,23 +173,6 @@
   </div>
 {% endmacro%}
 
-{% macro hpo_group_item(hpo_term, case, institute) %}
-  <li class="list-group-item">
-    <div class="row d-flex justify-content-between">
-      <div class="flex-fill">
-        {{ hpo_term.feature }}
-        <span class="badge bg-info">
-          <a href="{{ hpo_term.hpo_link }}" target="_blank" class="text-white">
-            {{ hpo_term.phenotype_id }}
-          </a>
-        </span>
-      </div>
-      {{ remove_form(url_for('cases.phenotypes', institute_id=institute._id,
-                             case_name=case.display_name, phenotype_id=hpo_term.phenotype_id, is_group='yes')) }}
-    </div>
-  </li>
-{% endmacro %}
-
 {% macro hpo_panel(case, institute, config) %}
   {% set url = 'https://hpo.jax.org/' %}
     <div id="phenotypes_panel" class="panel-heading">
