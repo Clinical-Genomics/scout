@@ -1,10 +1,11 @@
 # Variant Library integration
 
 Variant Library is a GRCh38 variant classification app. When configured, SNV and cancer variant pages show
-two links for institutes that use it:
+two buttons for institutes that use it, next to the other database links (such as Franklin) in the
+variant summary:
 
-- **Variant Library classification page** opens `<URL>/classify/<variant>`.
-- **View in Variant Library** opens `<URL>/variants/<variant>`.
+- **VL classify** opens `<URL>/classify/<variant>`.
+- **VL view** opens `<URL>/variants/<variant>`.
 
 `<variant>` is the canonical identifier `chr{chromosome}-{position}-{ref}-{alt}`, for example
 `chr7-140753336-A-T`, built from the variant's coordinates; the mitochondrial chromosome is `chrM`.
