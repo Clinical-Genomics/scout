@@ -1,0 +1,276 @@
+"""Tests for the export of ACMG classifications as classified-variant/1 JSON."""
+
+import datetime
+
+from scout.export.classified import (
+    comment_body,
+    cross_check,
+    export_classified_variants,
+    locus_sort_key,
+)
+from scout.utils.md5 import generate_md5_key
+
+BRAF_ENSEMBL = "ENST00000646891"
+BRAF_MANE = "NM_004333.6"
+
+
+def add_case(adapter, case_id: str, genome_build: str = "38", owner: str = "cust000"):
+    """Insert a minimal case."""
+    adapter.case_collection.insert_one(
+        {"_id": case_id, "owner": owner, "display_name": case_id, "genome_build": genome_build}
+    )
+
+
+def add_variant(
+    adapter,
+    case_id: str,
+    chromosome: str = "7",
+    position: int = 140753336,
+    reference: str = "A",
+    alternative: str = "T",
+    category: str = "snv",
+    variant_type: str = "clinical",
+) -> dict:
+    """Insert a minimal variant in a case, with a BRAF gene, and return it."""
+    variant_obj = {
+        "_id": f"{case_id}_{chromosome}_{position}_{reference}_{alternative}_{variant_type}",
+        "variant_id": f"{chromosome}_{position}_{reference}_{alternative}_{variant_type}",
+        "case_id": case_id,
+        "chromosome": chromosome,
+        "position": position,
+        "reference": reference,
+        "alternative": alternative,
+        "category": category,
+        "variant_type": variant_type,
+        "genes": [
+            {
+                "hgnc_id": 1097,
+                "hgnc_symbol": "BRAF",
+                "functional_annotation": "missense_variant",
+                "transcripts": [
+                    {"transcript_id": "ENST00000288602", "coding_sequence_name": "c.1919T>A"},
+                    {"transcript_id": BRAF_ENSEMBL, "coding_sequence_name": "c.1799T>A"},
+                ],
+            }
+        ],
+    }
+    adapter.variant_collection.insert_one(variant_obj)
+    return variant_obj
+
+
+def add_evaluation(
+    adapter,
+    variant_obj: dict,
+    classification: str,
+    created_at: datetime.datetime,
+    criteria: list = None,
+    institute_id: str = "cust000",
+    user_name: str = "Jane Doe",
+):
+    """Insert an ACMG evaluation of a variant."""
+    adapter.acmg_collection.insert_one(
+        {
+            "variant_specific": variant_obj["_id"],
+            "variant_id": variant_obj["variant_id"],
+            "institute_id": institute_id,
+            "case_id": variant_obj["case_id"],
+            "classification": classification,
+            "user_id": "jane@example.com",
+            "user_name": user_name,
+            "created_at": created_at,
+            "criteria": criteria or [],
+        }
+    )
+
+
+def add_braf_hgnc_gene(adapter):
+    """Insert the GRCh38 BRAF gene, with a MANE Select transcript."""
+    adapter.hgnc_collection.insert_one({"hgnc_id": 1097, "hgnc_symbol": "BRAF", "build": "38"})
+    adapter.transcript_collection.insert_one(
+        {
+            "hgnc_id": 1097,
+            "build": "38",
+            "ensembl_transcript_id": BRAF_ENSEMBL,
+            "mane_select": BRAF_MANE,
+        }
+    )
+
+
+def test_comment_body_criteria_codes_only():
+    """Criteria are listed as codes with modifiers, free-text comments are left out."""
+    evaluation = {
+        "classification": "likely_pathogenic",
+        "criteria": [
+            {"term": "PVS1", "modifier": "Moderate", "comment": "patient P1 has it"},
+            {"term": "PM2"},
+        ],
+    }
+    assert comment_body(evaluation) == (
+        "classification likely_pathogenic. ACMG PVS1_Moderate, PM2 (Scout)"
+    )
+
+
+def test_comment_body_with_criterion_comments():
+    """Free-text criterion comments are added on request, on a single line."""
+    evaluation = {
+        "classification": "pathogenic",
+        "criteria": [{"term": "PS3", "comment": "functional\n study"}, {"term": "PM2"}],
+    }
+    assert comment_body(evaluation, with_criterion_comments=True) == (
+        "classification pathogenic. ACMG PS3, PM2. PS3: functional study (Scout)"
+    )
+
+
+def test_comment_body_without_criteria():
+    """A classification set without criteria has only the classification."""
+    assert comment_body({"classification": "benign"}) == "classification benign (Scout)"
+
+
+def test_cross_check_prefers_mane_select():
+    """The MANE Select transcript from the HGNC gene is used, with its RefSeq accession."""
+    variant_gene = {
+        "transcripts": [
+            {"transcript_id": "ENST00000288602", "coding_sequence_name": "c.1919T>A"},
+            {"transcript_id": BRAF_ENSEMBL, "coding_sequence_name": "c.1799T>A"},
+        ]
+    }
+    hgnc_gene = {"transcripts": [{"ensembl_transcript_id": BRAF_ENSEMBL, "mane_select": BRAF_MANE}]}
+    assert cross_check(variant_gene, hgnc_gene) == "NM_004333.6:c.1799T>A"
+
+
+def test_cross_check_without_hgnc_gene():
+    """Without HGNC information, the first annotated transcript is used, with its Ensembl id."""
+    variant_gene = {"transcripts": [{"transcript_id": "ENST1", "coding_sequence_name": "c.1A>G"}]}
+    assert cross_check(variant_gene, None) == "ENST1:c.1A>G"
+
+
+def test_locus_sort_key_orders_chromosomes_naturally():
+    """Loci are sorted by chromosome number, then position."""
+    identifiers = ["chrX-5-A-T", "chr10-2-A-T", "chr2-30-A-T", "chr2-4-A-T", "chrM-1-A-G"]
+    assert sorted(identifiers, key=locus_sort_key) == [
+        "chr2-4-A-T",
+        "chr2-30-A-T",
+        "chr10-2-A-T",
+        "chrX-5-A-T",
+        "chrM-1-A-G",
+    ]
+
+
+def test_export_classified_variants(adapter):
+    """Evaluations of the same locus in different cases are one entry, without case ids."""
+    # GIVEN a locus evaluated in two GRCh38 cases, at different times
+    add_braf_hgnc_gene(adapter)
+    add_case(adapter, "case_a")
+    add_case(adapter, "case_b")
+    variant_a = add_variant(adapter, "case_a")
+    variant_b = add_variant(adapter, "case_b", variant_type="research")
+    add_evaluation(
+        adapter,
+        variant_b,
+        "likely_pathogenic",
+        datetime.datetime(2024, 3, 1, 9, 0),
+        criteria=[{"term": "PVS1", "comment": "seen in case_b"}, {"term": "PM2"}],
+        user_name="John Roe",
+    )
+    add_evaluation(
+        adapter,
+        variant_a,
+        "uncertain_significance",
+        datetime.datetime(2023, 8, 15, 12, 0),
+        criteria=[{"term": "PM2"}, {"term": "PP3"}],
+    )
+
+    # WHEN exporting
+    document = export_classified_variants(adapter, export_date=datetime.date(2026, 12, 10))
+
+    # THEN the document has the classified-variant/1 header
+    assert document["format"] == "classified-variant/1"
+    assert document["source"] == {
+        "system": "scout",
+        "export": "scout exported 2026-12-10",
+        "assembly": "GRCh38",
+    }
+    # AND one entry with the newest classification and the comments oldest first
+    assert document["variants"] == [
+        {
+            "ref": generate_md5_key(["7", "140753336", "A", "T", "clinical"]),
+            "variant": "chr7-140753336-A-T",
+            "crossCheck": "NM_004333.6:c.1799T>A",
+            "gene": "BRAF",
+            "classification": "likely_pathogenic",
+            "comments": [
+                {
+                    "body": "classification uncertain_significance. ACMG PM2, PP3 (Scout)",
+                    "author": "Jane Doe",
+                    "date": "2023-08-15",
+                },
+                {
+                    "body": "classification likely_pathogenic. ACMG PVS1, PM2 (Scout)",
+                    "author": "John Roe",
+                    "date": "2024-03-01",
+                },
+            ],
+        }
+    ]
+    # AND no case ids or free-text criterion comments are in the export
+    assert "case_a" not in str(document) and "case_b" not in str(document)
+
+
+def test_export_classified_variants_is_deterministic(adapter):
+    """Exporting the same data twice gives the same document, sorted by locus."""
+    add_case(adapter, "case_a")
+    for position in (300, 100, 200):
+        variant_obj = add_variant(adapter, "case_a", chromosome="1", position=position)
+        add_evaluation(adapter, variant_obj, "benign", datetime.datetime(2025, 1, 1))
+
+    export_date = datetime.date(2026, 12, 10)
+    first = export_classified_variants(adapter, export_date=export_date)
+    second = export_classified_variants(adapter, export_date=export_date)
+
+    assert first == second
+    assert [entry["variant"] for entry in first["variants"]] == [
+        "chr1-100-A-T",
+        "chr1-200-A-T",
+        "chr1-300-A-T",
+    ]
+
+
+def test_export_classified_variants_skips_unexportable(adapter):
+    """GRCh37 cases, structural variants and evaluations of missing cases are not exported."""
+    created_at = datetime.datetime(2025, 1, 1)
+    add_case(adapter, "case_37", genome_build="37")
+    add_evaluation(adapter, add_variant(adapter, "case_37"), "pathogenic", created_at)
+    add_case(adapter, "case_38")
+    sv = add_variant(adapter, "case_38", alternative="<DEL>", category="sv")
+    add_evaluation(adapter, sv, "pathogenic", created_at)
+    orphan = {"_id": "gone", "variant_id": "gone", "case_id": "deleted_case"}
+    add_evaluation(adapter, orphan, "pathogenic", created_at)
+
+    assert export_classified_variants(adapter)["variants"] == []
+
+
+def test_export_classified_variants_removed_variant(adapter):
+    """When the evaluated variant was removed, the locus is found in another GRCh38 case."""
+    created_at = datetime.datetime(2025, 1, 1)
+    # GIVEN an evaluation whose variant is gone, but the locus is in another case
+    add_case(adapter, "archived")
+    archived_variant = add_variant(adapter, "archived")
+    add_evaluation(adapter, archived_variant, "pathogenic", created_at)
+    adapter.variant_collection.delete_one({"_id": archived_variant["_id"]})
+    add_case(adapter, "other")
+    add_variant(adapter, "other")
+
+    # THEN the evaluation is still exported
+    variants = export_classified_variants(adapter)["variants"]
+    assert [entry["variant"] for entry in variants] == ["chr7-140753336-A-T"]
+
+
+def test_export_classified_variants_institute(adapter):
+    """Only evaluations made in the given institute are exported."""
+    created_at = datetime.datetime(2025, 1, 1)
+    add_case(adapter, "case_a")
+    variant_obj = add_variant(adapter, "case_a")
+    add_evaluation(adapter, variant_obj, "pathogenic", created_at, institute_id="cust000")
+
+    assert len(export_classified_variants(adapter, institute_id="cust000")["variants"]) == 1
+    assert export_classified_variants(adapter, institute_id="cust001")["variants"] == []

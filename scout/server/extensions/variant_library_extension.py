@@ -22,6 +22,37 @@ ALLELE_PATTERN = re.compile(r"^[ACGT]{1,50}$")
 CATEGORIES = ("snv", "cancer")
 
 
+def variant_identifier(variant_obj: dict, genome_build: str) -> Optional[str]:
+    """Return the Variant Library identifier (chr7-140753336-A-T) of a variant.
+
+    Variant Library is GRCh38 only, so no identifier is returned for other builds, for
+    categories it cannot name, or for alleles it does not accept.
+
+    Args:
+        variant_obj: a variant from the database
+        genome_build: the genome build of the variant's case, "37" or "38"
+
+    Returns:
+        the identifier, or None if the variant cannot be named in Variant Library
+    """
+    if genome_build != "38" or variant_obj.get("category") not in CATEGORIES:
+        return None
+    chromosome = str(variant_obj.get("chromosome", "")).removeprefix("chr")
+    chromosome = "M" if chromosome == "MT" else chromosome
+    reference = variant_obj.get("reference", "")
+    alternative = variant_obj.get("alternative", "")
+    position = variant_obj.get("position")
+    if (
+        chromosome not in CHROMOSOMES_38
+        or not isinstance(position, int)
+        or position < 1
+        or not ALLELE_PATTERN.match(reference)
+        or not ALLELE_PATTERN.match(alternative)
+    ):
+        return None
+    return f"chr{chromosome}-{position}-{reference}-{alternative}"
+
+
 class VariantLibrary:
     """Links to Variant Library, from the variant pages of institutes that use it."""
 
@@ -36,25 +67,9 @@ class VariantLibrary:
     def identifier(self, variant_obj: dict, genome_build: str) -> Optional[str]:
         """Return the Variant Library identifier (chr7-140753336-A-T) of a variant.
 
-        Variant Library is GRCh38 only, so no identifier is returned for other builds, for
-        categories it cannot name, or for alleles it does not accept.
+        See variant_identifier.
         """
-        if genome_build != "38" or variant_obj.get("category") not in CATEGORIES:
-            return None
-        chromosome = str(variant_obj.get("chromosome", "")).removeprefix("chr")
-        chromosome = "M" if chromosome == "MT" else chromosome
-        reference = variant_obj.get("reference", "")
-        alternative = variant_obj.get("alternative", "")
-        position = variant_obj.get("position")
-        if (
-            chromosome not in CHROMOSOMES_38
-            or not isinstance(position, int)
-            or position < 1
-            or not ALLELE_PATTERN.match(reference)
-            or not ALLELE_PATTERN.match(alternative)
-        ):
-            return None
-        return f"chr{chromosome}-{position}-{reference}-{alternative}"
+        return variant_identifier(variant_obj, genome_build)
 
     def links(
         self, variant_obj: dict, institute_obj: dict, genome_build: str

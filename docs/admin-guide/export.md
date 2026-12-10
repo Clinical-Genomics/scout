@@ -19,6 +19,7 @@ Options:
 
 Commands:
   cases        Export case data
+  classified   Export ACMG classifications as JSON
   database     Export the Scout MongoDB database
   exons        Export exon regions
   genes        Export genes
@@ -56,6 +57,60 @@ Options:
 ```
 
 The command's output is a list of case documents in the same format as they are saved into the database (dictionaries). By specifying the `--json`, documents are printed in json format.
+
+---
+
+## Exporting ACMG Classifications (`classified`)
+
+Export all ACMG classifications made in Scout as one JSON document, for example to load them into a local
+variant library. The command is only available to users with server access.
+
+```
+Options:
+  -i, --institute TEXT  Only export classifications made in this institute
+  --outpath FILE        Write the JSON to this file instead of to stdout
+  --criterion-comments  Include the free-text comments of ACMG criteria. They may hold patient information.
+```
+
+There is one entry per variant locus, named `chr{chromosome}-{position}-{ref}-{alt}` as in the
+[Variant Library integration](variant_library_integration.md). Each entry has the newest classification and one
+comment per ACMG evaluation, oldest first, with the evaluation date, the name of the user and the ACMG criteria
+codes, e.g. `classification likely_pathogenic. ACMG PM2, PP3 (Scout)`. The free-text comments of the criteria are
+only added with `--criterion-comments`. Case ids, sample ids and other patient-linked information are not
+exported.
+
+```json
+{
+  "format": "classified-variant/1",
+  "source": {"system": "scout", "export": "scout exported 2026-12-10", "assembly": "GRCh38"},
+  "variants": [
+    {
+      "ref": "<Scout clinical variant_id of the locus>",
+      "variant": "chr7-140753336-A-T",
+      "crossCheck": "NM_004333.6:c.1799T>A",
+      "gene": "BRAF",
+      "classification": "likely_pathogenic",
+      "comments": [
+        {"body": "classification likely_pathogenic. ACMG PM2, PP3 (Scout)", "author": "Jane Doe", "date": "2023-08-15"}
+      ]
+    }
+  ]
+}
+```
+
+- `classification` is one of `pathogenic`, `likely_pathogenic`, `uncertain_significance`, `likely_benign` and
+  `benign`. Dates are `YYYY-MM-DD`, from the creation time of the evaluation.
+- `crossCheck` is the HGVS c. of the representative transcript of the gene with the most severe consequence
+  (MANE Select first; gene panel transcripts are not used since they depend on the case). `crossCheck` and `gene`
+  are left out when the variant has no gene or transcript annotation.
+- Only small variants (SNVs and indels, also in cancer cases) of GRCh38 cases are exported. Evaluations of GRCh37
+  cases, of structural variants and of deleted cases are skipped; the counts are logged. When an evaluated variant
+  has been removed, for example from an archived case, the locus is taken from another GRCh38 case with the same
+  variant.
+- The export is stateless and deterministic: the same evaluations give the same entries in the same order, so it
+  can be run at regular intervals and the consumer can recognise what it has already loaded. Deleted evaluations
+  leave no trace, so the export reflects the current data only. With `--outpath`, the file is replaced in one step,
+  so a reader never sees a half written file.
 
 ---
 
