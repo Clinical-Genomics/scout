@@ -423,7 +423,7 @@
                   <div class="row">
                     <div class="col">
                       <input type="checkbox" id="variant_library" name="variant_library" {% if institute.variant_library %} checked {% endif %}>
-                      {{ form.variant_library.label(for_="variant_library", class="control-label", data_bs_toggle="tooltip", data_bs_placement="top", title="Show links to the Variant Library classification and variant pages on the variant page") }}
+                      <label for="variant_library" class="control-label" data-bs-toggle="tooltip" data-bs-placement="top" title="Show links to the Variant Library classification and variant pages on the variant page">Link variants to Variant Library</label>
                     </div>
                   </div>
                 </fieldset>

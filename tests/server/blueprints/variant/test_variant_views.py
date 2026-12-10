@@ -267,7 +267,7 @@ def test_variant_summary_hgvs(app, institute_obj, case_obj):
         assert 'data-copy="NM_000059.4:c.29_31del"' in resp.data.decode()
 
 
-def test_variant_library_buttons(app, institute_obj, case_obj):
+def test_variant_library_buttons(app, institute_obj, case_obj, monkeypatch):
     """Test that the variant page has Variant Library buttons for a listed institute on GRCh38."""
 
     # GIVEN an SNV in a GRCh38 case, and an institute listed for Variant Library
@@ -276,7 +276,7 @@ def test_variant_library_buttons(app, institute_obj, case_obj):
     store.institute_collection.update_one(
         {"_id": institute_obj["_id"]}, {"$set": {"variant_library": True}}
     )
-    variant_library.url = "https://vl.example.com"
+    monkeypatch.setattr(variant_library, "url", "https://vl.example.com")
     identifier = (
         f"chr{variant['chromosome']}-{variant['position']}-"
         f"{variant['reference']}-{variant['alternative']}"
@@ -302,7 +302,6 @@ def test_variant_library_buttons(app, institute_obj, case_obj):
         store.case_collection.update_one(
             {"_id": case_obj["_id"]}, {"$set": {"genome_build": case_obj.get("genome_build")}}
         )
-        variant_library.url = None
         store.institute_collection.update_one(
             {"_id": institute_obj["_id"]}, {"$unset": {"variant_library": ""}}
         )
