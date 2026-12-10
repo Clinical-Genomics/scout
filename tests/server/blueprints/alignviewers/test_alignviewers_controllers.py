@@ -4,6 +4,11 @@ from flask import url_for
 from flask_login import current_user
 
 from scout.constants import HUMAN_REFERENCE
+from scout.constants.igv_tracks import (
+    HG19PEXT_MEAN_URL,
+    HG38PEXT_MEAN_URL,
+    PEXT_MEAN_TRACK_NAME,
+)
 from scout.server.blueprints.alignviewers import controllers
 from scout.server.extensions import config_igv_tracks, store
 from scout.utils.broad_liftover_client import LIFTOVER_URL
@@ -286,3 +291,33 @@ def test_make_omics_locus(app, case_obj):
     locus_str = controllers.make_locus_from_variant(omics_variant, case_obj, build)
     # THEN a locus is returned on the right chromosome
     assert omics_variant["chromosome"] in locus_str
+
+
+def test_set_common_tracks_pext_mean_default(app):
+    """Test that the gnomAD pext mean track is shown by default, in both genome builds"""
+
+    with app.test_client() as client:
+        # GIVEN a logged in user without saved IGV track settings
+        client.get(url_for("auto_login"))
+        store.user_collection.update_one(
+            {"email": current_user.email}, {"$unset": {"igv_tracks": ""}}
+        )
+
+        for build, url in [("37", HG19PEXT_MEAN_URL), ("38", HG38PEXT_MEAN_URL)]:
+            # WHEN adding common tracks
+            display_obj = {}
+            controllers.set_common_tracks(display_obj, build)
+
+            # THEN the pext mean track of the build is shown, on a fixed 0-1 scale
+            pext_tracks = [
+                track
+                for track in display_obj["custom_tracks"]
+                if track["name"] == PEXT_MEAN_TRACK_NAME
+            ]
+            assert len(pext_tracks) == 1
+            assert pext_tracks[0]["url"] == url
+            assert (pext_tracks[0]["min"], pext_tracks[0]["max"]) == (0, 1)
+            assert pext_tracks[0]["autoscale"] is False
+
+            # AND its file can be fetched by the IGV browser
+            assert controllers.authorize_common_tracks(url)

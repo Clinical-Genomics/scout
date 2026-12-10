@@ -24,6 +24,6 @@
 
 **Setting up Scout at your site?** Start with [Setting up Scout at a new site](new-site.md).
 
-**Latest entry in the blog**: [What's new in 4.116?](blog/new-4.116.md)
+**Latest entry in the blog**: [What's new in 4.117?](blog/new-4.117.md)
 
 **Version migration issues**: [Breaking](admin-guide/breaking.md)
