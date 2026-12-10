@@ -186,6 +186,11 @@ def test_igv_authorized(app, user_obj, case_obj, variant_obj):
         # THEN the response should be a valid HTML page
         assert resp.status_code == 200
 
+        # AND the gnomAD pext mean track is shown on a fixed 0-1 scale
+        html = resp.data.decode()
+        assert "gnomAD pext mean" in html
+        assert "autoscale: false" in html
+
 
 @responses.activate
 def test_sashimi_igv(app, user_obj, case_obj, variant_obj, broad_ucsc_liftover_response):

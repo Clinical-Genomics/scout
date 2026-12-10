@@ -74,6 +74,10 @@
                               visibilityWindow: {{ custTrack.visibilityWindow }},
                               order: Number.MIN_VALUE,
                               {% if custTrack.height %}height: {{ custTrack.height }},{% endif %}
+                              {% if custTrack.min is defined %}min: {{ custTrack.min }},{% endif %}
+                              {% if custTrack.max is defined %}max: {{ custTrack.max }},{% endif %}
+                              {% if custTrack.autoscale is defined %}autoscale: {{ custTrack.autoscale|tojson }},{% endif %}
+                              {% if custTrack.color %}color: "{{ custTrack.color }}",{% endif %}
                               {% if custTrack.name == "Genes" %}
                                   indexURL: "{{ custTrack.indexURL|replace('%2F','/') }}",
                               {% endif %}
@@ -85,6 +89,10 @@
                           type: "{{ custTrack.type }}",
                           format: "{{ custTrack.format }}",
                           height: 70,
+                          {% if custTrack.min is defined %}min: {{ custTrack.min }},{% endif %}
+                          {% if custTrack.max is defined %}max: {{ custTrack.max }},{% endif %}
+                          {% if custTrack.autoscale is defined %}autoscale: {{ custTrack.autoscale|tojson }},{% endif %}
+                          {% if custTrack.color %}color: "{{ custTrack.color }}",{% endif %}
                           {% if "http" in custTrack.url %}
                             url: "{{ url_for('alignviewers.remote_cors', remote_url=custTrack.url, institute_id=institute_id, case_name=case_display_name) | safe }}",
                             {% if custTrack.indexURL %}

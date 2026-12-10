@@ -8,8 +8,11 @@ The default file formats for viewing alignments in Scout is [BAM][bam] or [CRAM]
 - Genes track
 - ClinVar SNVs track
 - ClinVar CNVs track
+- gnomAD pext mean track
 
-Reference genome and genes track are collected from the [Broad Institute Amazon S3 storage][amazon_s3], with the exception of old hg19 1kg references, which are served from a Japanese National Institute of Genetics mirror. The ClinVar tracks are available from the UCSC Genomics Institute [Sequence and Annotation Downloads][ucsc_downloads]
+Reference genome and genes track are collected from the [Broad Institute Amazon S3 storage][amazon_s3], with the exception of old hg19 1kg references, which are served from a Japanese National Institute of Genetics mirror. The ClinVar and gnomAD pext tracks are available from the UCSC Genomics Institute [Sequence and Annotation Downloads][ucsc_downloads]
+
+The gnomAD pext track shows the [proportion expressed across transcripts][pext] in coding regions, as the mean over GTEx tissues: from GTEx v7 for GRCh37, and GTEx v10 (gnomAD v4.1) for GRCh38. Regions with low pext are rarely included in expressed transcripts, so loss-of-function variants there are less likely to be damaging. Users can turn the track off in their IGV track settings on the variant page.
 
 ### Custom reference tracks
 
@@ -62,6 +65,27 @@ CLOUD_IGV_TRACKS = [
 ]
 ```
 
+Tracks of type "wig" can also set `min`, `max`, `autoscale` and `color`. For example, to let users choose gnomAD pext tracks for single tissues, which UCSC provides for 50 GTEx tissues in `https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/` (and `.../gbdb/hg19/...`):
+```
+CUSTOM_IGV_TRACKS = [
+    {
+        "name": "pext_tissues",
+        "access": "public",
+        "tracks": [
+            {
+                "name": "gnomAD pext Muscle - Skeletal",
+                "type": "wig",
+                "format": "bigwig",
+                "build": "38",
+                "url": "https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/Muscle_Skeletal.bw",
+                "min": 0,
+                "max": 1,
+                "autoscale": False,
+            },
+        ],
+    },
+]
+```
 
 [bam]: https://software.broadinstitute.org/software/igv/BAM
 [cram]: https://software.broadinstitute.org/software/igv/FileFormats/CRAM
@@ -69,3 +93,4 @@ CLOUD_IGV_TRACKS = [
 [amazon_s3]: https://s3.amazonaws.com/igv.broadinstitute.org
 [ucsc_downloads]: https://hgdownload.soe.ucsc.edu/downloads.html
 [igv_variant_track]: https://github.com/igvteam/igv.js/wiki/Variant-Track
+[pext]: https://gnomad.broadinstitute.org/help/pext
