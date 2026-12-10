@@ -33,6 +33,9 @@ HG19CLINVAR_SVS_URL = (
     "https://ftp.ncbi.nlm.nih.gov/pub/dbVar/sandbox/dbvarhub/hg19/clinvar_pathogenic.bb"
 )
 
+HG19PEXT_MEAN_URL = "https://hgdownload.soe.ucsc.edu/gbdb/hg19/gnomAD/pext/mean_proportion.bw"
+HG38PEXT_MEAN_URL = "https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/exp_prop_mean.bw"
+
 # Human genome reference genome build 37. Always displayed
 HUMAN_REFERENCE_37 = {
     "name": "Human GRCh37/hg19",
@@ -155,6 +158,23 @@ NMD_ESCAPE_MANE = {
     "order": 1000000,
 }
 
+# gnomAD pext, the mean over GTEx tissues of the proportion expressed across transcripts.
+# Shown for coding regions. GRCh37 is computed from GTEx v7, GRCh38 from GTEx v10 (gnomAD v4.1).
+PEXT_MEAN_TRACK_NAME = "gnomAD pext mean"
+PEXT_MEAN_WIG_SETTINGS = {
+    "name": PEXT_MEAN_TRACK_NAME,
+    "type": "wig",
+    "format": "bigwig",
+    "visibilityWindow": 1000000,
+    "height": 40,
+    "min": 0,
+    "max": 1,
+    "autoscale": False,
+    "color": "rgb(0, 90, 160)",
+}
+PEXT_MEAN_37 = dict(PEXT_MEAN_WIG_SETTINGS, url=HG19PEXT_MEAN_URL)
+PEXT_MEAN_38 = dict(PEXT_MEAN_WIG_SETTINGS, url=HG38PEXT_MEAN_URL)
+
 CASE_SPECIFIC_TRACKS = {
     "paraphase_alignments": "Paraphase Alignment",
     "phase_blocks": "Phase Blocks",
@@ -169,12 +189,19 @@ CASE_SPECIFIC_TRACKS = {
 
 HUMAN_REFERENCE = {"37": HUMAN_REFERENCE_37, "38": HUMAN_REFERENCE_38}
 
-USER_DEFAULT_TRACKS = ["Genes", "ClinVar", "ClinVar CNVs"]
+USER_DEFAULT_TRACKS = ["Genes", "ClinVar", "ClinVar CNVs", PEXT_MEAN_TRACK_NAME]
 
 # Export selectable custom tracks into lists
 IGV_TRACKS = {
-    "37": [HUMAN_GENES_37, CLINVAR_SNV_37, CLINVAR_SV_37],
-    "38": [HUMAN_GENES_38, MANE_TRANSCRIPTS, CLINVAR_SNV_38, CLINVAR_SV_38, NMD_ESCAPE_MANE],
+    "37": [HUMAN_GENES_37, PEXT_MEAN_37, CLINVAR_SNV_37, CLINVAR_SV_37],
+    "38": [
+        HUMAN_GENES_38,
+        MANE_TRANSCRIPTS,
+        PEXT_MEAN_38,
+        CLINVAR_SNV_38,
+        CLINVAR_SV_38,
+        NMD_ESCAPE_MANE,
+    ],
 }
 
 DEFAULT_TRACK_NAMES = [
@@ -183,6 +210,7 @@ DEFAULT_TRACK_NAMES = [
     "ClinVar",
     "ClinVar CNVs",
     "Predicted NMD escape",
+    PEXT_MEAN_TRACK_NAME,
 ]
 
 CASE_INDIVIDUAL_DISPLAY_OBJECT_MAP = [
