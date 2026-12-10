@@ -138,6 +138,18 @@ def test_cross_check_prefers_mane_select():
     assert cross_check(variant_gene, hgnc_gene) == "NM_004333.6:c.1799T>A"
 
 
+def test_cross_check_primary_transcript():
+    """Without MANE, the HGNC primary transcript is preferred over the first transcript."""
+    variant_gene = {
+        "transcripts": [
+            {"transcript_id": "ENST1", "coding_sequence_name": "c.1A>G"},
+            {"transcript_id": "ENST2", "coding_sequence_name": "c.2A>G"},
+        ]
+    }
+    hgnc_gene = {"transcripts": [{"ensembl_transcript_id": "ENST2", "is_primary": True}]}
+    assert cross_check(variant_gene, hgnc_gene) == "ENST2:c.2A>G"
+
+
 def test_cross_check_without_hgnc_gene():
     """Without HGNC information, the first annotated transcript is used, with its Ensembl id."""
     variant_gene = {"transcripts": [{"transcript_id": "ENST1", "coding_sequence_name": "c.1A>G"}]}
@@ -213,7 +225,8 @@ def test_export_classified_variants(adapter):
         }
     ]
     # AND no case ids or free-text criterion comments are in the export
-    assert "case_a" not in str(document) and "case_b" not in str(document)
+    assert "case_a" not in str(document)
+    assert "case_b" not in str(document)
 
 
 def test_export_classified_variants_is_deterministic(adapter):
@@ -236,8 +249,18 @@ def test_export_classified_variants_is_deterministic(adapter):
 
 
 def test_export_classified_variants_skips_unexportable(adapter):
-    """GRCh37 cases, structural variants and evaluations of missing cases are not exported."""
+    """Evaluations that cannot be exported are skipped, the others are still exported."""
     created_at = datetime.datetime(2025, 1, 1)
+    # GIVEN an exportable evaluation
+    add_case(adapter, "case_ok")
+    add_evaluation(adapter, add_variant(adapter, "case_ok", position=1), "benign", created_at)
+    # AND evaluations without classification, without creation date, of a removed variant,
+    # of a GRCh37 case, of a structural variant, and of a deleted case
+    add_evaluation(adapter, add_variant(adapter, "case_ok", position=2), "", created_at)
+    add_evaluation(adapter, add_variant(adapter, "case_ok", position=3), "benign", None)
+    removed = add_variant(adapter, "case_ok", position=4)
+    adapter.variant_collection.delete_one({"_id": removed["_id"]})
+    add_evaluation(adapter, removed, "benign", created_at)
     add_case(adapter, "case_37", genome_build="37")
     add_evaluation(adapter, add_variant(adapter, "case_37"), "pathogenic", created_at)
     add_case(adapter, "case_38")
@@ -246,7 +269,23 @@ def test_export_classified_variants_skips_unexportable(adapter):
     orphan = {"_id": "gone", "variant_id": "gone", "case_id": "deleted_case"}
     add_evaluation(adapter, orphan, "pathogenic", created_at)
 
-    assert export_classified_variants(adapter)["variants"] == []
+    # THEN only the exportable evaluation is exported
+    variants = export_classified_variants(adapter)["variants"]
+    assert [entry["variant"] for entry in variants] == ["chr7-1-A-T"]
+
+
+def test_export_classified_variants_gene_without_hgnc_id(adapter):
+    """A gene without HGNC id is exported with its stored symbol and transcripts."""
+    add_case(adapter, "case_a")
+    variant_obj = add_variant(adapter, "case_a")
+    adapter.variant_collection.update_one(
+        {"_id": variant_obj["_id"]}, {"$unset": {"genes.0.hgnc_id": ""}}
+    )
+    add_evaluation(adapter, variant_obj, "benign", datetime.datetime(2025, 1, 1))
+
+    [entry] = export_classified_variants(adapter)["variants"]
+    assert entry["gene"] == "BRAF"
+    assert entry["crossCheck"] == "ENST00000288602:c.1919T>A"
 
 
 def test_export_classified_variants_removed_variant(adapter):

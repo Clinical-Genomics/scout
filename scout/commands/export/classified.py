@@ -2,7 +2,7 @@
 
 import json
 import logging
-import os
+from pathlib import Path
 from typing import Optional
 
 import click
@@ -14,7 +14,7 @@ from scout.server.extensions import store
 LOG = logging.getLogger(__name__)
 
 
-def write_atomically(text: str, outpath: str) -> None:
+def write_atomically(text: str, outpath: Path) -> None:
     """Write a text file so that a reader never sees it half written.
 
     The text is written to a temporary file next to the output file, which then replaces it.
@@ -23,10 +23,9 @@ def write_atomically(text: str, outpath: str) -> None:
         text: the file content
         outpath: path to the output file
     """
-    tmp_path = f"{outpath}.tmp"
-    with open(tmp_path, "w", encoding="utf-8") as tmp_file:
-        tmp_file.write(text)
-    os.replace(tmp_path, outpath)
+    tmp_path = outpath.with_name(f"{outpath.name}.tmp")
+    tmp_path.write_text(text, encoding="utf-8")
+    tmp_path.replace(outpath)
 
 
 @click.command("classified", short_help="Export ACMG classifications as JSON")
@@ -41,7 +40,7 @@ def write_atomically(text: str, outpath: str) -> None:
 )
 @click.option(
     "--outpath",
-    type=click.Path(dir_okay=False),
+    type=click.Path(dir_okay=False, path_type=Path),
     help="Write the JSON to this file instead of to stdout",
 )
 @click.option(
@@ -51,7 +50,7 @@ def write_atomically(text: str, outpath: str) -> None:
 )
 @with_appcontext
 def classified(
-    institute: Optional[str], build: str, outpath: Optional[str], criterion_comments: bool
+    institute: Optional[str], build: str, outpath: Optional[Path], criterion_comments: bool
 ):
     """Export all ACMG classifications of small variants on one genome build as JSON.
 
