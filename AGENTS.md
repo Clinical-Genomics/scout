@@ -135,6 +135,12 @@ functions. Include docstrings for functions/classes.
 Use `logging.getLogger(__name__)`; logging setup and handlers are in `scout/log/`.
 Preserve genome build and clinical/research distinctions when changing parsers, queries, and UI.
 
+Keep each PR to one specific topic or issue, to simplify review. Do not bundle unrelated fixes,
+refactors, or optional extras into the same PR; split independent parts into separate PRs, stacked
+when one depends on another. When reviewing a PR, point out if it can be split into several
+smaller PRs, say how (what each would contain and in which order), and say which parts are not
+needed for the stated purpose.
+
 Target `main` for feature branches and PRs, as configured in current workflows; the `master`
 references in `CONTRIBUTING.md` are stale. Include tests and an entry in the top `CHANGELOG.md`
 section for new functionality or bug fixes, and update user/admin docs for changed behavior.
