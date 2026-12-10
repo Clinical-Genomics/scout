@@ -888,11 +888,11 @@ def test_page_hgnc_genes(adapter):
             {"hgnc_id": hgnc_id, "hgnc_symbol": symbol, "build": "37", "description": "A gene"}
         )
 
-    # AND variants with genes, and a variant with only hgnc_ids, as some STR variants
+    # AND variants with genes, and a variant without genes
     variant_objs = [
         {"genes": [{"hgnc_id": 1}, {"hgnc_id": None}], "hgnc_ids": [1]},
-        {"genes": [], "hgnc_ids": [2]},
-        {"genes": [{"hgnc_id": 4}]},
+        {"genes": [{"hgnc_id": 2}, {"hgnc_id": 4}]},
+        {"hgnc_ids": [3]},
     ]
 
     # WHEN fetching the hgnc genes for the page
@@ -959,19 +959,6 @@ def test_add_current_gene_info():
     assert gene_5 == {"hgnc_id": None}
 
 
-def test_add_current_gene_info_from_hgnc_ids():
-    """Test that variants with only hgnc_ids, as some STR variants, get genes"""
-
-    # GIVEN a variant without genes, but with hgnc_ids
-    variant_obj = {"hgnc_ids": [1]}
-
-    # WHEN adding the current gene info
-    add_current_gene_info(variant_obj, {1: {"hgnc_id": 1, "hgnc_symbol": "AAA"}}, "37")
-
-    # THEN the variant has a gene with the current info
-    assert variant_obj["genes"][0]["hgnc_symbol"] == "AAA"
-
-
 def test_variants_gene_info_not_saved(app, mocker, real_variant_database, institute_obj, case_obj):
     """Test that the variants list shows the current gene info without saving it on the variants"""
 
@@ -998,3 +985,57 @@ def test_variants_gene_info_not_saved(app, mocker, real_variant_database, instit
     # AND the stored genes are unchanged
     for variant_obj in adapter.variant_collection.find(query):
         assert variant_obj["genes"] == stored_genes[variant_obj["_id"]]
+
+
+def test_str_variants_save_missing_genes(
+    app, mocker, real_populated_database, institute_obj, case_obj
+):
+    """Test that STR variants loaded with hgnc_ids only, as before Scout 4.105, get their genes saved once"""
+
+    mocker.patch(
+        "scout.server.blueprints.variants.controllers.user_institutes",
+        return_value=[{"_id": "cust000"}],
+    )
+    adapter = real_populated_database
+
+    # GIVEN a case with STR variants loaded today, which get genes from their hgnc_ids
+    adapter.load_variants(
+        case_obj, variant_type="clinical", category="str", rank_threshold=None, build="37"
+    )
+    str_query = {"category": "str", "hgnc_ids.0": {"$exists": True}}
+    loaded_genes = {var["_id"]: var["genes"] for var in adapter.variant_collection.find(str_query)}
+    assert loaded_genes
+
+    # GIVEN that the genes are missing, as for STR variants loaded before Scout 4.105
+    adapter.variant_collection.update_many(str_query, {"$unset": {"genes": ""}})
+
+    # WHEN showing the STR variants page
+    save_genes = mocker.spy(adapter, "variants_update_field")
+    with app.test_request_context():
+        res = str_variants(
+            adapter,
+            institute_obj,
+            case_obj,
+            adapter.variants(case_obj["_id"], query={}, category="str"),
+            per_page=len(loaded_genes) + 100,
+        )
+
+    # THEN the variants are shown with genes
+    assert all(var["genes"] for var in res["variants"] if var["_id"] in loaded_genes)
+
+    # AND the genes are saved in one write, the same as when loading the case today
+    assert save_genes.call_count == 1
+    for variant_obj in adapter.variant_collection.find(str_query):
+        assert variant_obj["genes"] == loaded_genes[variant_obj["_id"]]
+
+    # WHEN showing the page again
+    with app.test_request_context():
+        str_variants(
+            adapter,
+            institute_obj,
+            case_obj,
+            adapter.variants(case_obj["_id"], query={}, category="str"),
+        )
+
+    # THEN nothing is saved
+    assert save_genes.call_count == 1

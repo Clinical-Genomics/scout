@@ -288,3 +288,24 @@ def test_case_variants_count(real_populated_database, case_obj, institute_obj, v
     # THEN it should return the expected result
     assert vars_by_type["clinical"]["snv"] == nr_clinical
     assert vars_by_type["research"]["sv"] == nr_research
+
+
+def test_variants_update_field(real_variant_database):
+    """Test setting a field on several variants in one write."""
+    adapter = real_variant_database
+    # GIVEN two variants in the database
+    variant_ids = [variant["_id"] for variant in adapter.variant_collection.find().limit(2)]
+    assert len(variant_ids) == 2
+
+    # WHEN setting a field with a different value on each
+    nr_updated = adapter.variants_update_field(
+        {variant_ids[0]: "a_value", variant_ids[1]: "another_value"}, "a_key"
+    )
+
+    # THEN both variants are updated with their own value
+    assert nr_updated == 2
+    assert adapter.variant(document_id=variant_ids[0])["a_key"] == "a_value"
+    assert adapter.variant(document_id=variant_ids[1])["a_key"] == "another_value"
+
+    # AND nothing is written for no variants
+    assert adapter.variants_update_field({}, "a_key") == 0

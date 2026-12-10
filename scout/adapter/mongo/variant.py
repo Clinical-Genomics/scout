@@ -257,6 +257,24 @@ class VariantHandler(VariantLoader):
             return_document=pymongo.ReturnDocument.AFTER,
         )
 
+    def variants_update_field(self, field_values: Dict[str, Any], field_name: str) -> int:
+        """Set a field on several variants in one bulk write.
+
+        Args:
+            field_values: the new field value by variant _id
+            field_name: the field to set
+
+        Returns:
+            the number of modified variants
+        """
+        if not field_values:
+            return 0
+        updates = [
+            pymongo.UpdateOne({"_id": variant_id}, {"$set": {field_name: value}})
+            for variant_id, value in field_values.items()
+        ]
+        return self.variant_collection.bulk_write(updates, ordered=False).modified_count
+
     def variant(
         self,
         document_id=None,

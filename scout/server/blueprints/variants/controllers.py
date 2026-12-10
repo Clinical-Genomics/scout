@@ -15,6 +15,7 @@ from werkzeug.local import LocalProxy
 from wtforms import DecimalField
 
 from scout.adapter import MongoAdapter
+from scout.build.variant.gene import build_gene
 from scout.constants import (
     ACMG_COMPLETE_MAP,
     ACMG_MAP,
@@ -90,6 +91,14 @@ DISMISS_VARIANT_LINK = {
 
 # Variant gene fields shown from the current hgnc gene on the variants lists
 CURRENT_GENE_FIELDS = ["hgnc_symbol", "phenotypes", "incomplete_penetrance"]
+# The hgnc gene fields used by build_gene, when saving genes on STR variants loaded without them
+STR_GENE_BUILD_FIELDS = [
+    "hgnc_symbol",
+    "ensembl_id",
+    "description",
+    "inheritance_models",
+    "phenotypes",
+]
 
 LOG = logging.getLogger(__name__)
 
@@ -171,6 +180,7 @@ def variants(
     variant_res = list(variants_query.skip(skip_count).limit(per_page))
 
     genome_build = get_case_genome_build(case_obj)
+    save_missing_str_genes(store, variant_res, genome_build)
     hgnc_genes = page_hgnc_genes(store, variant_res, genome_build)
 
     case_dismissed_vars = store.case_dismissed_variants(institute_obj, case_obj)
@@ -671,6 +681,44 @@ def update_compounds(store, variant_obj, case_dismissed_vars):
     return has_changed
 
 
+def save_missing_str_genes(store: MongoAdapter, variant_objs: List[dict], genome_build: str):
+    """Build and save genes for the STR variants of a page that only have hgnc_ids.
+
+    STR variants loaded before Scout 4.105 got hgnc_ids but no genes. Their genes are built
+    the way the variant loader builds them and saved in one write, the first time they are
+    shown, so that gene filters, exports and reports include them afterwards.
+
+    Args:
+        store: the database adapter
+        variant_objs: the variants of the page, the STR variants without genes are updated in place
+        genome_build: the case genome build
+    """
+    missing_genes = [
+        variant_obj
+        for variant_obj in variant_objs
+        if variant_obj.get("category") == "str"
+        and not variant_obj.get("genes")
+        and variant_obj.get("hgnc_ids")
+    ]
+    if not missing_genes:
+        return
+
+    hgnc_genes = store.hgnc_genes_by_id(
+        {hgnc_id for variant_obj in missing_genes for hgnc_id in variant_obj["hgnc_ids"]},
+        build=genome_build,
+        fields=STR_GENE_BUILD_FIELDS,
+    )
+    for variant_obj in missing_genes:
+        variant_obj["genes"] = [
+            build_gene({"hgnc_id": hgnc_id}, hgnc_genes)
+            for hgnc_id in variant_obj["hgnc_ids"]
+            if hgnc_id
+        ]
+    store.variants_update_field(
+        {variant_obj["_id"]: variant_obj["genes"] for variant_obj in missing_genes}, "genes"
+    )
+
+
 def page_hgnc_genes(
     store: MongoAdapter, variant_objs: Iterable[dict], genome_build: str
 ) -> Dict[int, dict]:
@@ -679,13 +727,12 @@ def page_hgnc_genes(
     Returns:
         A dict with hgnc_id as key and a gene document with the CURRENT_GENE_FIELDS as value
     """
-    hgnc_ids = set()
-    for variant_obj in variant_objs:
-        genes = variant_obj.get("genes")
-        if genes:
-            hgnc_ids.update(gene["hgnc_id"] for gene in genes if gene.get("hgnc_id"))
-        else:
-            hgnc_ids.update(variant_obj.get("hgnc_ids") or [])
+    hgnc_ids = {
+        gene["hgnc_id"]
+        for variant_obj in variant_objs
+        for gene in variant_obj.get("genes") or []
+        if gene.get("hgnc_id")
+    }
     return store.hgnc_genes_by_id(hgnc_ids, build=genome_build, fields=CURRENT_GENE_FIELDS)
 
 
@@ -693,16 +740,13 @@ def add_current_gene_info(variant_obj: dict, hgnc_genes: Dict[int, dict], genome
     """Show the current gene symbol, phenotypes and incomplete penetrance on the variant genes.
 
     The values stored on the variant genes at load are overlaid with the current hgnc genes,
-    for display only. Variants without genes, e.g. some STR variants, get genes from their hgnc_ids.
+    for display only.
 
     Args:
         variant_obj: the variant, its genes are updated in place
         hgnc_genes: current hgnc genes by hgnc_id, from page_hgnc_genes()
         genome_build: "37" or "38", for the gene links
     """
-    if not variant_obj.get("genes") and variant_obj.get("hgnc_ids"):
-        variant_obj["genes"] = [{"hgnc_id": hgnc_id} for hgnc_id in variant_obj["hgnc_ids"]]
-
     for gene_obj in variant_obj.get("genes") or []:
         if not gene_obj.get("hgnc_id"):
             continue
