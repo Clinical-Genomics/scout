@@ -35,7 +35,25 @@ def variant_identifier(variant_obj: dict, genome_build: str) -> Optional[str]:
     Returns:
         the identifier, or None if the variant cannot be named in Variant Library
     """
-    if genome_build != "38" or variant_obj.get("category") not in CATEGORIES:
+    if genome_build != "38":
+        return None
+    return locus_identifier(variant_obj)
+
+
+def locus_identifier(variant_obj: dict) -> Optional[str]:
+    """Return the chr{chromosome}-{position}-{ref}-{alt} identifier of a small variant.
+
+    The identifier has the same form in any genome build, with chr prefix and the mitochondrial
+    chromosome as chrM. It is not returned for categories other than small variants, or for
+    alleles other than 1 to 50 bases of A, C, G or T.
+
+    Args:
+        variant_obj: a variant from the database
+
+    Returns:
+        the identifier, or None if the variant cannot be named this way
+    """
+    if variant_obj.get("category") not in CATEGORIES:
         return None
     chromosome = str(variant_obj.get("chromosome", "")).removeprefix("chr")
     chromosome = "M" if chromosome == "MT" else chromosome

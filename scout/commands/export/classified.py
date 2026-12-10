@@ -32,6 +32,14 @@ def write_atomically(text: str, outpath: str) -> None:
 @click.command("classified", short_help="Export ACMG classifications as JSON")
 @click.option("-i", "--institute", help="Only export classifications made in this institute")
 @click.option(
+    "-b",
+    "--build",
+    type=click.Choice(["37", "38"]),
+    default="38",
+    show_default=True,
+    help="Genome build to export. Classifications in cases on the other build are skipped.",
+)
+@click.option(
     "--outpath",
     type=click.Path(dir_okay=False),
     help="Write the JSON to this file instead of to stdout",
@@ -42,8 +50,10 @@ def write_atomically(text: str, outpath: str) -> None:
     help="Include the free-text comments of ACMG criteria. They may hold patient information.",
 )
 @with_appcontext
-def classified(institute: Optional[str], outpath: Optional[str], criterion_comments: bool):
-    """Export all ACMG classifications of GRCh38 small variants as one JSON document.
+def classified(
+    institute: Optional[str], build: str, outpath: Optional[str], criterion_comments: bool
+):
+    """Export all ACMG classifications of small variants on one genome build as JSON.
 
     There is one entry per variant locus, with the newest classification and one comment per
     evaluation with its date, author and ACMG criteria. Case and sample ids are not exported.
@@ -54,7 +64,10 @@ def classified(institute: Optional[str], outpath: Optional[str], criterion_comme
         raise click.Abort()
 
     document = export_classified_variants(
-        store, institute_id=institute, with_criterion_comments=criterion_comments
+        store,
+        institute_id=institute,
+        build=build,
+        with_criterion_comments=criterion_comments,
     )
     text = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 

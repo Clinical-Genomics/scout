@@ -274,3 +274,24 @@ def test_export_classified_variants_institute(adapter):
 
     assert len(export_classified_variants(adapter, institute_id="cust000")["variants"]) == 1
     assert export_classified_variants(adapter, institute_id="cust001")["variants"] == []
+
+
+def test_export_classified_variants_build_37(adapter):
+    """With build 37, only evaluations of GRCh37 cases are exported, with a GRCh37 header."""
+    created_at = datetime.datetime(2025, 1, 1)
+    # GIVEN an evaluated variant in a GRCh37 case, on MT, and one in a GRCh38 case
+    add_case(adapter, "case_37", genome_build="37")
+    variant_37 = add_variant(
+        adapter, "case_37", chromosome="MT", position=3243, reference="A", alternative="G"
+    )
+    add_evaluation(adapter, variant_37, "pathogenic", created_at)
+    add_case(adapter, "case_38")
+    add_evaluation(adapter, add_variant(adapter, "case_38"), "benign", created_at)
+
+    # WHEN exporting GRCh37
+    document = export_classified_variants(adapter, build="37")
+
+    # THEN the header says GRCh37 and only the GRCh37 variant is exported, named chrM
+    assert document["source"]["assembly"] == "GRCh37"
+    assert [entry["variant"] for entry in document["variants"]] == ["chrM-3243-A-G"]
+    assert document["variants"][0]["classification"] == "pathogenic"

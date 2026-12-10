@@ -68,12 +68,16 @@ variant library. The command is only available to users with server access.
 ```
 Options:
   -i, --institute TEXT  Only export classifications made in this institute
+  -b, --build [37|38]   Genome build to export. Classifications in cases on the
+                        other build are skipped.  [default: 38]
   --outpath FILE        Write the JSON to this file instead of to stdout
   --criterion-comments  Include the free-text comments of ACMG criteria. They may hold patient information.
 ```
 
-There is one entry per variant locus, named `chr{chromosome}-{position}-{ref}-{alt}` as in the
-[Variant Library integration](variant_library_integration.md). Each entry has the newest classification and one
+Each export holds the classifications of one genome build, given with `--build` and named in the `assembly` of the
+header. There is one entry per variant locus, named `chr{chromosome}-{position}-{ref}-{alt}` as in the
+[Variant Library integration](variant_library_integration.md), in both builds with `chr` prefix and the
+mitochondrial chromosome as `chrM`. Each entry has the newest classification and one
 comment per ACMG evaluation, oldest first, with the evaluation date, the name of the user and the ACMG criteria
 codes, e.g. `classification likely_pathogenic. ACMG PM2, PP3 (Scout)`. The free-text comments of the criteria are
 only added with `--criterion-comments`. Case ids, sample ids and other patient-linked information are not
@@ -103,10 +107,12 @@ exported.
 - `crossCheck` is the HGVS c. of the representative transcript of the gene with the most severe consequence
   (MANE Select first; gene panel transcripts are not used since they depend on the case). `crossCheck` and `gene`
   are left out when the variant has no gene or transcript annotation.
-- Only small variants (SNVs and indels, also in cancer cases) of GRCh38 cases are exported. Evaluations of GRCh37
-  cases, of structural variants and of deleted cases are skipped; the counts are logged. When an evaluated variant
-  has been removed, for example from an archived case, the locus is taken from another GRCh38 case with the same
-  variant.
+- Only small variants (SNVs and indels, also in cancer cases) are exported. Evaluations of cases on the other genome
+  build, of structural variants and of deleted cases are skipped; the counts are logged. When an evaluated variant
+  has been removed, for example from an archived case, the locus is taken from another case on the same build with
+  the same variant.
+- The `export` date in the header is the day the export was made. The dates of the classifications are in their
+  comments.
 - The export is stateless and deterministic: the same evaluations give the same entries in the same order, so it
   can be run at regular intervals and the consumer can recognise what it has already loaded. Deleted evaluations
   leave no trace, so the export reflects the current data only. With `--outpath`, the file is replaced in one step,

@@ -81,6 +81,19 @@ def test_export_classified_criterion_comments_to_file(empty_mock_app, tmp_path):
     assert not (tmp_path / "classified.json.tmp").exists()
 
 
+def test_export_classified_build_37(empty_mock_app):
+    """With --build 37, GRCh38 classifications are not exported."""
+    add_classified_variant(store)
+    runner = empty_mock_app.test_cli_runner()
+
+    result = runner.invoke(cli, ["export", "classified", "--build", "37"])
+
+    assert result.exit_code == 0, result.output
+    document = json.loads(result.stdout)
+    assert document["source"]["assembly"] == "GRCh37"
+    assert document["variants"] == []
+
+
 def test_export_classified_unknown_institute(empty_mock_app):
     """An unknown institute aborts the export."""
     runner = empty_mock_app.test_cli_runner()

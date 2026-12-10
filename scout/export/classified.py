@@ -1,7 +1,7 @@
 """Export of ACMG classifications, for loading into a local variant library.
 
 The export is a single JSON document in the classified-variant/1 format, with one entry per
-GRCh38 small variant locus. Each entry has the newest classification and one comment per ACMG
+small variant locus of one genome build. Each entry has the newest classification and one comment per ACMG
 evaluation. Case and sample ids and other patient-linked information are left out.
 
 The export is stateless and deterministic: the same evaluations give the same variant entries in
@@ -16,15 +16,14 @@ from typing import Dict, List, Optional
 from scout.constants import CHROMOSOMES_38, SO_TERMS
 from scout.constants.acmg import ACMG_MAP
 from scout.parse.variant.ids import parse_variant_id
-from scout.server.extensions.variant_library_extension import variant_identifier
+from scout.server.extensions.variant_library_extension import locus_identifier
 from scout.server.utils import get_case_genome_build
 from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
 
 LOG = logging.getLogger(__name__)
 
 FORMAT = "classified-variant/1"
-ASSEMBLY = "GRCh38"
-GENOME_BUILD = "38"
+ASSEMBLIES = {"37": "GRCh37", "38": "GRCh38"}
 CLASSIFICATIONS = set(ACMG_MAP.values())
 DATE_FORMAT = "%Y-%m-%d"
 
@@ -96,7 +95,7 @@ def cross_check(variant_gene: dict, hgnc_gene: Optional[dict]) -> Optional[str]:
 
     Args:
         variant_gene: a gene of the variant, with its transcripts
-        hgnc_gene: the GRCh38 HGNC gene with its transcripts, if found
+        hgnc_gene: the HGNC gene of the export's genome build with its transcripts, if found
 
     Returns:
         the HGVS c. descriptor, or None if there is no transcript with a c. change
@@ -137,14 +136,16 @@ def locus_sort_key(identifier: str) -> tuple:
 class ClassifiedVariantsExport:
     """Collects ACMG evaluations into a classified-variant/1 document."""
 
-    def __init__(self, adapter, with_criterion_comments: bool = False):
+    def __init__(self, adapter, build: str = "38", with_criterion_comments: bool = False):
         """Set up the export.
 
         Args:
             adapter: a MongoAdapter
+            build: the genome build to export, "37" or "38"
             with_criterion_comments: add the free-text comments of the criteria
         """
         self.adapter = adapter
+        self.build = build
         self.with_criterion_comments = with_criterion_comments
         self._case_builds: Dict[str, Optional[str]] = {}
         self._hgnc_genes: Dict[int, Optional[dict]] = {}
@@ -157,18 +158,18 @@ class ClassifiedVariantsExport:
         return self._case_builds[case_id]
 
     def hgnc_gene(self, hgnc_id: Optional[int]) -> Optional[dict]:
-        """Return the GRCh38 HGNC gene, with transcripts, for an HGNC id."""
+        """Return the HGNC gene of the export's build, with transcripts, for an HGNC id."""
         if hgnc_id is None:
             return None
         if hgnc_id not in self._hgnc_genes:
-            self._hgnc_genes[hgnc_id] = self.adapter.hgnc_gene(hgnc_id, build=GENOME_BUILD)
+            self._hgnc_genes[hgnc_id] = self.adapter.hgnc_gene(hgnc_id, build=self.build)
         return self._hgnc_genes[hgnc_id]
 
     def evaluated_variant(self, evaluation: dict) -> Optional[dict]:
         """Return the variant of an evaluation.
 
         The variant itself may have been removed, for example when the case was archived or
-        rerun. The same locus is then looked up in another GRCh38 case.
+        rerun. The same locus is then looked up in another case of the same genome build.
         """
         variant_obj = self.adapter.variant(
             document_id=evaluation.get("variant_specific"), with_gene_info=False
@@ -176,7 +177,7 @@ class ClassifiedVariantsExport:
         if variant_obj:
             return variant_obj
         for candidate in self.adapter.variants_by_variant_id(evaluation.get("variant_id")):
-            if self.case_build(candidate.get("case_id")) == GENOME_BUILD:
+            if self.case_build(candidate.get("case_id")) == self.build:
                 return candidate
         return None
 
@@ -246,12 +247,12 @@ class ClassifiedVariantsExport:
         case_build = self.case_build(evaluation.get("case_id"))
         if case_build is None:
             return "case not found"
-        if case_build != GENOME_BUILD:
-            return "case not on genome build GRCh38"
+        if case_build != self.build:
+            return f"case not on genome build {ASSEMBLIES[self.build]}"
         variant_obj = self.evaluated_variant(evaluation)
         if variant_obj is None:
             return "variant not found"
-        identifier = variant_identifier(variant_obj, GENOME_BUILD)
+        identifier = locus_identifier(variant_obj)
         if identifier is None:
             return "not a small variant that can be named chr-pos-ref-alt"
         locus = loci.setdefault(identifier, {"variant": variant_obj, "evals": []})
@@ -262,6 +263,7 @@ class ClassifiedVariantsExport:
 def export_classified_variants(
     adapter,
     institute_id: Optional[str] = None,
+    build: str = "38",
     with_criterion_comments: bool = False,
     export_date: Optional[datetime.date] = None,
 ) -> dict:
@@ -270,6 +272,8 @@ def export_classified_variants(
     Args:
         adapter: a MongoAdapter
         institute_id: only export evaluations made in this institute
+        build: the genome build to export, "37" or "38"; evaluations of cases on the other
+            build are skipped
         with_criterion_comments: add the free-text comments of the ACMG criteria
         export_date: the date of the export, default today
 
@@ -277,13 +281,15 @@ def export_classified_variants(
         the export document
     """
     export_date = export_date or datetime.date.today()
-    exporter = ClassifiedVariantsExport(adapter, with_criterion_comments=with_criterion_comments)
+    exporter = ClassifiedVariantsExport(
+        adapter, build=build, with_criterion_comments=with_criterion_comments
+    )
     return {
         "format": FORMAT,
         "source": {
             "system": "scout",
             "export": f"scout exported {export_date.strftime(DATE_FORMAT)}",
-            "assembly": ASSEMBLY,
+            "assembly": ASSEMBLIES[build],
         },
         "variants": exporter.variants(institute_id=institute_id),
     }
