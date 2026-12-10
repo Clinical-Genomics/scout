@@ -20,6 +20,7 @@ from .mongo_extension import MongoDB
 from .panelapp_extension import PanelAppClient
 from .phenopacket_extension import PhenopacketAPI
 from .rerunner_extension import RerunnerError, RerunnerService
+from .variant_library_extension import VariantLibrary
 
 store = MongoAdapter()
 clinvar_api = ClinVarApi()
@@ -39,3 +40,4 @@ bionano_access = BioNanoAccessAPI()
 chanjo_report = ChanjoReport()
 chanjo2 = Chanjo2Client()
 panelapp = PanelAppClient()
+variant_library = VariantLibrary()

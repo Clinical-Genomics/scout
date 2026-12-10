@@ -117,6 +117,7 @@ nav:
           - Loqusdb integration: 'admin-guide/loqusdb_integration.md'
           - Gens integration: 'admin-guide/gens_integration.md'
           - Scout REViewer Service integration: 'admin-guide/reviewer_service.md'
+          - Variant Library integration: 'admin-guide/variant_library_integration.md'
           - BioNano Genomics Access FSHD integration: 'admin-guide/bionano_access_integration.md'
           - Matchmaker Exchange integration: 'admin-guide/matchmaker_exchange_integration.md'
       - Indexes: 'admin-guide/indexes.md'
