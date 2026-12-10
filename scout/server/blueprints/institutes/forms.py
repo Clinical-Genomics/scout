@@ -125,6 +125,8 @@ class InstituteForm(FlaskForm):
 
     check_show_all_vars = BooleanField("Preselect 'Include variants only present in unaffected'")
 
+    variant_library = BooleanField("Link variants to Variant Library")
+
     soft_filters = NonValidatingSelectMultipleField(
         "Default soft filters", validators=[validators.Optional()]
     )

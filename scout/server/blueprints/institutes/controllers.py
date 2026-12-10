@@ -813,6 +813,17 @@ def get_admin_setting(field_name: str, form: MultiDict) -> Optional[str]:
     return form.get(field_name)
 
 
+def get_admin_checkbox(field_name: str, form: MultiDict) -> Optional[bool]:
+    """
+    Return the state of a checkbox for an admin-only settings key.
+    For unprivileged users the value is set to None, leaving the setting unchanged.
+    """
+    if current_user.is_admin is False:
+        return None
+
+    return form.get(field_name) is not None
+
+
 def get_show_all_cases_status(form: MultiDict) -> Optional[List[str]]:
     """Return case statuses to always display.."""
 
@@ -887,6 +898,7 @@ def update_institute_settings(store: MongoAdapter, institute_obj: Dict, form: Mu
         clinvar_submitters=get_clinvar_submitters(form),
         soft_filters=get_admin_setting_list(field_name="soft_filters", form=form),
         variant_dismiss_tags=get_admin_setting_list(field_name="variant_dismiss_tags", form=form),
+        variant_library=get_admin_checkbox(field_name="variant_library", form=form),
     )
     return updated_institute
 
