@@ -546,16 +546,3 @@
   >{{ panel.panel_name }}</a>&nbsp;&nbsp;
 {% endfor %}
 {% endmacro %}
-
-{% macro variant_library_buttons(variant_library) %}
-  {% if variant_library %}
-    <div class="row mb-2">
-      <div class="col-12">
-        <a class="btn btn-secondary text-white" href="{{ variant_library.classify }}" rel="noopener" target="_blank"
-           title="Visit Variant Library classification page">Variant Library classification page</a>
-        <a class="btn btn-secondary text-white" href="{{ variant_library.view }}" rel="noopener" target="_blank"
-           title="Open this variant in Variant Library">View in Variant Library</a>
-      </div>
-    </div>
-  {% endif %}
-{% endmacro %}

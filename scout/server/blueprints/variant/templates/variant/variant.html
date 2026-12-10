@@ -2,7 +2,7 @@
 {% from "variant/buttons.html" import database_buttons %}
 {% from "utils.html" import activity_panel, comments_panel, pedigree_panel %}
 {% from "variants/utils.html" import compounds_table, variant_norm_rank_score, variant_rank_score %}
-{% from "variant/utils.html" import causative_button, genes_panel, modal_causative, overlapping_panel, pin_button, proteins_panel, variant_library_buttons, transcripts_panel, custom_annotations, gene_panels %}
+{% from "variant/utils.html" import causative_button, genes_panel, modal_causative, overlapping_panel, pin_button, proteins_panel, transcripts_panel, custom_annotations, gene_panels %}
 {% from "variant/tx_overview.html" import disease_associated, transcripts_overview %}
 {% from "variant/gene_disease_relations.html" import autozygosity_panel, genemodels_panel, inheritance_panel, orpha_omim_phenotypes %}
 {% from "variant/variant_details.html" import conservations, frequencies, gtcall_panel, mappability, observations_panel, old_observations, severity_list, str_db_card %}
@@ -81,8 +81,6 @@
     {% endif %}
 
     <div class="row"><div class="col-12">{{ matching_variants(managed_variant, causatives, variant.matching_ranked) }}</div></div>
-
-    {{ variant_library_buttons(variant_library) }}
 
     <div class="row">
       <div class="col-lg-3 col-md-6">
@@ -390,7 +388,7 @@
         </div>
       </ul>
       {% if variant.category != "str" %}
-        {{ database_buttons(variant) }}
+        {{ database_buttons(variant, variant_library) }}
       {% endif %}
       {{ alignments(institute, case, variant, current_user, config, igv_tracks, has_rna_tracks) }}
 
