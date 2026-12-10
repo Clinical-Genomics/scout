@@ -17,6 +17,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
 - Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
+- A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
+- gnomAD pext mean IGV track (proportion expressed across transcripts, mean over GTEx tissues), shown by default. Custom IGV tracks from the config can set `height`, `min`, `max`, `autoscale` and `color`, e.g. for pext tissue tracks (#6807)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -43,6 +45,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant pages load the loqusdb local observations table after the page is shown, so slow loqusdb requests no longer hold up the page or the reload after saving. Loqusdb errors are shown in the table instead of being flashed on the next page (#6791)
 - The variant tag, AMP and ESCAT tier, dismiss and mosaic tag forms on variant pages save without reloading the page, and confirm with a message and an updated activity panel (#6794)
 - Variants list pages fetch only the needed fields of gene panels, and the latest panel version without reading every older version (#6797)
+- Replace the SPIDEX variant filter with a SpliceAI score threshold (#6788)
 - Variants list pages show the current gene symbol, OMIM phenotypes and incomplete penetrance for variant genes, fetched in one query per page, as the variant page does. Previously missing values were looked up gene by gene with transcripts on every page load, and saved on SNV and cancer variants only. STR variants loaded before Scout 4.105 with HGNC ids only get their genes saved once, the first time they are listed (#6798)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
@@ -64,7 +67,10 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - A variant missing from a loqusdb instance with a description showed N/A instead of 0 observations, and a missing loqusdb instance with a description raised an error (#6791)
 - Variant updates (tags, tiers, dismissal, mosaic tags, classifications) are refused for a variant that doesn't belong to the case in the URL (#6794)
 - Variant activity showed "did %s for" for events without a description, instead of the event name (#6794)
-
+- Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
+- Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
+- Cancer SNV variant gene information now uses the case genome build (#6804)
+ 
 ## [4.116]
 ### Added
 - Reintroduced the ability to delete ClinVar submissions from the ClinVar portal using the API (#6643)
