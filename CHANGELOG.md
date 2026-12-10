@@ -20,6 +20,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
 - gnomAD pext mean IGV track (proportion expressed across transcripts, mean over GTEx tissues), shown by default. Custom IGV tracks from the config can set `height`, `min`, `max`, `autoscale` and `color`, e.g. for pext tissue tracks (#6807)
 - CNV classification of copy number losses and gains following the ACMG/ClinGen technical standards (Riggs et al. 2020), from a Classify CNV button on the SV variant page. Stored as ACMG evaluations, setting the variant's ACMG classification, with hints on overlapping genes and ClinGen dosage sensitive genes and regions (#6784)
+- SV and MEI variants lists show badges for ACMG and CNV classifications of the same variant in other cases, like the SNV variants list (#6784)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)

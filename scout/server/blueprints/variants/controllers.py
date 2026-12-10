@@ -152,6 +152,22 @@ def set_overlapping_variants(variant_obj: dict, limit_samples: list):
     variant_obj["overlapping_outliers"] = list(overlapping_outliers) or None
 
 
+def set_other_case_evaluations(store: MongoAdapter, variant_obj: dict, case_obj: dict):
+    """Set the ACMG evaluations of the variant made in other cases, for the variants list badges.
+
+    Includes both SNV (Richards et al. 2015) and CNV (Riggs et al. 2020) evaluations, which share
+    the ACMG classes.
+    """
+    evaluations = []
+    for evaluation_obj in store.get_evaluations(variant_obj):
+        if evaluation_obj["case_id"] == case_obj["_id"]:
+            continue
+        evaluation_obj["classification"] = ACMG_COMPLETE_MAP.get(evaluation_obj["classification"])
+        evaluations.append(evaluation_obj)
+
+    variant_obj["evaluations"] = evaluations
+
+
 def variants(
     store,
     institute_obj,
@@ -178,19 +194,8 @@ def variants(
     for variant_obj in variant_res:
         set_overlapping_variants(variant_obj=variant_obj, limit_samples=case_affected_inds)
 
-        evaluations = []
         is_research = variant_obj["variant_type"] == "research"
-        # Get previous ACMG evaluations of the variant from other cases
-        for evaluation_obj in store.get_evaluations(variant_obj):
-            if evaluation_obj["case_id"] == case_obj["_id"]:
-                continue
-
-            classification = evaluation_obj["classification"]
-
-            evaluation_obj["classification"] = ACMG_COMPLETE_MAP.get(classification)
-            evaluations.append(evaluation_obj)
-
-        variant_obj["evaluations"] = evaluations
+        set_other_case_evaluations(store, variant_obj, case_obj)
 
         variant_obj["dismissals"] = store.get_dismissals(
             variant_obj["variant_id"], exclude_case=case_obj["_id"]
@@ -370,6 +375,7 @@ def sv_mei_variants(
     case_affected_inds: list[str] = store._find_affected(case_obj)
     for variant_obj in variants_query.skip(skip_count).limit(per_page):
         set_overlapping_variants(variant_obj=variant_obj, limit_samples=case_affected_inds)
+        set_other_case_evaluations(store, variant_obj, case_obj)
 
         # show previous classifications for research variants
         clinical_var_obj = variant_obj

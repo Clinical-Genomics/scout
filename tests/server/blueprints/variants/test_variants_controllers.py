@@ -730,6 +730,64 @@ def test_sv_variants_research_shadow_clinical_assessments(
     assert any([variant.get("clinical_assessments") for variant in res_variants])
 
 
+def test_sv_variants_other_case_evaluations(
+    app, mocker, real_variant_database, institute_obj, case_obj, user_obj
+):
+    """Test that SNV and CNV (Riggs) ACMG evaluations from other cases are shown on SV lists."""
+    mocker.patch(
+        "scout.server.blueprints.variants.controllers.user_institutes",
+        return_value=[{"_id": "cust000"}],
+    )
+
+    # GIVEN a db with an SV
+    adapter = real_variant_database
+    variant_obj = adapter.variant_collection.find_one(
+        {"case_id": case_obj["_id"], "variant_type": "clinical"}
+    )
+    adapter.variant_collection.update_one(
+        {"_id": variant_obj["_id"]}, {"$set": {"category": "sv", "sub_category": "del"}}
+    )
+
+    # GIVEN a CNV and an SNV evaluation of that variant in another case
+    other_case_obj = {**case_obj, "_id": "other_case"}
+    adapter.submit_evaluation(
+        variant_obj=variant_obj,
+        user_obj=user_obj,
+        institute_obj=institute_obj,
+        case_obj=other_case_obj,
+        link="cnv_link",
+        criteria=[{"term": "2A", "points": 1}],
+        classification_type="cnv_loss",
+    )
+    adapter.submit_evaluation(
+        variant_obj=variant_obj,
+        user_obj=user_obj,
+        institute_obj=institute_obj,
+        case_obj=other_case_obj,
+        link="snv_link",
+        classification="likely_pathogenic",
+    )
+    # GIVEN an evaluation in the case itself, which has its own badge
+    adapter.submit_evaluation(
+        variant_obj=variant_obj,
+        user_obj=user_obj,
+        institute_obj=institute_obj,
+        case_obj=case_obj,
+        link="case_link",
+        classification="benign",
+    )
+
+    # WHEN preparing the SV list
+    variants_query_res = adapter.variants(case_obj["_id"], query={}, category="sv")
+    res = sv_mei_variants(adapter, institute_obj, case_obj, variants_query_res)
+
+    # THEN both evaluations from the other case are set for the list badges
+    res_variant = next(var for var in res["variants"] if var["_id"] == variant_obj["_id"])
+    assert sorted(
+        evaluation["classification"]["short"] for evaluation in res_variant["evaluations"]
+    ) == ["LP", "P"]
+
+
 def test_match_gene_txs_variant_txs():
     """Test function matching gene and variant transcripts to export variants to file"""
 
