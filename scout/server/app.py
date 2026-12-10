@@ -179,6 +179,10 @@ def configure_extensions(app):
         LOG.info("Enable Phenopacket API")
         extensions.phenopacketapi.init_app(app)
 
+    if app.config.get("VARIANT_LIBRARY_URL"):
+        LOG.info("Enable Variant Library links")
+        extensions.variant_library.init_app(app)
+
     if app.config.get("BIONANO_ACCESS"):
         LOG.info("Enable BioNano Access API")
         extensions.bionano_access.init_app(app)
