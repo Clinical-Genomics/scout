@@ -45,9 +45,13 @@ It is possible to locally mirror only some of the files, and give URLs for other
 ### Custom tracks
 
 One or more custom tracks could be additionally loaded and visualized in the Scout IGV browser by including them in the general Scout configuration file.
+Tracks can be given as URLs or as paths to local files on the Scout server.
+
+`CUSTOM_IGV_TRACKS` and `CLOUD_IGV_TRACKS` are two names for the same setting: `CLOUD_IGV_TRACKS` is the older name, from before local files were supported, and is still read. Scout reads only one of them, and `CUSTOM_IGV_TRACKS` takes precedence, so if both are set the tracks in `CLOUD_IGV_TRACKS` are ignored. Use one of them, and add more groups of tracks to its list.
+
 To add a public track of [type "variant"][igv_variant_track] to Scout use the following example line:
 ```
-CLOUD_IGV_TRACKS = [
+CUSTOM_IGV_TRACKS = [
     {
         "name": "custom_public_bucket",
         "access": "public",
@@ -65,7 +69,7 @@ CLOUD_IGV_TRACKS = [
 ]
 ```
 
-Tracks of type "wig" can also set `min`, `max`, `autoscale` and `color`. For example, to let users choose gnomAD pext tracks for single tissues, which UCSC provides for 50 GTEx tissues in `https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/` (and `.../gbdb/hg19/...`):
+Tracks of type "wig" can also set `min`, `max`, `autoscale` and `color`. For example, to let users choose gnomAD pext tracks for single tissues, which UCSC provides for 50 GTEx tissues in `https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/` (and `.../gbdb/hg19/...`), add a group like this to your existing list:
 ```
 CUSTOM_IGV_TRACKS = [
     {
