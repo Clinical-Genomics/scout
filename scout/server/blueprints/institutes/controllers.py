@@ -1,9 +1,21 @@
 # -*- coding: utf-8 -*-
+import csv
 import datetime
+import decimal
+import io
 import logging
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple
+from urllib.parse import unquote
 
-from flask import Response, current_app, flash, request, url_for
+from flask import (
+    Response,
+    current_app,
+    flash,
+    request,
+    send_file,
+    stream_with_context,
+    url_for,
+)
 from flask_login import current_user
 from pymongo import ASCENDING, DESCENDING
 from pymongo.cursor import Cursor
@@ -11,8 +23,13 @@ from werkzeug.datastructures import Headers, MultiDict
 
 from scout.adapter.mongo.base import MongoAdapter
 from scout.constants import (
+    ACMG_COMPLETE_MAP,
+    ACMG_MAP,
+    CALLERS,
     CANCER_PHENOTYPE_MAP,
     CASE_STATUSES,
+    CCV_COMPLETE_MAP,
+    CCV_MAP,
     DATE_DAY_FORMATTER,
     ID_PROJECTION,
     PHENOTYPE_GROUPS,
@@ -35,13 +52,28 @@ from scout.server.utils import (
     user_institutes,
 )
 
-from .forms import BeaconDatasetForm, CaseFilterForm
+from .forms import (
+    DEFAULT_VALIDATION,
+    BeaconDatasetForm,
+    CaseFilterForm,
+    InstituteVariantsFilterForm,
+)
 
 LOG = logging.getLogger(__name__)
 
 
 # Do not assume all cases have a valid track set
 TRACKS = {None: "Rare Disease", "rare": "Rare Disease", "cancer": "Cancer"}
+
+VARIANT_PAGE_BY_CATEGORY = {
+    "cancer": "variant.cancer_variant",
+    "cancer_sv": "variant.sv_variant",
+    "fusion": "variant.variant",
+    "mei": "variant.variant",
+    "snv": "variant.variant",
+    "str": "variant.variant",
+    "sv": "variant.sv_variant",
+}
 
 # These events are registered both for a case and a variant of the same case
 VAR_SPECIFIC_EVENTS = [
@@ -116,29 +148,6 @@ def get_timeline_data(limit):
     return timeline_results
 
 
-def verified_stats(institute_id, verified_vars):
-    """Create content to be displayed on institute verified page, stats chart
-
-    Args:
-        institute_id(str): institute["_id"] value
-        verified_vars(list): a list of verified varianst (True positive or False Positive)
-
-    Returns:
-        stats(tuple) -> True positives, False positives, validation unknown
-
-    """
-    true_pos = 0
-    false_pos = 0
-    for var in verified_vars:
-        if var.get("validation") == "True positive":
-            true_pos += 1
-        else:
-            false_pos += 1
-
-    n_validations_ordered = len(list(store.validations_ordered(institute_id)))
-    return true_pos, false_pos, n_validations_ordered - (true_pos + false_pos)
-
-
 def decorate_institute_variant(variant_obj: dict) -> Optional[dict]:
     """Fetch data relative to causative/verified variants to be displayed in the institute pages."""
 
@@ -210,52 +219,413 @@ def variants_to_managed_variants(
     return managed_lines
 
 
-def causatives(institute_obj, request):
-    """Create content to be displayed on institute causatives page
+INSTITUTE_VARIANTS_PER_PAGE = 50
+INSTITUTE_VARIANTS_EXPORT_BATCH = 1000
+INSTITUTE_VARIANT_LISTINGS = ["causatives", "verified"]
+NON_QUERY_FIELDS = [
+    "analysis_type",
+    "case_name",
+    "clinvar",
+    "institute",
+    "search",
+    "sort",
+    "validation",
+]
+INSTITUTE_VARIANTS_CSV_HEADER = [
+    "Institute",
+    "Case",
+    "Case status",
+    "Variant",
+    "Chromosome",
+    "Position",
+    "End",
+    "Reference",
+    "Alternative",
+    "Category",
+    "Sub-category",
+    "Variant type",
+    "Genes",
+    "HGVS[c]",
+    "HGVS[p]",
+    "Functional annotation",
+    "Rank score",
+    "CADD score",
+    "REVEL score",
+    "SpliceAI DS max",
+    "QUAL",
+    "FILTER",
+    "Callers",
+    "Genotypes (GT:GQ:DP)",
+    "ACMG",
+    "ClinGen-CGC-VICC",
+    "Verification",
+    "Partial causative",
+    "ClinVar submission",
+    "Date",
+    "User",
+    "Link",
+]
+
+
+def institute_variants_filter_form(
+    store: MongoAdapter, institute_id: str, listing: str, args: MultiDict
+) -> Tuple[InstituteVariantsFilterForm, List[str]]:
+    """Build the causatives/verified filter form from request args.
 
     Args:
-        institute_obj(dict) An institute object
-        request(flask.request) request sent by user's browser
+        store: the database adapter
+        institute_id: the institute of the page URL, selected when no institute is given
+        listing: "causatives" or "verified"
+        args: request args; when empty, form defaults are used
 
     Returns:
-        causatives(list of dictionaries)
+        the processed form and the institute ids the current user may search
     """
-    # Retrieve variants grouped by case
-    query = request.args.get("query", "")
-    hgnc_id = None
-    if "|" in query:
-        # filter accepts an array of IDs. Provide an array with one ID element
-        try:
-            hgnc_id = [int(query.split(" | ", 1)[0])]
-        except ValueError:
-            flash("Provided gene info could not be parsed!", "warning")
+    user_institute_objs = sorted(
+        user_institutes(store, current_user), key=lambda inst: inst["display_name"].lower()
+    )
+    user_institute_ids = [inst["_id"] for inst in user_institute_objs]
 
-    causatives = []
+    form = InstituteVariantsFilterForm(formdata=args or None)
+    form.institute.choices = [
+        (inst["_id"], f"{inst['display_name']} ({inst['_id']})") for inst in user_institute_objs
+    ]
+    if not args and listing == "verified":
+        form.validation.data = DEFAULT_VALIDATION
 
-    for variant_obj in store.institute_causatives(institute_obj=institute_obj, limit_genes=hgnc_id):
-        decorated_variant = decorate_institute_variant(variant_obj)
-        if decorated_variant:
-            causatives.append(variant_obj)
+    selected = [inst_id for inst_id in form.institute.data or [] if inst_id in user_institute_ids]
+    form.institute.data = selected or [institute_id]
 
-    return causatives
+    panel_display_names = store.institutes_panel_display_names(form.institute.data)
+    form.gene_panels.choices = sorted(
+        panel_display_names.items(), key=lambda panel: panel[1].lower()
+    )
+
+    return form, form.institute.data
 
 
-def verified_vars(institute_id):
-    """Create content to be displayed on institute verified page
+def _form_query(form: InstituteVariantsFilterForm) -> dict:
+    """Return the variant query values of a validated filter form, with decimals as floats."""
+    query = {}
+    for key, value in form.data.items():
+        if key in NON_QUERY_FIELDS or value in (None, "", [], False):
+            continue
+        query[key] = float(value) if isinstance(value, decimal.Decimal) else value
+    return query
+
+
+def _case_name_matches(case_obj: dict, case_name: Optional[str]) -> bool:
+    """Return True if a case display name contains a search string, ignoring case."""
+    if not case_name:
+        return True
+    return case_name.strip().lower() in case_obj.get("display_name", "").lower()
+
+
+def _case_has_analysis_type(case_obj: dict, analysis_types: Optional[List[str]]) -> bool:
+    """Return True if any individual of a case has one of the analysis types, as on the cases page."""
+    if not analysis_types:
+        return True
+    return any(
+        ind.get("analysis_type") in analysis_types for ind in case_obj.get("individuals", [])
+    )
+
+
+def _event_in_date_range(
+    event: Optional[dict], date_from: Optional[datetime.date], date_to: Optional[datetime.date]
+) -> bool:
+    """Return True if an event falls within an inclusive date range.
+    Records without an event fall outside of any range that is set."""
+    if not date_from and not date_to:
+        return True
+    if not event or not event.get("date"):
+        return False
+    event_day = event["date"].date()
+    return (not date_from or event_day >= date_from) and (not date_to or event_day <= date_to)
+
+
+def _sort_institute_variants(light_variants: List[dict], records: Dict[str, dict], sort: str):
+    """Sort variants, holding only the fields needed for sorting, in place."""
+
+    def event_date(variant: dict) -> datetime.datetime:
+        event = records[variant["_id"]].get("event") or {}
+        return event.get("date") or datetime.datetime.min
+
+    if sort == "date_asc":
+        light_variants.sort(key=event_date)
+    elif sort in ["rank_score", "cadd_score"]:
+        light_variants.sort(key=event_date, reverse=True)
+        light_variants.sort(
+            key=lambda var: var.get(sort) if var.get(sort) is not None else float("-inf"),
+            reverse=True,
+        )
+    elif sort == "case":
+        light_variants.sort(key=event_date, reverse=True)
+        light_variants.sort(
+            key=lambda var: records[var["_id"]]["case_obj"].get("display_name", "").lower()
+        )
+    else:
+        light_variants.sort(key=event_date, reverse=True)
+
+
+def _verification_stats(light_variants: List[dict]) -> Tuple[int, int, int]:
+    """Count true positives, false positives and other verification statuses."""
+    true_pos = sum(1 for var in light_variants if var.get("validation") == "True positive")
+    false_pos = sum(1 for var in light_variants if var.get("validation") == "False positive")
+    return true_pos, false_pos, len(light_variants) - true_pos - false_pos
+
+
+def _filtered_institute_variants(
+    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: List[str]
+) -> Tuple[List[dict], Dict[str, dict], Dict[str, dict], Optional[Tuple[int, int, int]]]:
+    """Return sorted, filtered variants with only the fields needed to sort and count them.
+
+    Returns:
+        the sorted variant stubs, the records (case, event) by variant id, ClinVar statuses
+        when they were needed for filtering, and verification stats for the verified listing
+    """
+    if listing == "causatives":
+        records = store.institute_causative_records(institute_ids)
+    else:
+        records = store.institute_verified_records(institute_ids)
+
+    variant_ids = [
+        variant_id
+        for variant_id, record in records.items()
+        if _case_name_matches(record["case_obj"], form.case_name.data)
+        and _case_has_analysis_type(record["case_obj"], form.analysis_type.data)
+        and _event_in_date_range(record.get("event"), form.date_from.data, form.date_to.data)
+    ]
+    mongo_query = store.institute_variants_query(variant_ids, _form_query(form))
+    light_variants = list(
+        store.variant_collection.find(
+            mongo_query, projection={"rank_score": 1, "cadd_score": 1, "validation": 1}
+        )
+    )
+
+    clinvar_statuses = {}
+    if form.clinvar.data:
+        clinvar_statuses = store.variants_clinvar_status([var["_id"] for var in light_variants])
+        in_submission = form.clinvar.data == "submitted"
+        light_variants = [
+            var for var in light_variants if (var["_id"] in clinvar_statuses) is in_submission
+        ]
+
+    stats = _verification_stats(light_variants) if listing == "verified" else None
+    if form.validation.data:
+        light_variants = [
+            var for var in light_variants if var.get("validation") in form.validation.data
+        ]
+
+    _sort_institute_variants(light_variants, records, form.sort.data)
+    return light_variants, records, clinvar_statuses, stats
+
+
+def _decorated_institute_variants(
+    store: MongoAdapter,
+    variant_ids: List[str],
+    records: Dict[str, dict],
+    clinvar_statuses: Optional[Dict[str, dict]] = None,
+) -> List[dict]:
+    """Fetch and decorate variants for display or export, keeping the order of variant_ids."""
+    variants_by_id = {
+        var["_id"]: var for var in store.variant_collection.find({"_id": {"$in": variant_ids}})
+    }
+    if clinvar_statuses is None or not all(vid in clinvar_statuses for vid in variant_ids):
+        clinvar_statuses = store.variants_clinvar_status(variant_ids)
+
+    variants = []
+    for variant_id in variant_ids:
+        variant_obj = variants_by_id.get(variant_id)
+        if variant_obj is None:
+            continue
+        record = records[variant_id]
+        variant_obj["case_obj"] = record["case_obj"]
+        variant_obj["is_partial_causative"] = record.get("partial", False)
+        variant_obj["listing_event"] = record.get("event")
+        variant_obj["clinvar_submission"] = clinvar_statuses.get(variant_id)
+        variants.append(decorate_institute_variant(variant_obj))
+    return variants
+
+
+def institute_variants(
+    store: MongoAdapter,
+    listing: str,
+    form: InstituteVariantsFilterForm,
+    institute_ids: List[str],
+    page: int = 1,
+    per_page: int = INSTITUTE_VARIANTS_PER_PAGE,
+) -> dict:
+    """Return a page of filtered causative or verified variants, with the total count.
 
     Args:
-        institute_id(str): institute["_id"] value
+        store: the database adapter
+        listing: "causatives" or "verified"
+        form: a validated filter form
+        institute_ids: institutes to collect variants from
+        page: 1-based page number
+        per_page: variants per page
 
     Returns:
-        verified(list): list of variant objects (True positive or False Positive)
+        dict with variants, result_size, page and (verified listing only) verified_stats
     """
-    verified = []
-    for variant_obj in store.verified(institute_id=institute_id):
-        decorated_variant = decorate_institute_variant(variant_obj)
-        if decorated_variant:
-            verified.append(variant_obj)
+    light_variants, records, clinvar_statuses, stats = _filtered_institute_variants(
+        store, listing, form, institute_ids
+    )
+    result_size = len(light_variants)
+    last_page = max(1, -(-result_size // per_page))
+    page = min(max(page, 1), last_page)
+    page_ids = [var["_id"] for var in light_variants[(page - 1) * per_page : page * per_page]]
 
-    return verified
+    return {
+        "variants": _decorated_institute_variants(store, page_ids, records, clinvar_statuses),
+        "result_size": result_size,
+        "page": page,
+        "verified_stats": stats,
+    }
+
+
+def _iter_export_variants(
+    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: List[str]
+) -> Iterator[dict]:
+    """Yield all filtered variants, decorated, in batches."""
+    light_variants, records, clinvar_statuses, _ = _filtered_institute_variants(
+        store, listing, form, institute_ids
+    )
+    variant_ids = [var["_id"] for var in light_variants]
+    for start in range(0, len(variant_ids), INSTITUTE_VARIANTS_EXPORT_BATCH):
+        batch = variant_ids[start : start + INSTITUTE_VARIANTS_EXPORT_BATCH]
+        yield from _decorated_institute_variants(store, batch, records, clinvar_statuses or None)
+
+
+def _variant_callers(variant: dict) -> str:
+    """Return the callers of a variant with their filter status, e.g. "GATK:Pass"."""
+    caller_statuses = []
+    for caller in CALLERS.get(variant.get("category"), []):
+        if caller["id"] in variant:
+            caller_statuses.append(f"{caller['name']}:{variant[caller['id']]}")
+    return " | ".join(caller_statuses)
+
+
+def _variant_genotypes(variant: dict) -> str:
+    """Return the sample genotypes of a variant with genotype quality and depth."""
+    genotypes = []
+    for sample in variant.get("samples") or []:
+        genotypes.append(
+            f"{sample.get('display_name')}:{sample.get('genotype_call')}:"
+            f"{sample.get('genotype_quality', '.')}:{sample.get('read_depth', '.')}"
+        )
+    return " | ".join(genotypes)
+
+
+def _csv_value(value) -> str:
+    """Return a value as a CSV cell."""
+    if value is None:
+        return ""
+    if isinstance(value, float):
+        return str(round(value, 3))
+    return str(value)
+
+
+def institute_variant_csv_row(variant: dict) -> list:
+    """Return one CSV row for a decorated causative or verified variant."""
+    case_obj = variant["case_obj"]
+    first_rep_gene = variant.get("first_rep_gene") or {}
+    event = variant.get("listing_event") or {}
+    clinvar = variant.get("clinvar_submission") or {}
+    acmg = ACMG_MAP.get(variant.get("acmg_classification"))
+    ccv = CCV_MAP.get(variant.get("ccv_classification"))
+    page = VARIANT_PAGE_BY_CATEGORY.get(variant.get("category"), "variant.variant")
+    return [
+        _csv_value(value)
+        for value in [
+            case_obj.get("owner"),
+            case_obj.get("display_name"),
+            case_obj.get("status"),
+            variant.get("display_name"),
+            variant.get("chromosome"),
+            variant.get("position"),
+            variant.get("end"),
+            variant.get("reference"),
+            variant.get("alternative"),
+            variant.get("category"),
+            variant.get("sub_category"),
+            variant.get("variant_type"),
+            " | ".join(variant.get("hgnc_symbols") or []),
+            unquote(first_rep_gene.get("hgvs_identifier") or ""),
+            unquote(first_rep_gene.get("hgvsp_identifier") or ""),
+            " | ".join(sorted(set(variant.get("functional_annotations") or []))),
+            variant.get("rank_score"),
+            variant.get("cadd_score"),
+            variant.get("revel"),
+            " | ".join(str(score) for score in variant.get("spliceai_scores") or []),
+            variant.get("quality"),
+            " | ".join(variant.get("filters") or []),
+            _variant_callers(variant),
+            _variant_genotypes(variant),
+            ACMG_COMPLETE_MAP[acmg]["short"] if acmg else None,
+            CCV_COMPLETE_MAP[ccv]["short"] if ccv else None,
+            variant.get("validation"),
+            "yes" if variant.get("is_partial_causative") else None,
+            f"{clinvar.get('type')}:{clinvar.get('status')}" if clinvar else None,
+            event.get("date").strftime(DATE_DAY_FORMATTER) if event.get("date") else None,
+            event.get("user_name"),
+            url_for(
+                page,
+                institute_id=case_obj.get("owner"),
+                case_name=case_obj.get("display_name"),
+                variant_id=variant["_id"],
+                _external=True,
+            ),
+        ]
+    ]
+
+
+def _export_file_name(institute_ids: List[str], listing: str, extension: str) -> str:
+    """Return a file name for an export of causative or verified variants."""
+    today = datetime.datetime.now().strftime(DATE_DAY_FORMATTER)
+    return f"{'_'.join(institute_ids)}_{today}_{listing}.{extension}"
+
+
+def export_institute_variants_csv(
+    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: List[str]
+) -> Response:
+    """Stream all filtered causative or verified variants as a CSV file."""
+
+    def generate():
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(INSTITUTE_VARIANTS_CSV_HEADER)
+        for variant in _iter_export_variants(store, listing, form, institute_ids):
+            writer.writerow(institute_variant_csv_row(variant))
+            yield buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate(0)
+        yield buffer.getvalue()
+
+    headers = Headers()
+    headers.add(
+        "Content-Disposition",
+        "attachment",
+        filename=_export_file_name(institute_ids, listing, "csv"),
+    )
+    return Response(stream_with_context(generate()), mimetype="text/csv", headers=headers)
+
+
+def export_institute_variants_managed(
+    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: List[str]
+) -> Response:
+    """Return all filtered causative or verified variants as a managed variants infile."""
+    variants = list(_iter_export_variants(store, listing, form, institute_ids))
+    for variant in variants:
+        variant["institute"] = variant["case_obj"].get("owner") or variant.get("institute")
+    managed_lines = variants_to_managed_variants(variants=variants, type=listing)
+
+    return send_file(
+        io.BytesIO("\n".join(managed_lines).encode("utf-8")),
+        mimetype="text/plain",
+        as_attachment=True,
+        download_name=_export_file_name(institute_ids, listing, "txt"),
+    )
 
 
 def institutes():
@@ -367,7 +737,7 @@ def populate_institute_form(form, institute_obj):
     default_phenotypes = [choice[0].split(" ")[0] for choice in form.pheno_groups.choices]
     if institute_obj.get("phenotype_groups"):
         for key, value in institute_obj["phenotype_groups"].items():
-            if not key in default_phenotypes:
+            if key not in default_phenotypes:
                 custom_group = " ".join(
                     [key, ",", value.get("name"), "( {} )".format(value.get("abbr"))]
                 )

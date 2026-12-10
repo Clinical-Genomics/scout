@@ -20,6 +20,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
 - gnomAD pext mean IGV track (proportion expressed across transcripts, mean over GTEx tissues), shown by default. Custom IGV tracks from the config can set `height`, `min`, `max`, `autoscale` and `color`, e.g. for pext tissue tracks (#6807)
 - Buttons next to the other database links in the SNV and cancer variant page summaries, to classify and view the variant in Variant Library, for institutes with the admin institute setting "Link variants to Variant Library" on, when `VARIANT_LIBRARY_URL` is configured (GRCh38 cases only)
+- Causatives and verified variants pages are paginated and filtered on the server, with filters for institutes, variant category, analysis type, genes and panels, scores, variant quality, classification, verification, ClinVar submission and dates. They show the ClinVar submission status and when and by whom each variant was marked causative or verified, and export all matching variants as CSV or a managed variants infile (#6789)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -70,7 +71,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
 - Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
 - Cancer SNV variant gene information now uses the case genome build (#6804)
- 
+- `scout export causatives --within-days` returns the causatives marked within the given number of days, as its help says, instead of all causatives of cases with any causative event in that time (#6789)
+
 ## [4.116]
 ### Added
 - Reintroduced the ability to delete ClinVar submissions from the ClinVar portal using the API (#6643)

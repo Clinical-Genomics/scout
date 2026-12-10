@@ -1,14 +1,11 @@
 # -*- coding: utf-8 -*-
 # stdlib modules
-import datetime
 import logging
 import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 # Third party modules
 import pymongo
-
-from scout.server.utils import get_case_genome_build
 
 # Local modules
 from scout.utils.coordinates import is_par
@@ -30,11 +27,13 @@ CASE_CAUSATIVES_PROJECTION = {
     "display_name": 1,
     "genome_build": 1,
     "individuals": 1,
+    "owner": 1,
     "partial_causatives": 1,
     "rank_model_version": 1,
     "status": 1,
     "sv_rank_model_version": 1,
     "tags": 1,
+    "track": 1,
 }
 
 
@@ -126,7 +125,7 @@ class VariantHandler(VariantLoader):
             # First loop over the variants transcripts
             for transcript in variant_gene.get("transcripts", []):
                 tx_id = transcript["transcript_id"]
-                if not tx_id in transcripts_dict:
+                if tx_id not in transcripts_dict:
                     continue
 
                 # This is the common information about the transcript
@@ -378,99 +377,6 @@ class VariantHandler(VariantLoader):
             if hit["length"] == closest_length:
                 return hit
 
-    def validations_ordered(self, institute_id):
-        """Return all unique variant validations ordered for a given institute (events collection)
-
-        Args:
-            institute_id(str): institute id
-
-        Returns:
-            pymongo.cursor
-        """
-        # Build the query pipeline
-        query = {MATCHQ: {"verb": "validate", "institute": institute_id, "category": "variant"}}
-        group = {
-            "$group": {
-                "_id": {
-                    "case": "$case",
-                    "variant_id": "$variant_id",
-                },
-            }
-        }
-        sort = {"$sort": {"_id.case": 1}}  # Sort by case _id
-        return self.event_collection.aggregate([query, group, sort])
-
-    def verified(self, institute_id):
-        """Return all verified (True Positive or False positive) variants for a given institute, sorted by case _id
-
-        Args:
-            institute_id(str): institute id
-
-        Returns:
-            res(list): a list with validated variants
-        """
-        res = []
-        validate_events = self.validations_ordered(institute_id)
-        for event in validate_events:
-            case_id = event["_id"]["case"]
-            variant_id = event["_id"]["variant_id"]
-            var_obj = self.variant(case_id=case_id, document_id=variant_id)
-            CASE_VERIFIED_PROJECTION = {
-                "display_name": 1,
-                "individuals": 1,
-                "status": 1,
-                "partial_causatives": 1,
-            }
-            case_obj = self.case(case_id=case_id, projection=CASE_VERIFIED_PROJECTION)
-            if not case_obj or not var_obj:
-                continue  # Take into account that stuff might have been removed from database
-            if var_obj.get("validation") not in ["True positive", "False positive"]:
-                continue  # Not validated, or still under verification
-
-            var_obj["case_obj"] = {
-                "display_name": case_obj["display_name"],
-                "individuals": case_obj["individuals"],
-                "status": case_obj["status"],
-                "partial_causatives": case_obj.get("partial_causatives", []),
-            }
-            res.append(var_obj)
-
-        return res
-
-    def get_causatives(
-        self,
-        document_id: Optional[str] = None,
-        institute_id: Optional[str] = None,
-        case_id: Optional[str] = None,
-        build: Optional[str] = None,
-        category: Optional[list] = None,
-        within_days: Optional[int] = None,
-    ) -> List[str]:
-        """Fetch causative variants."""
-
-        def decorate_causative(var: dict):
-            case_obj = self.case(var["case_id"])
-            var["case_obj"] = case_obj
-            return var
-
-        if document_id:
-            return [self.variant(document_id)]
-
-        institutes = [{"_id": institute_id}] if institute_id else self.institutes()
-
-        causatives = [
-            decorate_causative(causative)
-            for inst in institutes
-            for causative in self.institute_causatives(
-                institute_obj=inst,
-                case_id=case_id,
-                build=build,
-                category=category,
-                within_days=within_days,
-            )
-        ]
-        return causatives
-
     def check_managed(
         self, case_obj: dict = None, limit_genes: list[int] = None, build: Optional[str] = "37"
     ):
@@ -545,66 +451,6 @@ class VariantHandler(VariantLoader):
             filters["genes.hgnc_id"] = {"$in": limit_genes}
 
         return self.variant_collection.find(filters)
-
-    def institute_causatives(
-        self,
-        institute_obj: str,
-        limit_genes: Optional[list] = None,
-        case_id: Optional[str] = None,
-        build: Optional[str] = None,
-        category: Optional[str] = None,
-        within_days: Optional[int] = None,
-    ) -> Iterable:
-        """Return all causative variants for an institute - conditionally within the provided list of genes, case_id, genome build, category, and withing a time range."""
-        query = {
-            "institute": institute_obj["_id"],
-            "verb": {"$in": ["mark_causative", "mark_partial_causative"]},
-            "category": "case",
-        }
-        if case_id:
-            query["case"] = case_id
-        if within_days:
-            days_datetime = datetime.datetime.now() - datetime.timedelta(days=within_days)
-            query["created_at"] = {"$gte": days_datetime}
-
-        case_ids = self.event_collection.distinct(
-            "case",
-            query,
-        )
-        cases = self.case_collection.find(
-            {"_id": {"$in": case_ids}}, projection=CASE_CAUSATIVES_PROJECTION
-        )
-
-        variant_to_case = {}
-        causative_ids = set()
-        for case_obj in cases:
-
-            if case_obj is None or build and get_case_genome_build(case_obj) != build:
-                continue
-
-            causatives = case_obj.get("causatives", [])
-            partials = case_obj.get("partial_causatives", {})
-
-            all_causatives = list(causatives) + list(partials.keys())
-
-            for var_id in all_causatives:
-                causative_ids.add(var_id)
-                variant_to_case[var_id] = case_obj
-
-        filters = {"_id": {"$in": list(causative_ids)}}
-        if category:
-            filters["category"] = {"$in": category}
-        if limit_genes:
-            filters["genes.hgnc_id"] = {"$in": limit_genes}
-
-        variants = self.variant_collection.find(filters)
-
-        def attach_case():
-            for var in variants:
-                var["case_obj"] = variant_to_case.get(var["_id"])
-                yield var
-
-        return attach_case()
 
     def case_matching_causatives(self, case_obj, limit_genes=None):
         """Returns the variants of a case that were marked as causatives in other cases of the same institute.
