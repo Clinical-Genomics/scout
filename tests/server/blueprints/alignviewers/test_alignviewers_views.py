@@ -190,6 +190,7 @@ def test_igv_authorized(app, user_obj, case_obj, variant_obj):
         html = resp.data.decode()
         assert "gnomAD pext mean" in html
         assert "autoscale: false" in html
+        assert 'color: "rgb(0, 90, 160)"' in html
 
 
 @responses.activate
