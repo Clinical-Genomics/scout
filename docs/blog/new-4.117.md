@@ -29,6 +29,10 @@
 * Mosaicism assessments are shown as color-coded badges.
 * STR fixes: zero motif counts, `PathologicStruc` in the newer Stranger format, decoded catalog annotations, and short variant names in Sanger orders.
 * Exact matching of caller names when parsing filtered callers.
+* SpliceAI scores, including zero and multi-gene scores, are shown in the variants list tooltips.
+* Variant updates are refused for a variant that doesn't belong to the case in the URL, and the variant activity panel shows the event name for events without a description.
+* The variant OMIM inheritance column no longer picks up models from ORPHA terms, and cancer SNV gene information uses the case genome build.
+* Restored the BLAT visible sequence view in IGV browsers with default references.
 
 ### For Scout admins
 
