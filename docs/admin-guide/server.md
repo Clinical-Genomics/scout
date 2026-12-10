@@ -105,8 +105,9 @@ CLINVAR_API_URL = "https://submit.ncbi.nlm.nih.gov/apitest/v1/submissions/"
 # SCOUT_REVIEWER_URL = "http://127.0.0.1:8000/reviewer"
 
 #
-# Cloud IGV tracks can be configured here to allow users to enable them on their IGV views.
-# CLOUD_IGV_TRACKS = [
+# Custom IGV tracks, from URLs or local files, can be configured here to allow users to enable them on their IGV views.
+# CLOUD_IGV_TRACKS is an older name for the same setting. Only one is read, CUSTOM_IGV_TRACKS if both are set.
+# CUSTOM_IGV_TRACKS = [
 #    {
 #        "name": "custom_public_bucket",
 #        "access": "public",
