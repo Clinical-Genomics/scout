@@ -53,3 +53,29 @@ def test_align_handler_custom_local_tracks():
     # With the provided track
     assert config_igv_tracks.tracks[TRACK_BUILD][0]["name"] == TRACK_NAME
     assert config_igv_tracks.tracks[TRACK_BUILD][0]["url"] == TRACK_PATH
+
+
+def test_align_handler_custom_wig_track_settings():
+    """Test that custom wig tracks keep their height, scale and color settings"""
+
+    # GIVEN app config settings with a custom bigWig track on a fixed scale
+    track = {
+        "name": "gnomAD pext Muscle - Skeletal",
+        "type": "wig",
+        "format": "bigwig",
+        "build": "38",
+        "url": "https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/Muscle_Skeletal.bw",
+        "min": 0,
+        "max": 1,
+        "autoscale": False,
+        "color": "rgb(0, 90, 160)",
+        "height": 40,
+    }
+
+    # WHEN initializing the app
+    create_app(config=dict(CUSTOM_IGV_TRACKS=[{"tracks": [track]}]))
+
+    # THEN the track keeps its height, scale and color settings
+    custom_track = config_igv_tracks.tracks["38"][0]
+    for key in ["height", "min", "max", "autoscale", "color"]:
+        assert custom_track[key] == track[key]
