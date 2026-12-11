@@ -19,6 +19,8 @@
 
 * **More variant details.** gnomAD mitochondrial homoplasmic and heteroplasmic frequencies are shown. The variant page summary has a copyable transcript HGVS for the representative transcript, also used on the cancer variant summary, and variant events in the case activity panel show gene and HGVS.
 
+* **Variant Library buttons.** For GRCh38 cases, the SNV and cancer variant page summaries have buttons next to the other database links to classify and view the variant in Variant Library, for institutes with the "Link variants to Variant Library" setting on.
+
 * **"Under verification" status.** Labs can mark that an ordered verification is in progress.
 
 ### Also included
@@ -31,6 +33,8 @@
 * Exact matching of caller names when parsing filtered callers.
 
 ### For Scout admins
+
+* To offer the Variant Library buttons, set `VARIANT_LIBRARY_URL` in the Scout config and switch on the admin institute setting "Link variants to Variant Library".
 
 * Update the indexes after installing, to add new indexes for ACMG and ClinGen-CGC-VIGG classifications:
   ```
