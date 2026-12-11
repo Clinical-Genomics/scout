@@ -345,6 +345,20 @@ class GeneHandler(object):
             )
         )
 
+    def genes_by_interval(self, chromosome: str, start: int, end: int, build: str = "37") -> list:
+        """Return genes overlapping an interval, wholly or partially."""
+
+        return list(
+            self.hgnc_collection.find(
+                {
+                    "build": str(build),
+                    "chromosome": chromosome,
+                    "start": {"$lte": end},
+                    "end": {"$gte": start},
+                }
+            ).sort("start", 1)
+        )
+
     def genes_by_alias(self, build=None, genes=None):
         """Return a dictionary with hgnc symbols as keys and a list of hgnc ids
              as value.

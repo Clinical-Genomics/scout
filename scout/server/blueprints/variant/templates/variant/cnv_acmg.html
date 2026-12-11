@@ -1,0 +1,278 @@
+{% extends "layout.html" %}
+{% from "cases/utils.html" import pretty_link_variant %}
+
+{% set read_only = evaluation and not edit %}
+
+{% block title %}
+  {{ super() }} - {{ institute.display_name }} - {{ case.display_name }} - {{ variant.display_name }} - Classify CNV
+{% endblock %}
+
+{% block top_nav %}
+  {{ super() }}
+  <li class="nav-item">
+    <a class="nav-link text-nowrap" href="{{ url_for('cases.index') }}">Institutes</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link text-nowrap" href="{{ url_for('overview.cases', institute_id=institute._id) }}">
+      {{ institute.display_name }}
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link text-nowrap" href="{{ url_for('cases.case', institute_id=institute._id, case_name=case.display_name) }}">
+      {{ case.display_name }}
+    </a>
+  </li>
+  <li class="nav-item active d-flex align-items-center">
+    <span class="navbar-text">{{ variant.display_name|truncate(20, True) }}</span>
+  </li>
+{% endblock %}
+
+{% macro hints_card() %}
+  <div class="card mt-3">
+    <div class="card-body">
+      <h5>Hints</h5>
+      <div>
+        {{ hints.chromosome }}:{{ hints.start }}-{{ hints.end }}
+        ({{ "{:,}".format(hints.end - hints.start + 1) }} bp).
+        <strong>{{ hints.nr_genes }}</strong> gene{{ "s" if hints.nr_genes != 1 }} in Scout's gene collection overlap the interval,
+        suggesting <span class="badge bg-info">{{ hints.gene_number_criterion }}</span>.
+        <span class="text-muted">Section 3 counts protein-coding RefSeq genes, while Scout's gene collection may include other HGNC genes, so check the count.</span>
+      </div>
+      {% if hints.dosage_features %}
+        <div class="mt-2">ClinGen dosage sensitivity curations overlapping the interval:</div>
+        <div class="table-responsive">
+          <table class="table table-sm mt-1" id="cnv-dosage-hints">
+            <thead>
+              <tr>
+                <th>Gene/region</th>
+                <th>Overlap</th>
+                <th>Haploinsufficiency</th>
+                <th>Triplosensitivity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for feature in hints.dosage_features %}
+                <tr>
+                  <td>
+                    {% if feature.kind == "gene" %}
+                      <a href="{{ url_for('genes.gene', hgnc_id=feature.hgnc_id) }}" target="_blank" rel="noopener">{{ feature.name }}</a>
+                    {% else %}
+                      <a href="{{ url_for('regions.isca_region', isca_id=feature.isca_id) }}" target="_blank" rel="noopener">{{ feature.name }}</a>
+                      <span class="text-muted small">{{ feature.isca_id }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if feature.overlap == "complete" %}
+                      <span class="badge bg-secondary" data-bs-toggle="tooltip" title="The {{ feature.kind }} is wholly contained in the CNV">Complete</span>
+                    {% elif feature.overlap == "within" %}
+                      <span class="badge bg-light text-dark" data-bs-toggle="tooltip" title="The CNV lies within the {{ feature.kind }}">CNV within</span>
+                    {% else %}
+                      <span class="badge bg-light text-dark" data-bs-toggle="tooltip" title="One breakpoint lies within the {{ feature.kind }}">Partial</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ feature.haploinsufficiency or "-" }}</td>
+                  <td>{{ feature.triplosensitivity or "-" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="mt-2 text-muted">No genes or regions with established, emerging or unlikely ClinGen dosage sensitivity overlap the interval.</div>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% block content_main %}
+  <div class="container mt-3 mb-5 pb-5">
+    <form action="{{ url_for('variant.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" method="POST">
+      <input type="hidden" name="classification_type" value="{{ classification_type }}">
+      <div class="card mt-3">
+        <div class="card-body">
+          <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+            <h4>
+              ACMG/ClinGen CNV classification
+              <a href="{{ CNV_ACMG_REFERENCE }}" class="fs-6" target="_blank" rel="noopener noreferrer">Riggs et al. 2020</a>
+            </h4>
+            <div class="btn-group" role="group" aria-label="CNV type">
+              {% for type_key, cnv_type in CNV_TYPES.items() %}
+                {% if read_only or evaluation %}
+                  <span class="btn btn-sm {{ 'btn-primary' if type_key == classification_type else 'btn-outline-secondary disabled' }}">{{ cnv_type.label }}</span>
+                {% else %}
+                  <a class="btn btn-sm {{ 'btn-primary' if type_key == classification_type else 'btn-outline-primary' }}"
+                     href="{{ url_for('variant.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id, type=type_key) }}">{{ cnv_type.label }}</a>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          {% if evaluation %}
+            <h5 class="mt-2">
+              {{ evaluation.classification.label }}
+              <span class="badge bg-info ms-2">{{ evaluation.classification.short|safe }}</span>
+              <span class="badge rounded-pill bg-secondary ms-1">Score {{ evaluation.cnv_acmg.points }}</span>
+            </h5>
+            On case {{ case.display_name }}. Variant {{ pretty_link_variant(variant, case) }}.<br>
+            By {{ evaluation.user_name }} on {{ evaluation.created_at.date() }}
+            {% if not edit %}
+              <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ url_for('variant.evaluation', evaluation_id=evaluation._id, edit=True) }}">Edit</a>
+            {% endif %}
+          {% else %}
+            <div class="small text-muted">
+              Variant type {{ variant.sub_category|upper }}. Check the criteria that apply and adjust the points within the allowed range.
+              Criteria that may not be combined are unchecked automatically, as in the
+              <a href="{{ CNV_CALC_URL }}" target="_blank" rel="noopener noreferrer">ClinGen CNV Pathogenicity Calculator</a>.
+            </div>
+          {% endif %}
+          <div id="conflicts_div" class="bg-warning mt-2"></div>
+        </div>
+      </div>
+
+      {% if hints %}
+        {{ hints_card() }}
+      {% endif %}
+
+      {% for section in CRITERIA.values() %}
+        <div class="card mt-3">
+          <div class="card-body">
+            <h5>{{ section.title }}</h5>
+            {% if section.note %}<div class="small text-muted">{{ section.note }}</div>{% endif %}
+            <ul class="list-group mt-2">
+              {% for code, criterion in section.criteria.items() %}
+                {% set saved = evaluation.criteria.get(code) if evaluation else None %}
+                {% set fixed = criterion.min == criterion.max %}
+                <li class="list-group-item" id="row-{{ code }}">
+                  <div class="row align-items-center">
+                    <div class="col-md-7 col-12">
+                      <span class="badge bg-info me-1">{{ code }}</span>
+                      {{ criterion.description|safe }}
+                      {% if hints and hints.gene_number_criterion == code %}
+                        <span class="badge bg-warning text-dark ms-1" data-bs-toggle="tooltip" title="Suggested by the number of overlapping genes in Scout">Suggested</span>
+                      {% endif %}
+                    </div>
+                    <div class="col-md-3 col-7 small text-muted">
+                      {% if criterion.suggestion %}
+                        {{ criterion.suggestion|safe }}
+                      {% elif fixed %}
+                        {{ "%.2f"|format(criterion.points) }} points
+                      {% else %}
+                        {{ "%.2f"|format(criterion.points) }} (range {{ "%.2f"|format(criterion.min) }} to {{ "%.2f"|format(criterion.max) }})
+                      {% endif %}
+                    </div>
+                    <div class="col-md-1 col-3">
+                      <input type="number" class="{{ 'form-control-plaintext text-end pe-2' if fixed else 'form-control form-control-sm' }} cnv-points" id="points-{{ code }}" name="points-{{ code }}"
+                        step="0.05" min="{{ criterion.min }}" max="{{ criterion.max }}"
+                        value="{{ saved.points if saved and saved.points is not none else criterion.points }}"
+                        aria-label="Points for {{ code }}"
+                        {{ 'readonly tabindex=-1' if fixed }} {{ 'disabled' if read_only or not saved }}>
+                    </div>
+                    <div class="col-md-1 col-2 form-check form-switch">
+                      <input type="checkbox" class="form-check-input cnv-criterion" id="checkbox-{{ code }}" name="criteria" value="{{ code }}"
+                        aria-label="Use {{ code }}" {{ 'checked' if saved }} {{ 'disabled' if read_only }}>
+                    </div>
+                  </div>
+                  <div id="comment-{{ code }}" class="{{ 'collapse' if not saved }} mt-2">
+                    {% if criterion.documentation %}<div class="small fw-light mb-1">{{ criterion.documentation|safe }}</div>{% endif %}
+                    <textarea {{ 'disabled' if read_only }} class="form-control" name="comment-{{ code }}" rows="2" placeholder="Comment (optional)">{{ saved.comment if saved and saved.comment }}</textarea>
+                    <input type="url" {{ 'disabled' if read_only }} class="form-control" name="link-{{ code }}"
+                      placeholder="Supporting link (optional)" value="{{ saved.links[0] if saved and saved.links and saved.links[0] }}">
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      {% endfor %}
+
+      {% if not evaluation %}
+        <div class="d-flex gap-2 mt-3">
+          <button type="submit" name="action" value="stay" class="btn btn-primary btn-lg flex-fill">Save</button>
+          <button type="submit" name="action" value="return" class="btn btn-primary btn-lg flex-fill">Save and return</button>
+        </div>
+      {% elif edit %}
+        <button class="btn btn-primary form-control mt-3" name="action" value="stay" data-bs-toggle="tooltip" title="Editing this classification will result in a new classification">Reclassify</button>
+      {% endif %}
+
+      <!-- classification preview in the footer -->
+      <div class="mt-3 fixed-bottom bg-light border">
+        <div class="row align-items-center">
+          <div class="col-3" style="font-size:1.5em">
+            <span id="cnv_score_span" class="badge bg-secondary" data-bs-toggle="tooltip" title="Total points, Riggs et al. 2020"></span>
+          </div>
+          <div class="col-6 text-center">
+            {% for option in ACMG_OPTIONS %}
+              <a id="cnv-acmg-{{ option.code }}" href="{{ CNV_ACMG_REFERENCE }}" class="btn cnv-acmg-preview" target="_blank" rel="noopener noreferrer"
+                data-bs-toggle="tooltip" title="Classification by total points: P &ge; 0.99, LP 0.90 to 0.98, VUS -0.89 to 0.89, LB -0.90 to -0.98, B &le; -0.99">{{ option.label }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    const CNV_TYPE = {{ classification_type|tojson }};
+    const EXCLUSIVE_GROUPS = {{ EXCLUSIVE_GROUPS|tojson }};
+    const READ_ONLY = {{ (read_only and true or false)|tojson }};
+
+    function setCriterion(code, checked) {
+      const checkbox = document.getElementById(`checkbox-${code}`);
+      const points = document.getElementById(`points-${code}`);
+      checkbox.checked = checked;
+      if (!READ_ONLY) {
+        points.disabled = !checked;
+      }
+      $(`#comment-${code}`).collapse(checked ? 'show' : 'hide');
+    }
+
+    function uncheckExcluded(code) {
+      for (const group of EXCLUSIVE_GROUPS) {
+        if (!group.includes(code)) {
+          continue;
+        }
+        for (const other of group) {
+          if (other !== code && document.getElementById(`checkbox-${other}`).checked) {
+            setCriterion(other, false);
+          }
+        }
+      }
+    }
+
+    function updateClassification() {
+      const params = new URLSearchParams({ type: CNV_TYPE });
+      document.querySelectorAll('.cnv-criterion:checked').forEach(function (checkbox) {
+        const points = document.getElementById(`points-${checkbox.value}`).value;
+        params.append('criterion', `${checkbox.value}:${points}`);
+      });
+
+      $.getJSON('/api/v1/cnv_acmg?' + params.toString(), function (data) {
+        $('.cnv-acmg-preview').removeClass('btn-primary');
+        if (data.classification) {
+          $('#cnv-acmg-' + data.classification).addClass('btn-primary');
+        }
+        document.getElementById('cnv_score_span').textContent = 'Score ' + data.points.toFixed(2);
+        document.getElementById('conflicts_div').innerHTML = data.conflicts.join('<br>');
+      });
+    }
+
+    $(function () {
+      $('[data-bs-toggle="tooltip"]').tooltip();
+
+      $('.cnv-criterion').change(function (event) {
+        const code = event.target.value;
+        if (event.target.checked) {
+          uncheckExcluded(code);
+        }
+        setCriterion(code, event.target.checked);
+        updateClassification();
+      });
+
+      $('.cnv-points').change(updateClassification);
+
+      updateClassification();
+    });
+  </script>
+{% endblock %}

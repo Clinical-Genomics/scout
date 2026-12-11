@@ -42,6 +42,7 @@ from scout.server.blueprints.variant.controllers import variant_acmg as acmg_con
 from scout.server.blueprints.variant.controllers import variant_acmg_post, variant_activity_events
 from scout.server.blueprints.variant.controllers import variant_ccv as ccv_controller
 from scout.server.blueprints.variant.controllers import variant_ccv_post
+from scout.server.blueprints.variant.controllers import variant_cnv_acmg as cnv_acmg_controller
 from scout.server.blueprints.variant.verification_controllers import (
     MissingVerificationRecipientError,
     variant_verification,
@@ -56,6 +57,16 @@ from scout.server.utils import (
 from scout.utils.acmg import get_acmg, get_acmg_conflicts, get_acmg_temperature
 from scout.utils.broad_liftover_client import BroadLiftoverApiClient
 from scout.utils.ccv import get_ccv, get_ccv_conflicts, get_ccv_temperature
+from scout.utils.cnv_acmg import (
+    get_cnv_acmg,
+    get_cnv_acmg_conflicts,
+    get_cnv_acmg_points,
+    get_cnv_criteria_flat,
+    get_cnv_criterion_points,
+    is_cnv_classification_type,
+    known_cnv_classification_type,
+    parse_cnv_criterion,
+)
 
 LOG = logging.getLogger(__name__)
 LITVAR_SENSOR_URL = "https://www.ncbi.nlm.nih.gov/research/litvar2-api/sensor/{}"
@@ -257,6 +268,62 @@ def variant_acmg(institute_id, case_name, variant_id):
             institute_id=institute_id,
             case_name=case_name,
             variant_id=variant_id,
+        )
+    )
+
+
+@variant_bp.route("/<institute_id>/<case_name>/<variant_id>/cnv_acmg", methods=["GET", "POST"])
+@templated("variant/cnv_acmg.html")
+def variant_cnv_acmg(institute_id: str, case_name: str, variant_id: str):
+    """CNV classification form (ACMG/ClinGen, Riggs et al. 2020)."""
+    if request.method == "GET":
+        return cnv_acmg_controller(
+            store,
+            institute_id,
+            case_name,
+            variant_id,
+            known_cnv_classification_type(request.args.get("type")),
+        )
+
+    classification_type = known_cnv_classification_type(request.form.get("classification_type"))
+    if classification_type is None:
+        flash("Unknown CNV classification type, nothing was saved", "warning")
+        return safe_redirect_back(request)
+
+    criteria = []
+    for term in request.form.getlist("criteria"):
+        _, given_points = parse_cnv_criterion(f"{term}:{request.form.get(f'points-{term}', '')}")
+        points = get_cnv_criterion_points(classification_type, term, given_points)
+        if points is None:
+            continue
+        criteria.append(
+            dict(
+                term=term,
+                points=points,
+                comment=request.form.get(f"comment-{term}"),
+                links=[request.form.get(f"link-{term}")],
+            )
+        )
+
+    if not criteria:
+        flash("Empty CNV criteria, redirecting", "info")
+    else:
+        acmg_id, acmg = variant_acmg_post(
+            store,
+            institute_id,
+            case_name,
+            variant_id,
+            current_user.email,
+            criteria,
+            classification_type=classification_type,
+        )
+        flash(f"classified as: {acmg}", "info")
+        if request.form.get("action") == "stay":
+            return redirect(url_for(".evaluation", evaluation_id=acmg_id))
+
+    return redirect(
+        url_for(
+            ".sv_variant", institute_id=institute_id, case_name=case_name, variant_id=variant_id
         )
     )
 
@@ -467,7 +534,11 @@ def evaluation(evaluation_id):
         if check_reset_variant_classification(store=store, evaluation_obj=evaluation_obj):
             flash("ACMG classification was modified.", "info")
             link = url_for(
-                ".variant",
+                (
+                    ".sv_variant"
+                    if (evaluation_obj.get("variant") or {}).get("category") in ["sv", "cancer_sv"]
+                    else ".variant"
+                ),
                 institute_id=evaluation_obj["institute"]["_id"],
                 case_name=evaluation_obj["case"]["display_name"],
                 variant_id=evaluation_obj["variant_specific"],
@@ -483,6 +554,17 @@ def evaluation(evaluation_id):
                 subject=evaluation_obj["variant"]["display_name"],
             )
         return safe_redirect_back(request)
+
+    if is_cnv_classification_type(evaluation_obj.get("classification_type")):
+        data = cnv_acmg_controller(
+            store,
+            evaluation_obj["institute_id"],
+            evaluation_obj["case"]["display_name"],
+            evaluation_obj["variant_specific"],
+            evaluation_obj["classification_type"],
+        )
+        data.update(evaluation=evaluation_obj, edit=bool(request.args.get("edit")))
+        return render_template("variant/cnv_acmg.html", **data)
 
     acmg_decorated_variant = acmg_controller(
         store=store,
@@ -512,6 +594,39 @@ def acmg():
     acmg_bayesian = get_acmg_temperature(criteria)
     acmg_conflicts = get_acmg_conflicts(criteria)
     return jsonify({"classification": classification, "conflicts": acmg_conflicts, **acmg_bayesian})
+
+
+@variant_bp.route("/api/v1/cnv_acmg")
+@public_endpoint
+def cnv_acmg():
+    """Calculate a CNV classification (Riggs et al. 2020) from submitted criteria.
+
+    Query arguments: type ("cnv_loss" or "cnv_gain") and one or more criterion, each a criterion
+    code optionally followed by a colon and the points given, e.g. criterion=2C-1:0.45.
+    Suggested points are used when none are given, and points are limited to the allowed range.
+    """
+    classification_type = known_cnv_classification_type(request.args.get("type"))
+    if classification_type is None:
+        return jsonify({"error": "type must be cnv_loss or cnv_gain"}), 400
+
+    known_criteria = get_cnv_criteria_flat(classification_type)
+    criteria = {}
+    for criterion in request.args.getlist("criterion"):
+        code, points = parse_cnv_criterion(criterion)
+        if code in known_criteria:
+            criteria[code] = points
+
+    return jsonify(
+        {
+            "classification": get_cnv_acmg(classification_type, criteria),
+            "points": get_cnv_acmg_points(classification_type, criteria),
+            "criteria_points": {
+                code: get_cnv_criterion_points(classification_type, code, points)
+                for code, points in criteria.items()
+            },
+            "conflicts": get_cnv_acmg_conflicts(classification_type, criteria),
+        }
+    )
 
 
 @variant_bp.route("/api/v1/gene_has_full_coverage/<institute_id>/<case_name>/<variant_id>/")
