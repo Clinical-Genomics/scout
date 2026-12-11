@@ -317,6 +317,32 @@
 </div>
 {% endmacro %}
 
+{% macro citation_identifiers(var_form) %}
+<div id="citation_rows_container">
+  <label class="fw-bold text-dark">Citation(s)</label>
+  <span
+    class="text-danger"
+    data-bs-toggle="tooltip"
+    title="Optional. Citations specific to this variant's classification only. Add one row per citation; different rows can reference different databases. Note the whole submission, containing one or more variants, may already include a general citation for the classification method used."
+  >
+    <strong>?</strong>
+  </span>
+
+  <div class="citation-row row g-2 align-items-center mb-2">
+    <div class="col-md-4">
+      {{ var_form.assertion_method_cit_db(class="form-control citation-db") }}
+    </div>
+    <div class="col-md-6">
+      {{ var_form.assertion_method_cit_id(class="form-control citation-id") }}
+    </div>
+    <div class="col-md-2">
+      <button type="button" class="btn btn-outline-secondary btn-sm add-citation-row" title="Add another citation">+</button>
+      <button type="button" class="btn btn-outline-danger btn-sm remove-citation-row d-none" title="Remove this citation">&minus;</button>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
 {% macro observations(cdata_forms, var_type) %}
 <ul class="list-group">
   {% for cdata in cdata_forms %}

@@ -70,6 +70,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
 - Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
 - Cancer SNV variant gene information now uses the case genome build (#6804)
+- ClinVar submission citations with multiple identifiers (e.g. several PubMed IDs) no longer produce an invalid citation string; the submission form now lets users add one database + identifier row per citation, each submitted as its own `{db, id}` entry (#6815)
  
 ## [4.116]
 ### Added
