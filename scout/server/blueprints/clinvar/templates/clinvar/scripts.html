@@ -6,6 +6,13 @@ var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
   return new bootstrap.Tooltip(tooltipTriggerEl)
 })
 
+// Prevent Enter from submitting the multistep form, e.g. after typing a citation ID
+document.querySelector('form').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+    }
+  });
+
 var current_fs, next_fs, previous_fs; //fieldsets
 var left, opacity, scale; //fieldset properties which we will animate
 var animating; //flag to prevent quick multi-click glitches
@@ -112,10 +119,50 @@ var citationFormatByDb = {
   "pmc": "e.g. 4544753"
 };
 
+// Same formats, spelled out in full, shown as a tooltip on the ID field
+var citationTooltipByDb = {
+  "PubMed": "PubMed ID (PMID) is written as digits only, e.g. 21084639",
+  "DOI": "DOI ID is written including prefix, forward slash, and suffix, e.g. 10.1038/gim.2015.30",
+  "BookShelf": "Bookshelf ID including the prefix, e.g. NBK1384",
+  "pmc": "PubMedCentral ID (pmc) is written as digits only, e.g. 4544753"
+};
+
 function updateCitationIdPlaceholder(dbSelect) {
   var idInput = $(dbSelect).closest(".citation-row").find(".citation-id");
   var dbName = $(dbSelect).find("option:selected").text();
   idInput.attr("placeholder", citationFormatByDb[dbName] || "");
+
+  var tooltipText = citationTooltipByDb[dbName] || "Only one citation ID per row.";
+  idInput.attr("title", tooltipText).attr("data-bs-original-title", tooltipText);
+  idInput.tooltip("dispose").tooltip();
+}
+
+// Warn, but don't block, when a citation ID looks like it contains more than one value
+function updateCitationIdWarning(idInput) {
+  var warning = $(idInput).closest(".citation-row").find(".citation-id-warning");
+  warning.toggleClass("d-none", !/[,\s]/.test($(idInput).val()));
+}
+
+// Warn, but don't block, when the same database + ID pair is entered in more than one row
+function updateCitationDuplicateWarnings() {
+  var seen = {};
+  var rows = $("#citation_rows_container .citation-row");
+
+  rows.each(function () {
+    var db = $(this).find(".citation-db").val();
+    var id = $.trim($(this).find(".citation-id").val());
+    var key = db + "|" + id;
+    if (id) {
+      seen[key] = (seen[key] || 0) + 1;
+    }
+  });
+
+  rows.each(function () {
+    var db = $(this).find(".citation-db").val();
+    var id = $.trim($(this).find(".citation-id").val());
+    var key = db + "|" + id;
+    $(this).find(".citation-id-duplicate-warning").toggleClass("d-none", !id || seen[key] <= 1);
+  });
 }
 
 function refreshCitationRemoveButtons() {
@@ -128,7 +175,9 @@ $(document).on("click", ".add-citation-row", function () {
   var row = $(this).closest(".citation-row");
   var newRow = row.clone();
 
-  newRow.find(".citation-id").val("");
+  newRow.find(".citation-id").tooltip("dispose").val("");
+  newRow.find(".citation-id-warning").addClass("d-none");
+  newRow.find(".citation-id-duplicate-warning").addClass("d-none");
   newRow.find(".citation-db").prop("selectedIndex", 0);
   newRow.find("[id]").removeAttr("id");
 
@@ -139,16 +188,25 @@ $(document).on("click", ".add-citation-row", function () {
 
 // Remove a citation row
 $(document).on("click", ".remove-citation-row", function () {
+  $(this).closest(".citation-row").find(".citation-id").tooltip("dispose");
   $(this).closest(".citation-row").remove();
   refreshCitationRemoveButtons();
+  updateCitationDuplicateWarnings();
 });
 
-// Keep the citation ID placeholder in sync with the selected citation database
+// Keep the citation ID placeholder and tooltip in sync with the selected citation database
 $(document).on("change", ".citation-db", function () {
   updateCitationIdPlaceholder(this);
+  updateCitationDuplicateWarnings();
 });
 
-// Initialize citation row placeholders and remove-button visibility on page load
+// Warn if a pasted/typed citation ID looks like it contains more than one value, or duplicates another row
+$(document).on("input", ".citation-id", function () {
+  updateCitationIdWarning(this);
+  updateCitationDuplicateWarnings();
+});
+
+// Initialize citation row placeholders, tooltips and remove-button visibility on page load
 $(function () {
   $(".citation-db").each(function () {
     updateCitationIdPlaceholder(this);

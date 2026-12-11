@@ -8,6 +8,92 @@ from scout.server.extensions import store
 LOG = logging.getLogger(__name__)
 
 
+def _panel_entry(panel_obj: dict, is_default: bool) -> dict:
+    """Build a case gene panel entry from a gene panel document, as in scout.build.case.build_case."""
+    return {
+        "panel_id": panel_obj["_id"],
+        "panel_name": panel_obj["panel_name"],
+        "display_name": panel_obj["display_name"],
+        "version": panel_obj["version"],
+        "updated_at": panel_obj["date"],
+        "nr_genes": len(panel_obj["genes"]),
+        "is_default": is_default,
+    }
+
+
+def update_gene_panels(adapter, case_obj: dict) -> Optional[List[dict]]:
+    """Interactively select which gene panels should be associated with a case.
+
+    Shows the panels currently on the case and the panels available for its institute, asks for
+    a comma-separated list of panel names, checks that they all exist, and asks for confirmation
+    before saving, showing which panels would be added and removed.
+
+    Args:
+        adapter: a MongoAdapter
+        case_obj: the case to update
+
+    Returns:
+        the new list of case gene panel entries, or None if the update was not confirmed
+    """
+    current_panels = case_obj.get("panels", [])
+    current_names = [panel["panel_name"] for panel in current_panels]
+    available_names = sorted(
+        {panel["panel_name"] for panel in adapter.gene_panels(institute_id=case_obj["owner"])}
+    )
+
+    click.echo(f"Gene panels currently on the case: {', '.join(current_names) or 'none'}")
+    click.echo(
+        f"Gene panels available for institute {case_obj['owner']}: "
+        f"{', '.join(available_names) or 'none'}"
+    )
+
+    answer = click.prompt(
+        "Comma-separated list of gene panels to associate with the case",
+        default=", ".join(current_names),
+    )
+    chosen_names = [name.strip() for name in answer.split(",") if name.strip()]
+
+    panel_objs = {}
+    unknown_names = []
+    for panel_name in chosen_names:
+        panel_obj = adapter.gene_panel(panel_name)
+        if not panel_obj:
+            unknown_names.append(panel_name)
+            continue
+        panel_objs[panel_name] = panel_obj
+
+    if unknown_names:
+        LOG.warning(
+            "The following gene panels do not exist and were not saved: %s",
+            ", ".join(unknown_names),
+        )
+        return None
+
+    added_names = [name for name in chosen_names if name not in current_names]
+    removed_names = [name for name in current_names if name not in chosen_names]
+
+    if not added_names and not removed_names:
+        click.echo("No change to the case's gene panels.")
+        return None
+
+    if added_names:
+        click.echo(f"Gene panels to add: {', '.join(added_names)}")
+    if removed_names:
+        click.echo(f"Gene panels to remove: {', '.join(removed_names)}")
+
+    if not click.confirm("Save these changes to the case's gene panels?"):
+        click.echo("Aborting, no changes were saved.")
+        return None
+
+    previously_default = {
+        panel["panel_name"] for panel in current_panels if panel.get("is_default")
+    }
+    return [
+        _panel_entry(panel_objs[panel_name], is_default=panel_name in previously_default)
+        for panel_name in chosen_names
+    ]
+
+
 @click.command("case", short_help="Update a case")
 @click.argument("case_id", required=False)
 @click.option(
