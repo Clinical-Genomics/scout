@@ -317,6 +317,38 @@
 </div>
 {% endmacro %}
 
+{% macro citation_identifiers(var_form) %}
+<div id="citation_rows_container">
+  {{ var_form.assertion_method_cit_db.label(text="Citation(s)", class="fw-bold text-dark") }}
+  <span
+    class="text-danger"
+    data-bs-toggle="tooltip"
+    title="Optional. Citations specific to this variant's classification only. Add one row per citation; different rows can reference different databases. Note the whole submission, containing one or more variants, may already include a general citation for the classification method used."
+  >
+    <strong>?</strong>
+  </span>
+
+  <div class="citation-row row g-2 align-items-center mb-2">
+    <div class="col-md-4">
+      {{ var_form.assertion_method_cit_db(class="form-control, btn-secondary citation-db") }}
+    </div>
+    <div class="col-md-6">
+      {{ var_form.assertion_method_cit_id(class="bg-white citation-id", **{'data-bs-toggle': 'tooltip'}) }}
+      <div class="citation-id-warning text-danger small d-none">
+        One ID per row, please &ndash; add another row instead of separating multiple IDs with a comma or space.
+      </div>
+      <div class="citation-id-duplicate-warning text-danger small d-none">
+        This database + ID combination has already been added in another row.
+      </div>
+    </div>
+    <div class="col-md-2">
+      <button type="button" class="btn btn-outline-secondary btn-sm add-citation-row" title="Add another citation">+</button>
+      <button type="button" class="btn btn-outline-danger btn-sm remove-citation-row d-none" title="Remove this citation">&minus;</button>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
 {% macro observations(cdata_forms, var_type) %}
 <ul class="list-group">
   {% for cdata in cdata_forms %}

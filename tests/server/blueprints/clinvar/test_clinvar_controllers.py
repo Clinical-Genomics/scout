@@ -1,6 +1,8 @@
 from werkzeug.datastructures import ImmutableMultiDict
 
 from scout.server.blueprints.clinvar.controllers import (
+    _parse_assertion,
+    _parse_citations,
     _parse_variant_set,
     parse_chromosome_coordinates,
 )
@@ -108,3 +110,65 @@ def test_parse_variant_set_multiple_gene_symbols():
         {"symbol": "BRCA2"},
         {"symbol": "TP53"},
     ]
+
+
+def test_parse_citations_single():
+    """Test parsing a single citation identifier row."""
+    form = ImmutableMultiDict(
+        {
+            "assertion_method_cit_db": "PubMed",
+            "assertion_method_cit_id": "12345678",
+        }
+    )
+
+    assert _parse_citations(form) == [{"db": "PubMed", "id": "12345678"}]
+
+
+def test_parse_citations_mixed_databases():
+    """Test parsing citation rows that reference different databases."""
+    form = ImmutableMultiDict(
+        {
+            "assertion_method_cit_db": ["PubMed", "DOI"],
+            "assertion_method_cit_id": ["20301617", "10.1016/j.ajhg.2012.05.002"],
+        }
+    )
+
+    assert _parse_citations(form) == [
+        {"db": "PubMed", "id": "20301617"},
+        {"db": "DOI", "id": "10.1016/j.ajhg.2012.05.002"},
+    ]
+
+
+def test_parse_citations_empty():
+    """Test parsing an empty citation field returns no citations."""
+    form = ImmutableMultiDict({"assertion_method_cit_db": "PubMed", "assertion_method_cit_id": ""})
+
+    assert _parse_citations(form) == []
+
+
+def test_parse_assertion_sets_multiple_citations():
+    """Test that _parse_assertion adds a list of citations to the submission item."""
+    subm_item = {"germlineClassification": {}}
+    form = ImmutableMultiDict(
+        {
+            "assertion_method_cit_db": ["PubMed", "PubMed"],
+            "assertion_method_cit_id": ["20301617", "21931115"],
+        }
+    )
+
+    _parse_assertion(subm_item, form, "germlineClassification")
+
+    assert subm_item["germlineClassification"]["citation"] == [
+        {"db": "PubMed", "id": "20301617"},
+        {"db": "PubMed", "id": "21931115"},
+    ]
+
+
+def test_parse_assertion_no_citation():
+    """Test that _parse_assertion doesn't add a citation key when no citation was provided."""
+    subm_item = {"germlineClassification": {}}
+    form = ImmutableMultiDict({"assertion_method_cit_db": "PubMed", "assertion_method_cit_id": ""})
+
+    _parse_assertion(subm_item, form, "germlineClassification")
+
+    assert "citation" not in subm_item["germlineClassification"]
