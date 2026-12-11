@@ -319,7 +319,7 @@
 
 {% macro citation_identifiers(var_form) %}
 <div id="citation_rows_container">
-  <label class="fw-bold text-dark">Citation(s)</label>
+  {{ var_form.assertion_method_cit_db.label(text="Citation(s)", class="fw-bold text-dark") }}
   <span
     class="text-danger"
     data-bs-toggle="tooltip"
