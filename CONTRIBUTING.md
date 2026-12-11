@@ -28,6 +28,7 @@ The easiest way to create a pull request to Scout would be to clone the reposito
 own feature branch, based on an updated master branch.
 
 1. Please try to name your PR with dashes as separator like `adds-supertrack-to-igv`
+1. Keep each PR to one topic or issue. Small, focused PRs are reviewed faster and more thoroughly, and are easier to revert. If a change has independent parts, such as a refactor or move of code, a separate bug fix, or optional features built on a core change, open them as separate PRs, stacked if one depends on another. Reviewers may ask you to split a large PR.
 1. We have a pull request template to help you defining the proposed changes/fixes and how to test
     the code
 1. If the pull request adds functionality the docs should be updated
