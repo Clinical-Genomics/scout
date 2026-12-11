@@ -69,6 +69,20 @@ def comment_body(evaluation: dict, with_criterion_comments: bool = False) -> str
     return ". ".join(parts) + " (Scout)"
 
 
+CANDIDATE_PROJECTION = {
+    field: 1
+    for field in (
+        "case_id",
+        "category",
+        "chromosome",
+        "position",
+        "reference",
+        "alternative",
+        "genes",
+    )
+}
+
+
 def representative_gene(variant_obj: dict) -> Optional[dict]:
     """Return the variant gene with the most severe consequence, as on the variant page.
 
@@ -176,7 +190,9 @@ class ClassifiedVariantsExport:
         )
         if variant_obj:
             return variant_obj
-        for candidate in self.adapter.variants_by_variant_id(evaluation.get("variant_id")):
+        for candidate in self.adapter.variants_by_variant_id(
+            evaluation.get("variant_id"), projection=CANDIDATE_PROJECTION
+        ):
             if self.case_build(candidate.get("case_id")) == self.build:
                 return candidate
         return None
