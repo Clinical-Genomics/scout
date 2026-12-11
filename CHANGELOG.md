@@ -4,23 +4,23 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
-## [unreleased]
+## [4.117]
 ### Added
 - Documentation page for setting up Scout at a new site, linking to the relevant docs and related repositories (#6735)
 - Containerized test environment, run with `make test`, in parallel by default (#6731)
 - Added a decision (ADR) log directory, and some reverse-engineered ADRs for earlier design decisions (#6739)
 - Variant events in the case activity panel show gene and HGVS next to the genomic coordinates (#6736)
 - Copyable transcript HGVS (e.g. `NM_000059.4:c.29_31del`) for the representative transcript in the variant page summary (#6740)
-- "Under verification" status for variants with verification ordered, for the lab to mark that the verification is in progress (#1873)
+- "Under verification" status for variants with verification ordered, for the lab to mark that the verification is in progress (#6751)
 - TRGT waterfall plots next to the allele plots on the STR reviewer page (side by side when there is room), with all plots for the page requested from Scout-REViewer-service in parallel. Needs Scout-REViewer-service 0.3 (#6770)
-- `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6758)
+- `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6773)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
 - Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
 - A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
 - gnomAD pext mean IGV track (proportion expressed across transcripts, mean over GTEx tissues), shown by default. Custom IGV tracks from the config can set `height`, `min`, `max`, `autoscale` and `color`, e.g. for pext tissue tracks (#6807)
-- Buttons next to the other database links in the SNV and cancer variant page summaries, to classify and view the variant in Variant Library, for institutes with the admin institute setting "Link variants to Variant Library" on, when `VARIANT_LIBRARY_URL` is configured (GRCh38 cases only)
 - `scout export classified` exports all ACMG classifications of small variants on GRCh38, or GRCh37 with `--build 37`, as one deterministic JSON document (`classified-variant/1`), for loading into a local variant library, without case or sample ids (#6813)
+- Buttons next to the other database links in the SNV and cancer variant page summaries, to classify and view the variant in Variant Library, for institutes with the admin institute setting "Link variants to Variant Library" on, when `VARIANT_LIBRARY_URL` is configured (GRCh38 cases only) (#6805, #6810)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -71,7 +71,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
 - Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
 - Cancer SNV variant gene information now uses the case genome build (#6804)
- 
+
 ## [4.116]
 ### Added
 - Reintroduced the ability to delete ClinVar submissions from the ClinVar portal using the API (#6643)
