@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import pymongo
+import pymongo.cursor
 from bson import ObjectId
 
 from scout.build.acmg import build_evaluation
@@ -109,6 +110,22 @@ class ACMGHandler(object):
         query = dict(variant_id=variant_obj["variant_id"])
         res = self.acmg_collection.find(query).sort([("created_at", pymongo.DESCENDING)])
         return res
+
+    def evaluations(self, institute_id: Optional[str] = None) -> pymongo.cursor.Cursor:
+        """Return all ACMG evaluations, optionally of one institute, oldest first.
+
+        Evaluations created at the same time are ordered by id, so that the order is stable.
+
+        Args:
+            institute_id: only return evaluations made in this institute
+
+        Returns:
+            a cursor over the evaluations
+        """
+        query = {"institute_id": institute_id} if institute_id else {}
+        return self.acmg_collection.find(query).sort(
+            [("created_at", pymongo.ASCENDING), ("_id", pymongo.ASCENDING)]
+        )
 
     def get_evaluations_case_specific(self, document_id):
         """Return all evaluations for a certain variant, in a certain case as determined by document id.
