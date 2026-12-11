@@ -16,6 +16,7 @@ import logging
 import click
 
 from .case import cases
+from .classified import classified
 from .database import database
 from .exon import exons
 from .gene import genes
@@ -55,3 +56,4 @@ export.add_command(hpo_genes)
 export.add_command(cases)
 export.add_command(mt_report)
 export.add_command(database)
+export.add_command(classified)
