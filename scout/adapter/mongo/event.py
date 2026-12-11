@@ -9,6 +9,7 @@ from flask import flash
 from scout.constants import DATE_DAY_FORMATTER
 
 from .case_events import CaseEventHandler
+from .finding_events import FindingEventHandler
 from .variant_events import VariantEventHandler
 
 COMMENT_LEVELS = ["global", "specific"]
@@ -16,7 +17,7 @@ COMMENT_LEVELS = ["global", "specific"]
 LOG = logging.getLogger(__name__)
 
 
-class EventHandler(CaseEventHandler, VariantEventHandler):
+class EventHandler(CaseEventHandler, FindingEventHandler, VariantEventHandler):
     """Class to handle events for the mongo adapter"""
 
     def user_timeline(self, user_email, limit=100):
@@ -96,6 +97,7 @@ class EventHandler(CaseEventHandler, VariantEventHandler):
         panel: str = None,
         individuals: List[dict] = [],
         hpo_term: str = None,
+        finding_id: str = None,
     ):
         """Create a Event with the parameters given.
 
@@ -113,6 +115,7 @@ class EventHandler(CaseEventHandler, VariantEventHandler):
             panel(str): gene panel name
             individuals(list): list of case individuals updated with a feature
             hpo_term(str): an HPO term
+            finding_id(str): id of a finding the event is about, see scout.build.finding
 
         Returns:
             event(dict): The inserted event
@@ -139,6 +142,8 @@ class EventHandler(CaseEventHandler, VariantEventHandler):
             event["individuals"] = individuals
         if hpo_term:
             event["hpo_term"] = hpo_term
+        if finding_id:
+            event["finding_id"] = finding_id
 
         LOG.debug("Saving Event")
         self.event_collection.insert_one(event)

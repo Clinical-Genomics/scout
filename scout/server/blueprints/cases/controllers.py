@@ -50,6 +50,7 @@ from scout.parse.matchmaker import (
     omim_terms,
     parse_matches,
 )
+from scout.server.blueprints.findings.controllers import pinned_findings_overview
 from scout.server.blueprints.variant.controllers import variant as variant_decorator
 from scout.server.blueprints.variant.utils import get_str_mc
 from scout.server.blueprints.variants.controllers import get_manual_assessments
@@ -524,6 +525,7 @@ def case(
         "events": _get_events(store, institute_obj, case_obj),
         "phenomodels": store.phenomodels(institute_id=institute_obj["_id"]),
         "suspects": suspects,
+        "findings_overview": pinned_findings_overview(store, institute_obj, case_obj),
         "causatives": causatives,
         "evaluated_variants": evaluated_variants,
         "partial_causatives": partial_causatives,
@@ -840,6 +842,7 @@ def case_report_content(store: MongoAdapter, institute_obj: dict, case_obj: dict
     data["limit_dismissed"] = 15
 
     case_report_variants(store, case_obj, institute_obj, data)
+    data["findings"] = pinned_findings_overview(store, institute_obj, case_obj)
 
     return data
 
@@ -1420,7 +1423,7 @@ def matchmaker_add(request, institute_id, case_name):
 
     n_updated = 0
     for individual in case_obj.get("individuals"):
-        if not individual["phenotype"] in [
+        if individual["phenotype"] not in [
             2,
             "affected",
         ]:  # include only affected individuals

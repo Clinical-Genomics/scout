@@ -163,6 +163,7 @@ INDEXES = {
         IndexModel([("synopsis", TEXT)], default_language="english", name="synopsis_text"),
         IndexModel([("causatives", ASCENDING)], name="causatives"),
         IndexModel([("suspects", ASCENDING)], name="suspects"),
+        IndexModel([("pinned_findings.hgnc_ids", ASCENDING)], name="pinned_findings_hgnc_ids"),
         IndexModel(
             [("collaborators", ASCENDING), ("status", ASCENDING), ("updated_at", ASCENDING)],
             name="collaborators_status_updated_at",

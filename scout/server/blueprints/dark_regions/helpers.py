@@ -1,8 +1,7 @@
 from typing import List, Set
 
-from scout.constants import PHENOTYPE_MAP
-from scout.constants.case_tags import PARAPHRASE_STATUS
 from scout.server.extensions import store
+from scout.utils.findings.paraphase import case_level_status, region_entries
 
 SMN_HGNC_IDS = {11117, 11118}
 
@@ -31,28 +30,12 @@ def _populate_hgnc_genes_in_region(ind_region: str) -> List[dict]:
     return genes
 
 
-def _individual_is_affected(individual: dict) -> bool:
-    return PHENOTYPE_MAP[individual.get("phenotype", 0)] == "affected"
+def _update_case_region(case_region: dict, region: dict):
+    """Update case-level region genes and location from one individual's paraphrase region entry.
 
-
-def _update_region_status(
-    case_region: dict, individual_is_affected: bool, ind_status: str, status_matches: list | None
-):
-    """Update aggregate region status based on an affected individual's region status."""
-    if not individual_is_affected:
-        return
-
-    if (
-        "status" not in case_region
-        or PARAPHRASE_STATUS[ind_status] > PARAPHRASE_STATUS[case_region["status"]]
-    ):
-        case_region["status"] = ind_status
-        if status_matches:
-            case_region["status_matches"] = status_matches
-
-
-def _update_case_region(case_region: dict, region: dict, individual_is_affected: bool):
-    """Update case-level region data from one individual's paraphrase region entry."""
+    The first individual that has them decides. The case-level status is not set here, see
+    _set_region_status.
+    """
     for region_key, ind_region in region.items():
         match region_key:
             case "genes_in_region":
@@ -63,13 +46,16 @@ def _update_case_region(case_region: dict, region: dict, individual_is_affected:
                 if "phase_region" in case_region:
                     continue
                 case_region["phase_region"] = _parse_phase_region(ind_region)
-            case "status":
-                _update_region_status(
-                    case_region,
-                    individual_is_affected,
-                    ind_status=ind_region,
-                    status_matches=region.get("status_matches"),
-                )
+
+
+def _set_region_status(case_obj: dict, region_name: str, case_region: dict):
+    """Set the case-level status of a region, using the same rule as for pinned findings."""
+    status, status_matches = case_level_status(region_entries(case_obj, region_name))
+    if status is None:
+        return
+    case_region["status"] = status
+    if status_matches:
+        case_region["status_matches"] = status_matches
 
 
 def _get_paraphrase_regions(case_obj: dict, panel_hgnc_ids: Set[int] | None = None) -> dict:
@@ -78,13 +64,15 @@ def _get_paraphrase_regions(case_obj: dict, panel_hgnc_ids: Set[int] | None = No
 
     for individual in case_obj["individuals"]:
         paraphrase = individual.get("paraphrase")
-        individual_is_affected = _individual_is_affected(individual)
 
         if not paraphrase:
             continue
         for region_name, region in paraphrase.items():
             case_region = case_regions.setdefault(region_name, {})
-            _update_case_region(case_region, region, individual_is_affected)
+            _update_case_region(case_region, region)
+
+    for region_name, case_region in case_regions.items():
+        _set_region_status(case_obj, region_name, case_region)
 
     if not panel_hgnc_ids:
         return case_regions

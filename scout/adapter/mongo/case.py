@@ -160,6 +160,13 @@ class CaseHandler(object):
             ]
         )
         case_ids = [case["_id"] for case in cases_with_gene_doc]
+        if query_field == "pinned":
+            # Pinned findings, which are not variants, can concern genes too
+            cases_with_finding = self.case_collection.find(
+                {"pinned_findings.hgnc_ids": hgnc_id}, ID_PROJECTION
+            )
+            case_ids.extend(case["_id"] for case in cases_with_finding)
+            case_ids = list(dict.fromkeys(case_ids))
         self._update_case_id_query(query, case_ids)
 
     def set_analysis_types_query(self, query: Dict[str, Any], query_value: str):
