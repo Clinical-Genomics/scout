@@ -4,6 +4,7 @@ import json
 import logging
 from pathlib import Path
 from typing import Optional
+from uuid import uuid4
 
 import click
 from flask.cli import with_appcontext
@@ -18,14 +19,19 @@ def write_atomically(text: str, outpath: Path) -> None:
     """Write a text file so that a reader never sees it half written.
 
     The text is written to a temporary file next to the output file, which then replaces it.
+    The temporary file has a unique name, so that concurrent runs do not share it, and is removed
+    if the write fails.
 
     Args:
         text: the file content
         outpath: path to the output file
     """
-    tmp_path = outpath.with_name(f"{outpath.name}.tmp")
-    tmp_path.write_text(text, encoding="utf-8")
-    tmp_path.replace(outpath)
+    tmp_path = outpath.with_name(f"{outpath.name}.{uuid4().hex}.tmp")
+    try:
+        tmp_path.write_text(text, encoding="utf-8")
+        tmp_path.replace(outpath)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 @click.command("acmg", short_help="Export ACMG classifications as JSON")

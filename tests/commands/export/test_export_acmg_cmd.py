@@ -2,8 +2,12 @@
 
 import datetime
 import json
+from pathlib import Path
+
+import pytest
 
 from scout.commands import cli
+from scout.commands.export.acmg import write_atomically
 from scout.server.extensions import store
 
 
@@ -78,7 +82,7 @@ def test_export_acmg_criterion_comments_to_file(empty_mock_app, tmp_path):
     assert document["variants"][0]["comments"][0]["body"] == (
         "classification likely_pathogenic. ACMG PM2. PM2: absent in gnomAD (Scout)"
     )
-    assert not (tmp_path / "acmg.json.tmp").exists()
+    assert list(tmp_path.iterdir()) == [outpath]
 
 
 def test_export_acmg_build_37(empty_mock_app):
@@ -101,3 +105,16 @@ def test_export_acmg_unknown_institute(empty_mock_app):
     result = runner.invoke(cli, ["export", "acmg", "-i", "nonexistent"])
 
     assert result.exit_code != 0
+
+
+def test_write_atomically_failure(tmp_path, mocker):
+    """A failed write leaves the old file and no temporary file."""
+    outpath = tmp_path / "acmg.json"
+    outpath.write_text("old", encoding="utf-8")
+    mocker.patch.object(Path, "replace", side_effect=OSError("disk full"))
+
+    with pytest.raises(OSError):
+        write_atomically("new", outpath)
+
+    assert outpath.read_text(encoding="utf-8") == "old"
+    assert list(tmp_path.iterdir()) == [outpath]
