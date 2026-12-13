@@ -13,12 +13,13 @@ import logging
 from collections import Counter
 from typing import Dict, List, Optional
 
-from scout.constants import CHROMOSOMES_38, SO_TERMS
+from scout.constants import CHROMOSOMES_38
 from scout.constants.acmg import ACMG_MAP
 from scout.parse.variant.ids import parse_variant_id
 from scout.server.extensions.variant_library_extension import locus_identifier
 from scout.server.utils import get_case_genome_build
 from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
+from scout.utils.variant_genes import add_hgnc_transcript_info, get_most_severe_gene
 
 LOG = logging.getLogger(__name__)
 
@@ -83,33 +84,16 @@ CANDIDATE_PROJECTION = {
 }
 
 
-def representative_gene(variant_obj: dict) -> Optional[dict]:
-    """Return the variant gene with the most severe consequence, as on the variant page.
-
-    Args:
-        variant_obj: a variant from the database
-
-    Returns:
-        the variant gene, or None if the variant has no genes
-    """
-    genes = variant_obj.get("genes") or []
-    if not genes:
-        return None
-    return min(
-        genes,
-        key=lambda gene: SO_TERMS.get(gene.get("functional_annotation"), {"rank": 999})["rank"],
-    )
-
-
-def cross_check(variant_gene: dict, hgnc_gene: Optional[dict]) -> Optional[str]:
+def cross_check(variant_gene: dict, hgnc_gene: Optional[dict], build: str) -> Optional[str]:
     """Return the HGVS c. of the representative transcript, e.g. NM_004333.6:c.1799T>A.
 
-    The transcript is selected as on the variant page, with MANE and primary transcript
-    information from the HGNC gene, but without gene panel information, which depends on the case.
+    The transcript is prepared and selected as on the variant page, but without gene panel
+    information, which depends on the case.
 
     Args:
         variant_gene: a gene of the variant, with its transcripts
         hgnc_gene: the HGNC gene of the export's genome build with its transcripts, if found
+        build: the genome build, "37" or "38"
 
     Returns:
         the HGVS c. descriptor, or None if there is no transcript with a c. change
@@ -122,12 +106,14 @@ def cross_check(variant_gene: dict, hgnc_gene: Optional[dict]) -> Optional[str]:
     for transcript in variant_gene.get("transcripts") or []:
         transcript = dict(transcript)
         transcript.pop("is_disease_associated", None)
-        hgnc_transcript = hgnc_transcripts.get(transcript.get("transcript_id"), {})
-        for key in ("mane_select", "mane_plus_clinical"):
-            if hgnc_transcript.get(key):
-                transcript[f"{key}_transcript"] = hgnc_transcript[key]
-        if hgnc_transcript.get("is_primary"):
-            transcript["is_primary"] = True
+        if hgnc_gene:
+            add_hgnc_transcript_info(
+                transcript=transcript,
+                hgnc_transcript=hgnc_transcripts.get(transcript.get("transcript_id"), {}),
+                variant_gene={},
+                hgnc_gene=hgnc_gene,
+                genome_build=build,
+            )
         transcripts.append(transcript)
 
     transcript = get_representative_transcript({"transcripts": transcripts})
@@ -209,10 +195,10 @@ class AcmgExport:
             ),
             "variant": identifier,
         }
-        variant_gene = representative_gene(variant_obj)
+        variant_gene = get_most_severe_gene(variant_obj.get("genes"))
         if variant_gene:
             hgnc_gene = self.hgnc_gene(variant_gene.get("hgnc_id"))
-            hgvs = cross_check(variant_gene, hgnc_gene)
+            hgvs = cross_check(variant_gene, hgnc_gene, self.build)
             if hgvs:
                 entry["crossCheck"] = hgvs
             symbol = (hgnc_gene or {}).get("hgnc_symbol") or variant_gene.get("hgnc_symbol")

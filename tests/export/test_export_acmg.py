@@ -1,12 +1,19 @@
 """Tests for the export of ACMG classifications as classified-variant/1 JSON."""
 
+import copy
 import datetime
+
+import pytest
 
 from scout.export.acmg import (
     comment_body,
     cross_check,
     export_acmg_classifications,
     locus_sort_key,
+)
+from scout.server.blueprints.variant.utils import (
+    update_representative_gene,
+    update_transcripts_information,
 )
 from scout.utils.md5 import generate_md5_key
 
@@ -135,7 +142,7 @@ def test_cross_check_prefers_mane_select():
         ]
     }
     hgnc_gene = {"transcripts": [{"ensembl_transcript_id": BRAF_ENSEMBL, "mane_select": BRAF_MANE}]}
-    assert cross_check(variant_gene, hgnc_gene) == "NM_004333.6:c.1799T>A"
+    assert cross_check(variant_gene, hgnc_gene, "38") == "NM_004333.6:c.1799T>A"
 
 
 def test_cross_check_primary_transcript():
@@ -147,13 +154,60 @@ def test_cross_check_primary_transcript():
         ]
     }
     hgnc_gene = {"transcripts": [{"ensembl_transcript_id": "ENST2", "is_primary": True}]}
-    assert cross_check(variant_gene, hgnc_gene) == "ENST2:c.2A>G"
+    assert cross_check(variant_gene, hgnc_gene, "38") == "ENST2:c.2A>G"
 
 
 def test_cross_check_without_hgnc_gene():
     """Without HGNC information, the first annotated transcript is used, with its Ensembl id."""
     variant_gene = {"transcripts": [{"transcript_id": "ENST1", "coding_sequence_name": "c.1A>G"}]}
-    assert cross_check(variant_gene, None) == "ENST1:c.1A>G"
+    assert cross_check(variant_gene, None, "38") == "ENST1:c.1A>G"
+
+
+@pytest.mark.parametrize(
+    "build,transcripts,hgnc_gene",
+    [
+        # RefSeq annotated, primary only known from the gene
+        (
+            "37",
+            [("NM_1.2", {"is_canonical": True}), ("NM_2.3", {})],
+            {"primary_transcripts": ["NM_2"], "transcripts": []},
+        ),
+        # MANE from VEP that the HGNC transcript does not have
+        (
+            "38",
+            [("ENST1", {"is_canonical": True}), ("ENST2", {"mane_select_transcript": "NM_9.1"})],
+            {"transcripts": [{"ensembl_transcript_id": "ENST2"}]},
+        ),
+        # HGNC MANE is not used on GRCh37
+        (
+            "37",
+            [("ENST1", {"is_canonical": True}), ("ENST2", {})],
+            {"transcripts": [{"ensembl_transcript_id": "ENST2", "mane_select": "NM_9.1"}]},
+        ),
+    ],
+)
+def test_cross_check_same_transcript_as_variant_page(build, transcripts, hgnc_gene):
+    """The export picks the same transcript as the variant page."""
+    variant_gene = {
+        "transcripts": [
+            {
+                "transcript_id": transcript_id,
+                "coding_sequence_name": f"c.{number}A>G",
+                "functional_annotations": [],
+                "is_canonical": False,
+                **extra,
+            }
+            for number, (transcript_id, extra) in enumerate(transcripts, start=1)
+        ]
+    }
+    hgnc_gene = {"hgnc_symbol": "GENE", **hgnc_gene}
+
+    page_gene = copy.deepcopy(variant_gene)
+    update_transcripts_information(page_gene, hgnc_gene, {}, build)
+    update_representative_gene(page_obj := {}, [page_gene])
+    expected = page_obj["first_rep_gene"]["representative_transcript"]["hgvs_c_full"]
+
+    assert cross_check(variant_gene, hgnc_gene, build) == expected
 
 
 def test_locus_sort_key_orders_chromosomes_naturally():
