@@ -1,4 +1,4 @@
-"""Tests for the scout export classified command."""
+"""Tests for the scout export acmg command."""
 
 import datetime
 import json
@@ -41,12 +41,12 @@ def add_classified_variant(adapter):
     )
 
 
-def test_export_classified_stdout(empty_mock_app):
+def test_export_acmg_stdout(empty_mock_app):
     """The export is printed as JSON, with criteria codes only."""
     add_classified_variant(store)
     runner = empty_mock_app.test_cli_runner()
 
-    result = runner.invoke(cli, ["export", "classified"])
+    result = runner.invoke(cli, ["export", "acmg"])
 
     assert result.exit_code == 0, result.output
     document = json.loads(result.stdout)
@@ -62,15 +62,15 @@ def test_export_classified_stdout(empty_mock_app):
     ]
 
 
-def test_export_classified_criterion_comments_to_file(empty_mock_app, tmp_path):
+def test_export_acmg_criterion_comments_to_file(empty_mock_app, tmp_path):
     """With --criterion-comments and --outpath, the comments are written to the file."""
     add_classified_variant(store)
-    outpath = tmp_path / "classified.json"
+    outpath = tmp_path / "acmg.json"
     runner = empty_mock_app.test_cli_runner()
 
     result = runner.invoke(
         cli,
-        ["export", "classified", "-i", "cust000", "--criterion-comments", "--outpath", outpath],
+        ["export", "acmg", "-i", "cust000", "--criterion-comments", "--outpath", outpath],
     )
 
     assert result.exit_code == 0, result.output
@@ -78,15 +78,15 @@ def test_export_classified_criterion_comments_to_file(empty_mock_app, tmp_path):
     assert document["variants"][0]["comments"][0]["body"] == (
         "classification likely_pathogenic. ACMG PM2. PM2: absent in gnomAD (Scout)"
     )
-    assert not (tmp_path / "classified.json.tmp").exists()
+    assert not (tmp_path / "acmg.json.tmp").exists()
 
 
-def test_export_classified_build_37(empty_mock_app):
+def test_export_acmg_build_37(empty_mock_app):
     """With --build 37, GRCh38 classifications are not exported."""
     add_classified_variant(store)
     runner = empty_mock_app.test_cli_runner()
 
-    result = runner.invoke(cli, ["export", "classified", "--build", "37"])
+    result = runner.invoke(cli, ["export", "acmg", "--build", "37"])
 
     assert result.exit_code == 0, result.output
     document = json.loads(result.stdout)
@@ -94,10 +94,10 @@ def test_export_classified_build_37(empty_mock_app):
     assert document["variants"] == []
 
 
-def test_export_classified_unknown_institute(empty_mock_app):
+def test_export_acmg_unknown_institute(empty_mock_app):
     """An unknown institute aborts the export."""
     runner = empty_mock_app.test_cli_runner()
 
-    result = runner.invoke(cli, ["export", "classified", "-i", "nonexistent"])
+    result = runner.invoke(cli, ["export", "acmg", "-i", "nonexistent"])
 
     assert result.exit_code != 0

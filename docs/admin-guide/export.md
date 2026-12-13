@@ -18,8 +18,8 @@ Options:
   --help  Show this message and exit.
 
 Commands:
+  acmg         Export ACMG classifications as JSON
   cases        Export case data
-  classified   Export ACMG classifications as JSON
   database     Export the Scout MongoDB database
   exons        Export exon regions
   genes        Export genes
@@ -36,34 +36,11 @@ Each command is described in detail below.
 
 ---
 
-## Exporting Cases (`cases`)
-
-Export case information based on institute, status, or various filters. When exporting cases, it is possible to restrict the list of he exported data by adding optional parameters:
-
-```
-Options:
-  --case-id TEXT                  Case ID to search for
-  -i, --institute TEXT            Institute ID
-  -r, --reruns                    Include rerun-requested cases
-  -f, --finished                  Include archived or solved cases
-  --causatives                    Include cases with causative variants
-  --research-requested            Include cases with research requested
-  --rerun-monitor                 Include cases with continuous rerun monitoring
-  --is-research                   Include cases in research mode
-  -s, --status [prioritized|inactive|active|solved|archived|ignored]
-                                  Filter by case status
-  --within-days INTEGER           Filter by event date (days ago)
-  --json                          Output result in JSON format
-```
-
-The command's output is a list of case documents in the same format as they are saved into the database (dictionaries). By specifying the `--json`, documents are printed in json format.
-
----
-
-## Exporting ACMG Classifications (`classified`)
+## Exporting ACMG Classifications (`acmg`)
 
 Export all ACMG classifications made in Scout as one JSON document, for example to load them into a local
-variant library. The command is only available to users with server access.
+variant library. The command is only available to users with server access. ClinGen-CGC-VICC oncogenicity
+classifications are not included.
 
 ```
 Options:
@@ -117,6 +94,30 @@ exported.
   can be run at regular intervals and the consumer can recognise what it has already loaded. Deleted evaluations
   leave no trace, so the export reflects the current data only. With `--outpath`, the file is replaced in one step,
   so a reader never sees a half written file.
+
+---
+
+## Exporting Cases (`cases`)
+
+Export case information based on institute, status, or various filters. When exporting cases, it is possible to restrict the list of he exported data by adding optional parameters:
+
+```
+Options:
+  --case-id TEXT                  Case ID to search for
+  -i, --institute TEXT            Institute ID
+  -r, --reruns                    Include rerun-requested cases
+  -f, --finished                  Include archived or solved cases
+  --causatives                    Include cases with causative variants
+  --research-requested            Include cases with research requested
+  --rerun-monitor                 Include cases with continuous rerun monitoring
+  --is-research                   Include cases in research mode
+  -s, --status [prioritized|inactive|active|solved|archived|ignored]
+                                  Filter by case status
+  --within-days INTEGER           Filter by event date (days ago)
+  --json                          Output result in JSON format
+```
+
+The command's output is a list of case documents in the same format as they are saved into the database (dictionaries). By specifying the `--json`, documents are printed in json format.
 
 ---
 

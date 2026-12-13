@@ -8,7 +8,7 @@ from typing import Optional
 import click
 from flask.cli import with_appcontext
 
-from scout.export.classified import export_classified_variants
+from scout.export.acmg import export_acmg_classifications
 from scout.server.extensions import store
 
 LOG = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ def write_atomically(text: str, outpath: Path) -> None:
     tmp_path.replace(outpath)
 
 
-@click.command("classified", short_help="Export ACMG classifications as JSON")
+@click.command("acmg", short_help="Export ACMG classifications as JSON")
 @click.option("-i", "--institute", help="Only export classifications made in this institute")
 @click.option(
     "-b",
@@ -49,9 +49,7 @@ def write_atomically(text: str, outpath: Path) -> None:
     help="Include the free-text comments of ACMG criteria. They may hold patient information.",
 )
 @with_appcontext
-def classified(
-    institute: Optional[str], build: str, outpath: Optional[Path], criterion_comments: bool
-):
+def acmg(institute: Optional[str], build: str, outpath: Optional[Path], criterion_comments: bool):
     """Export all ACMG classifications of small variants on one genome build as JSON.
 
     There is one entry per variant locus, with the newest classification and one comment per
@@ -62,7 +60,7 @@ def classified(
         LOG.warning("Institute %s does not exist", institute)
         raise click.Abort()
 
-    document = export_classified_variants(
+    document = export_acmg_classifications(
         store,
         institute_id=institute,
         build=build,

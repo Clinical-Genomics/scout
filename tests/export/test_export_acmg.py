@@ -2,10 +2,10 @@
 
 import datetime
 
-from scout.export.classified import (
+from scout.export.acmg import (
     comment_body,
     cross_check,
-    export_classified_variants,
+    export_acmg_classifications,
     locus_sort_key,
 )
 from scout.utils.md5 import generate_md5_key
@@ -168,7 +168,7 @@ def test_locus_sort_key_orders_chromosomes_naturally():
     ]
 
 
-def test_export_classified_variants(adapter):
+def test_export_acmg(adapter):
     """Evaluations of the same locus in different cases are one entry, without case ids."""
     # GIVEN a locus evaluated in two GRCh38 cases, at different times
     add_braf_hgnc_gene(adapter)
@@ -193,7 +193,7 @@ def test_export_classified_variants(adapter):
     )
 
     # WHEN exporting
-    document = export_classified_variants(adapter, export_date=datetime.date(2026, 12, 10))
+    document = export_acmg_classifications(adapter, export_date=datetime.date(2026, 12, 10))
 
     # THEN the document has the classified-variant/1 header
     assert document["format"] == "classified-variant/1"
@@ -229,7 +229,7 @@ def test_export_classified_variants(adapter):
     assert "case_b" not in str(document)
 
 
-def test_export_classified_variants_is_deterministic(adapter):
+def test_export_acmg_is_deterministic(adapter):
     """Exporting the same data twice gives the same document, sorted by locus."""
     add_case(adapter, "case_a")
     for position in (300, 100, 200):
@@ -237,8 +237,8 @@ def test_export_classified_variants_is_deterministic(adapter):
         add_evaluation(adapter, variant_obj, "benign", datetime.datetime(2025, 1, 1))
 
     export_date = datetime.date(2026, 12, 10)
-    first = export_classified_variants(adapter, export_date=export_date)
-    second = export_classified_variants(adapter, export_date=export_date)
+    first = export_acmg_classifications(adapter, export_date=export_date)
+    second = export_acmg_classifications(adapter, export_date=export_date)
 
     assert first == second
     assert [entry["variant"] for entry in first["variants"]] == [
@@ -248,7 +248,7 @@ def test_export_classified_variants_is_deterministic(adapter):
     ]
 
 
-def test_export_classified_variants_skips_unexportable(adapter):
+def test_export_acmg_skips_unexportable(adapter):
     """Evaluations that cannot be exported are skipped, the others are still exported."""
     created_at = datetime.datetime(2025, 1, 1)
     # GIVEN an exportable evaluation
@@ -270,11 +270,11 @@ def test_export_classified_variants_skips_unexportable(adapter):
     add_evaluation(adapter, orphan, "pathogenic", created_at)
 
     # THEN only the exportable evaluation is exported
-    variants = export_classified_variants(adapter)["variants"]
+    variants = export_acmg_classifications(adapter)["variants"]
     assert [entry["variant"] for entry in variants] == ["chr7-1-A-T"]
 
 
-def test_export_classified_variants_gene_without_hgnc_id(adapter):
+def test_export_acmg_gene_without_hgnc_id(adapter):
     """A gene without HGNC id is exported with its stored symbol and transcripts."""
     add_case(adapter, "case_a")
     variant_obj = add_variant(adapter, "case_a")
@@ -283,12 +283,12 @@ def test_export_classified_variants_gene_without_hgnc_id(adapter):
     )
     add_evaluation(adapter, variant_obj, "benign", datetime.datetime(2025, 1, 1))
 
-    [entry] = export_classified_variants(adapter)["variants"]
+    [entry] = export_acmg_classifications(adapter)["variants"]
     assert entry["gene"] == "BRAF"
     assert entry["crossCheck"] == "ENST00000288602:c.1919T>A"
 
 
-def test_export_classified_variants_removed_variant(adapter):
+def test_export_acmg_removed_variant(adapter):
     """When the evaluated variant was removed, the locus is found in another GRCh38 case."""
     created_at = datetime.datetime(2025, 1, 1)
     # GIVEN an evaluation whose variant is gone, but the locus is in another case
@@ -300,22 +300,22 @@ def test_export_classified_variants_removed_variant(adapter):
     add_variant(adapter, "other")
 
     # THEN the evaluation is still exported
-    variants = export_classified_variants(adapter)["variants"]
+    variants = export_acmg_classifications(adapter)["variants"]
     assert [entry["variant"] for entry in variants] == ["chr7-140753336-A-T"]
 
 
-def test_export_classified_variants_institute(adapter):
+def test_export_acmg_institute(adapter):
     """Only evaluations made in the given institute are exported."""
     created_at = datetime.datetime(2025, 1, 1)
     add_case(adapter, "case_a")
     variant_obj = add_variant(adapter, "case_a")
     add_evaluation(adapter, variant_obj, "pathogenic", created_at, institute_id="cust000")
 
-    assert len(export_classified_variants(adapter, institute_id="cust000")["variants"]) == 1
-    assert export_classified_variants(adapter, institute_id="cust001")["variants"] == []
+    assert len(export_acmg_classifications(adapter, institute_id="cust000")["variants"]) == 1
+    assert export_acmg_classifications(adapter, institute_id="cust001")["variants"] == []
 
 
-def test_export_classified_variants_build_37(adapter):
+def test_export_acmg_build_37(adapter):
     """With build 37, only evaluations of GRCh37 cases are exported, with a GRCh37 header."""
     created_at = datetime.datetime(2025, 1, 1)
     # GIVEN an evaluated variant in a GRCh37 case, on MT, and one in a GRCh38 case
@@ -328,7 +328,7 @@ def test_export_classified_variants_build_37(adapter):
     add_evaluation(adapter, add_variant(adapter, "case_38"), "benign", created_at)
 
     # WHEN exporting GRCh37
-    document = export_classified_variants(adapter, build="37")
+    document = export_acmg_classifications(adapter, build="37")
 
     # THEN the header says GRCh37 and only the GRCh37 variant is exported, named chrM
     assert document["source"]["assembly"] == "GRCh37"

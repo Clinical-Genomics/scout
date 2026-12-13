@@ -147,7 +147,7 @@ def locus_sort_key(identifier: str) -> tuple:
     return (CHROMOSOMES_38.index(chromosome[3:]), int(position), reference, alternative)
 
 
-class ClassifiedVariantsExport:
+class AcmgExport:
     """Collects ACMG evaluations into a classified-variant/1 document."""
 
     def __init__(self, adapter, build: str = "38", with_criterion_comments: bool = False):
@@ -276,7 +276,7 @@ class ClassifiedVariantsExport:
         return None
 
 
-def export_classified_variants(
+def export_acmg_classifications(
     adapter,
     institute_id: Optional[str] = None,
     build: str = "38",
@@ -297,9 +297,7 @@ def export_classified_variants(
         the export document
     """
     export_date = export_date or datetime.date.today()
-    exporter = ClassifiedVariantsExport(
-        adapter, build=build, with_criterion_comments=with_criterion_comments
-    )
+    exporter = AcmgExport(adapter, build=build, with_criterion_comments=with_criterion_comments)
     return {
         "format": FORMAT,
         "source": {
