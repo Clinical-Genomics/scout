@@ -998,7 +998,9 @@ def test_variant_cnv_acmg_post(app, institute_obj, case_obj, sv_variant_obj):
         html = resp.data.decode()
         assert 'id="classification_summary"' in html
         assert 'value="stay" class="btn btn-primary btn-lg flex-fill">Reclassify<' in html
-        assert 'value="return" class="btn btn-primary btn-lg flex-fill">Reclassify and return<' in html
+        assert (
+            'value="return" class="btn btn-primary btn-lg flex-fill">Reclassify and return<' in html
+        )
 
         # WHEN reclassifying and returning
         resp = client.post(
