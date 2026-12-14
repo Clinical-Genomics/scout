@@ -9,7 +9,7 @@ import responses
 from flask import get_flashed_messages, url_for
 from flask_login import current_user
 
-from scout.constants import IGV_TRACKS
+from scout.constants import ACMG_MAP, CCV_MAP, IGV_TRACKS
 from scout.server.app import create_app
 from scout.server.blueprints.variant.controllers import (
     check_reset_variant_ccv_classification,
@@ -844,3 +844,56 @@ def test_variant_activity_events(adapter, institute_obj, case_obj):
         "did new_verb for",
         "updated manual rank for",
     ]
+
+
+@pytest.mark.parametrize(
+    "prefix, get_evaluations, class_map, key",
+    [
+        ("acmg", "get_evaluations_case_specific", ACMG_MAP, "acmg_classification"),
+        ("ccv", "get_ccv_evaluations_case_specific", CCV_MAP, "ccv_classification"),
+    ],
+)
+def test_clicking_classification_twice_removes_latest_evaluation(
+    app, institute_obj, case_obj, variant_obj, prefix, get_evaluations, class_map, key
+):
+    """Clicking the same classification again removes its evaluation, and falls back on the
+    previous evaluation if there is one, as deleting from the evaluations list does."""
+
+    first, second = list(class_map.values())[:2]
+    document_id = variant_obj["document_id"]
+    update_url = url_for(
+        "variant.variant_update",
+        institute_id=institute_obj["internal_id"],
+        case_name=case_obj["display_name"],
+        variant_id=document_id,
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # GIVEN a variant classified twice, so that it has two evaluations
+        for classification in (first, second):
+            client.post(update_url, data={key: classification})
+        assert len(list(getattr(store, get_evaluations)(document_id))) == 2
+        assert class_map[store.variant(document_id)[key]] == second
+
+        # WHEN the latest classification is clicked again
+        client.post(update_url, data={key: second})
+
+        # THEN its evaluation is gone, and the variant is back at the previous classification
+        assert len(list(getattr(store, get_evaluations)(document_id))) == 1
+        assert class_map[store.variant(document_id)[key]] == first
+
+        # WHEN the remaining classification is clicked again
+        client.post(update_url, data={key: first})
+
+        # THEN no evaluation is left, and the variant is not classified
+        assert len(list(getattr(store, get_evaluations)(document_id))) == 0
+        assert store.variant(document_id).get(key) is None
+
+        # AND each removal was recorded in the case activity
+        verb = prefix
+        events = list(
+            store.event_collection.find({"verb": verb, "variant_id": variant_obj["variant_id"]})
+        )
+        assert len(events) == 4

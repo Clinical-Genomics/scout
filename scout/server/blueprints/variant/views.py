@@ -35,6 +35,8 @@ from scout.server.blueprints.variant.controllers import evaluation as evaluation
 from scout.server.blueprints.variant.controllers import (
     get_gene_has_full_coverage,
     observations,
+    remove_latest_acmg_evaluation,
+    remove_latest_ccv_evaluation,
     str_variant_reviewer,
 )
 from scout.server.blueprints.variant.controllers import variant as variant_controller
@@ -368,14 +370,18 @@ def variant_update(institute_id, case_name, variant_id):
         if isinstance(acmg_classification, int) and (new_acmg == ACMG_MAP[acmg_classification]):
             new_acmg = None
 
-        store.submit_evaluation(
-            variant_obj=variant_obj,
-            user_obj=user_obj,
-            institute_obj=institute_obj,
-            case_obj=case_obj,
-            link=link,
-            classification=new_acmg,
-        )
+        # Removing the classification removes the latest evaluation, as deleting it from the list
+        if new_acmg is not None or not remove_latest_acmg_evaluation(
+            store, variant_obj, user_obj, institute_obj, case_obj, link
+        ):
+            store.submit_evaluation(
+                variant_obj=variant_obj,
+                user_obj=user_obj,
+                institute_obj=institute_obj,
+                case_obj=case_obj,
+                link=link,
+                classification=new_acmg,
+            )
         flash("updated ACMG classification: {}".format(new_acmg), "info")
 
     elif request.form.get("ccv_classification"):
@@ -386,14 +392,18 @@ def variant_update(institute_id, case_name, variant_id):
         if isinstance(ccv_classification, int) and (new_ccv == CCV_MAP[ccv_classification]):
             new_ccv = None
 
-        store.submit_ccv_evaluation(
-            variant_obj=variant_obj,
-            user_obj=user_obj,
-            institute_obj=institute_obj,
-            case_obj=case_obj,
-            link=link,
-            classification=new_ccv,
-        )
+        # Removing the classification removes the latest evaluation, as deleting it from the list
+        if new_ccv is not None or not remove_latest_ccv_evaluation(
+            store, variant_obj, user_obj, institute_obj, case_obj, link
+        ):
+            store.submit_ccv_evaluation(
+                variant_obj=variant_obj,
+                user_obj=user_obj,
+                institute_obj=institute_obj,
+                case_obj=case_obj,
+                link=link,
+                classification=new_ccv,
+            )
         flash("updated ClinGen-CGC-VIGG classification: {}".format(new_ccv), "info")
 
     new_dismiss = request.form.getlist("dismiss_variant")

@@ -907,6 +907,102 @@ def check_reset_variant_classification(store: MongoAdapter, evaluation_obj: dict
     return True
 
 
+def remove_latest_acmg_evaluation(
+    store: MongoAdapter,
+    variant_obj: dict,
+    user_obj: dict,
+    institute_obj: dict,
+    case_obj: dict,
+    link: str,
+) -> bool:
+    """Undo an ACMG classification by deleting the latest evaluation of the variant in this case.
+
+    Works as deleting the evaluation from the evaluations list: the variant falls back to the
+    classification of the previous evaluation, or none if there is none left. The change is
+    recorded as an ACMG event in the case activity.
+
+    Args:
+        store: Scout database adapter
+        variant_obj: The variant document that was classified
+        user_obj: The user clearing the classification
+        institute_obj: The institute of the case
+        case_obj: The case of the variant
+        link: Link to the variant, for the event
+
+    Returns:
+        True if an evaluation was deleted, False if the variant had no evaluations
+    """
+    latest = next(iter(store.get_evaluations_case_specific(variant_obj["_id"])), None)
+    if latest is None:
+        return False
+
+    store.delete_evaluation(latest)
+    check_reset_variant_classification(store=store, evaluation_obj=latest)
+    store.create_event(
+        institute=institute_obj,
+        case=case_obj,
+        user=user_obj,
+        link=link,
+        category="variant",
+        verb="acmg",
+        variant=variant_obj,
+        subject=variant_obj["display_name"],
+    )
+    return True
+
+
+def remove_latest_ccv_evaluation(
+    store: MongoAdapter,
+    variant_obj: dict,
+    user_obj: dict,
+    institute_obj: dict,
+    case_obj: dict,
+    link: str,
+) -> bool:
+    """Undo a ClinGen-CGC-VIGG classification by deleting the latest evaluation of the variant
+    in this case.
+
+    The variant falls back to the classification of the previous evaluation, or none if there is
+    none left. The change is recorded as a ccv event in the case activity.
+
+    Args:
+        store: Scout database adapter
+        variant_obj: The variant document that was classified
+        user_obj: The user clearing the classification
+        institute_obj: The institute of the case
+        case_obj: The case of the variant
+        link: Link to the variant, for the event
+
+    Returns:
+        True if an evaluation was deleted, False if the variant had no evaluations
+    """
+    evaluations = list(store.get_ccv_evaluations_case_specific(variant_obj["_id"]))
+    if not evaluations:
+        return False
+
+    store.delete_ccv_evaluation(evaluations[0])
+    if len(evaluations) == 1:
+        # No evaluation left: unset the classification, which also creates the event
+        store.update_ccv(institute_obj, case_obj, user_obj, link, variant_obj, None)
+        return True
+
+    variant_obj["ccv_classification"] = next(
+        key for key, value in CCV_MAP.items() if value == evaluations[1]["ccv_classification"]
+    )
+    store.update_variant(variant_obj)
+    store.create_event(
+        institute=institute_obj,
+        case=case_obj,
+        user=user_obj,
+        link=link,
+        category="variant",
+        verb="ccv",
+        variant=variant_obj,
+        subject=variant_obj["display_name"],
+    )
+    return True
+
+
 def variant_acmg_post(
     store: MongoAdapter,
     institute_id: str,
