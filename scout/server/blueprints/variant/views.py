@@ -29,14 +29,12 @@ from scout.constants import (
 from scout.server.blueprints.variant.controllers import ccv_evaluation as ccv_evaluation_controller
 from scout.server.blueprints.variant.controllers import (
     check_reset_variant_ccv_classification,
-    check_reset_variant_classification,
+    delete_evaluation_and_reset_classification,
 )
 from scout.server.blueprints.variant.controllers import evaluation as evaluation_controller
 from scout.server.blueprints.variant.controllers import (
     get_gene_has_full_coverage,
     observations,
-    remove_latest_acmg_evaluation,
-    remove_latest_ccv_evaluation,
     str_variant_reviewer,
 )
 from scout.server.blueprints.variant.controllers import variant as variant_controller
@@ -371,9 +369,15 @@ def variant_update(institute_id, case_name, variant_id):
             new_acmg = None
 
         # Removing the classification removes the latest evaluation, as deleting it from the list
-        if new_acmg is not None or not remove_latest_acmg_evaluation(
-            store, variant_obj, user_obj, institute_obj, case_obj, link
-        ):
+        latest_evaluation = None
+        if new_acmg is None:
+            latest_evaluation = next(
+                iter(store.get_evaluations_case_specific(variant_obj["_id"])), None
+            )
+        if latest_evaluation:
+            latest_evaluation.update(institute=institute_obj, case=case_obj, variant=variant_obj)
+            delete_evaluation_and_reset_classification(store, latest_evaluation, user_obj, link)
+        else:
             store.submit_evaluation(
                 variant_obj=variant_obj,
                 user_obj=user_obj,
@@ -393,9 +397,16 @@ def variant_update(institute_id, case_name, variant_id):
             new_ccv = None
 
         # Removing the classification removes the latest evaluation, as deleting it from the list
-        if new_ccv is not None or not remove_latest_ccv_evaluation(
-            store, variant_obj, user_obj, institute_obj, case_obj, link
-        ):
+        latest_evaluation = None
+        if new_ccv is None:
+            latest_evaluation = next(
+                iter(store.get_ccv_evaluations_case_specific(variant_obj["_id"])), None
+            )
+        if latest_evaluation:
+            store.delete_ccv_evaluation(latest_evaluation)
+            latest_evaluation.update(institute=institute_obj, case=case_obj)
+            check_reset_variant_ccv_classification(store, latest_evaluation, link)
+        else:
             store.submit_ccv_evaluation(
                 variant_obj=variant_obj,
                 user_obj=user_obj,
@@ -472,26 +483,16 @@ def evaluation(evaluation_id):
         return safe_redirect_back(request)
     evaluation_controller(store, evaluation_obj)
     if request.method == "POST":
-        store.delete_evaluation(evaluation_obj)
-
-        if check_reset_variant_classification(store=store, evaluation_obj=evaluation_obj):
+        link = url_for(
+            ".variant",
+            institute_id=evaluation_obj["institute"]["_id"],
+            case_name=evaluation_obj["case"]["display_name"],
+            variant_id=evaluation_obj["variant_specific"],
+        )
+        if delete_evaluation_and_reset_classification(
+            store, evaluation_obj, store.user(current_user.email), link
+        ):
             flash("ACMG classification was modified.", "info")
-            link = url_for(
-                ".variant",
-                institute_id=evaluation_obj["institute"]["_id"],
-                case_name=evaluation_obj["case"]["display_name"],
-                variant_id=evaluation_obj["variant_specific"],
-            )
-            store.create_event(
-                institute=evaluation_obj["institute"],
-                case=evaluation_obj["case"],
-                user=store.user(current_user.email),
-                link=link,
-                category="variant",
-                verb="acmg",
-                variant=evaluation_obj["variant"],
-                subject=evaluation_obj["variant"]["display_name"],
-            )
         return safe_redirect_back(request)
 
     acmg_decorated_variant = acmg_controller(
