@@ -66,7 +66,8 @@ nav:
       - 'adr/0009-brief-hgvs.md'
       - 'adr/0010-variants-by-id-lookup.md'
       - 'adr/0013-tab-navigation.md'
-      - 'adr/0014-cnv-classification-in-acmg-collection.md'
+      - 'adr/0014-classification-export-cli.md'
+      - 'adr/0015-cnv-classification-in-acmg-collection.md'
       - Template: 'adr/template.md'
 
   - Features:
