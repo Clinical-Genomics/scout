@@ -18,18 +18,18 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  cases        Export case data
-  classified   Export ACMG classifications as JSON
-  database     Export the Scout MongoDB database
-  exons        Export exon regions
-  genes        Export genes
-  hpo_genes    Export HPO-associated genes
-  managed      Export managed variants
-  mt_report    Export a mitochondrial variants report
-  panel        Export gene panels
-  transcripts  Export transcripts
-  variants     Export variants
-  verified     Export verified variants
+  cases           Export case data
+  classification  Export variant classifications
+  database        Export the Scout MongoDB database
+  exons           Export exon regions
+  genes           Export genes
+  hpo_genes       Export HPO-associated genes
+  managed         Export managed variants
+  mt_report       Export a mitochondrial variants report
+  panel           Export gene panels
+  transcripts     Export transcripts
+  variants        Export variants
+  verified        Export verified variants
 ```
 
 Each command is described in detail below.
@@ -60,13 +60,26 @@ The command's output is a list of case documents in the same format as they are 
 
 ---
 
-## Exporting ACMG Classifications (`classified`)
+## Exporting Classifications (`classification`)
+
+Classifications are exported with one subcommand per kind of classification:
+
+```
+scout export classification <kind> --type <variant type>
+```
+
+The only kind so far is `acmg`, and the only variant type `snv`.
+
+### ACMG classifications (`classification acmg`)
 
 Export all ACMG classifications made in Scout as one JSON document, for example to load them into a local
-variant library. The command is only available to users with server access.
+variant library. The command is only available to users with server access. ClinGen-CGC-VICC oncogenicity
+classifications are not included.
 
 ```
 Options:
+  -t, --type [snv]      Type of variants to export. snv is SNVs and indels,
+                        also in cancer cases.  [default: snv]
   -i, --institute TEXT  Only export classifications made in this institute
   -b, --build [37|38]   Genome build to export. Classifications in cases on the
                         other build are skipped.  [default: 38]
