@@ -510,9 +510,10 @@ class PanelHandler:
                 new_genes.append(gene)
             elif update["action"] == "edit":  # Edit gene fields
                 gene["symbol"] = update.get("symbol") or gene["symbol"]
-                for key in EXPORT_PANEL_FIELDS[2:]:
-                    gene.pop(key[1], None)  # Reset all fields except hgnc_id and gene symbol
-                gene.update(update["info"])
+                if hgnc_id in updates:  # Explicit user edit. A symbol-only update keeps all fields
+                    for key in EXPORT_PANEL_FIELDS[2:]:
+                        gene.pop(key[1], None)  # Reset all fields except hgnc_id and gene symbol
+                    gene.update(update["info"])
                 new_genes.append(gene)
 
         new_panel["genes"] = new_genes
