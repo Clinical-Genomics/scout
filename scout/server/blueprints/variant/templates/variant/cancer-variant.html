@@ -163,7 +163,7 @@
     <ul class="list-group list-group-flush">
       <li class="list-group-item">QUAL:
         <span class="font-weight-bold">
-          {% if variant.quality %}
+          {% if variant.quality is number %}
             {{ variant.quality|int }}
           {% else %}
             -

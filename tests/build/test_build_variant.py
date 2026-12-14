@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from scout.build import build_variant
@@ -191,3 +193,35 @@ def test_build_cadd_score(parsed_variants, institute_obj):
             assert variant_obj["cadd_score"] == variant["cadd_score"]
 
     assert index > 0
+
+
+@pytest.mark.parametrize(
+    "quality, expected",
+    [(0, 0.0), (0.0, 0.0), (31.5, 31.5)],
+    ids=["int_zero", "float_zero", "float"],
+)
+def test_build_variant_quality_kept(
+    parsed_variant: dict[str, Any], quality: int | float, expected: float
+) -> None:
+    """Test that numeric VCF QUAL values, including 0, are stored as floats."""
+    ## GIVEN a parsed variant with a numeric QUAL value
+    parsed_variant["quality"] = quality
+
+    ## WHEN building the variant object
+    variant_obj = build_variant(parsed_variant, INSTITUTE_ID)
+
+    ## THEN the quality is stored as a float with the same value
+    assert variant_obj["quality"] == expected
+    assert isinstance(variant_obj["quality"], float)
+
+
+def test_build_variant_quality_missing(parsed_variant: dict[str, Any]) -> None:
+    """Test that a missing QUAL value (None from cyvcf2 for '.') is omitted."""
+    ## GIVEN a parsed variant without a QUAL value
+    parsed_variant["quality"] = None
+
+    ## WHEN building the variant object
+    variant_obj = build_variant(parsed_variant, INSTITUTE_ID)
+
+    ## THEN no quality is stored on the variant object
+    assert "quality" not in variant_obj

@@ -8,6 +8,9 @@ Variants are loaded as part of the case load process. The location of variant ca
 the case load config, and are parsed using CyVCF. Variants can be annotated to display a lot more useful information
 beyond genomics nucleotide change. See [Annotations](./annotations.md).
 
+A VCF `QUAL` value of `0` is stored as `0.0` (displayed and exported as zero), whereas a missing `QUAL` (`.`) is
+omitted.
+
 ## Rank Score
 
 In Scout rank score is a central theme. Rank Scores is a estimation on how potentially dangerous a variant is, similar to the CADD score with the intention of work with all types of variation.
