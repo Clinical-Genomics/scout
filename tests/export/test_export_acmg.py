@@ -70,7 +70,7 @@ def add_evaluation(
     variant_obj: dict,
     classification: str,
     created_at: datetime.datetime,
-    criteria: list = None,
+    criteria: list | None = None,
     institute_id: str = "cust000",
     user_name: str = "Jane Doe",
 ):

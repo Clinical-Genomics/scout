@@ -3,7 +3,6 @@
 import json
 import logging
 from pathlib import Path
-from typing import Optional
 from uuid import uuid4
 
 import click
@@ -55,7 +54,7 @@ def write_atomically(text: str, outpath: Path) -> None:
     help="Include the free-text comments of ACMG criteria. They may hold patient information.",
 )
 @with_appcontext
-def acmg(institute: Optional[str], build: str, outpath: Optional[Path], criterion_comments: bool):
+def acmg(institute: str | None, build: str, outpath: Path | None, criterion_comments: bool):
     """Export all ACMG classifications of small variants on one genome build as JSON.
 
     There is one entry per variant locus, with the newest classification and one comment per

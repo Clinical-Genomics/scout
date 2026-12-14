@@ -11,7 +11,6 @@ the same order, so a consumer can recognise what it has already loaded.
 import datetime
 import logging
 from collections import Counter
-from typing import Dict, List, Optional
 
 from scout.constants import CHROMOSOMES_38
 from scout.constants.acmg import ACMG_MAP
@@ -84,7 +83,7 @@ CANDIDATE_PROJECTION = {
 }
 
 
-def cross_check(variant_gene: dict, hgnc_gene: Optional[dict], build: str) -> Optional[str]:
+def cross_check(variant_gene: dict, hgnc_gene: dict | None, build: str) -> str | None:
     """Return the HGVS c. of the representative transcript, e.g. NM_004333.6:c.1799T>A.
 
     The transcript is prepared and selected as on the variant page, but without gene panel
@@ -147,17 +146,17 @@ class AcmgExport:
         self.adapter = adapter
         self.build = build
         self.with_criterion_comments = with_criterion_comments
-        self._case_builds: Dict[str, Optional[str]] = {}
-        self._hgnc_genes: Dict[int, Optional[dict]] = {}
+        self._case_builds: dict[str, str | None] = {}
+        self._hgnc_genes: dict[int, dict | None] = {}
 
-    def case_build(self, case_id: str) -> Optional[str]:
+    def case_build(self, case_id: str) -> str | None:
         """Return the genome build ("37" or "38") of a case, or None if the case is not found."""
         if case_id not in self._case_builds:
             case_obj = self.adapter.case(case_id=case_id, projection={"genome_build": 1})
             self._case_builds[case_id] = get_case_genome_build(case_obj) if case_obj else None
         return self._case_builds[case_id]
 
-    def hgnc_gene(self, hgnc_id: Optional[int]) -> Optional[dict]:
+    def hgnc_gene(self, hgnc_id: int | None) -> dict | None:
         """Return the HGNC gene of the export's build, with transcripts, for an HGNC id."""
         if hgnc_id is None:
             return None
@@ -165,7 +164,7 @@ class AcmgExport:
             self._hgnc_genes[hgnc_id] = self.adapter.hgnc_gene(hgnc_id, build=self.build)
         return self._hgnc_genes[hgnc_id]
 
-    def evaluated_variant(self, evaluation: dict) -> Optional[dict]:
+    def evaluated_variant(self, evaluation: dict) -> dict | None:
         """Return the variant of an evaluation.
 
         The variant itself may have been removed, for example when the case was archived or
@@ -183,7 +182,7 @@ class AcmgExport:
                 return candidate
         return None
 
-    def variant_entry(self, identifier: str, variant_obj: dict, evaluations: List[dict]) -> dict:
+    def variant_entry(self, identifier: str, variant_obj: dict, evaluations: list[dict]) -> dict:
         """Return the export entry for a variant locus and its evaluations, oldest first."""
         entry = {
             "ref": parse_variant_id(
@@ -215,7 +214,7 @@ class AcmgExport:
         ]
         return entry
 
-    def variants(self, institute_id: Optional[str] = None) -> List[dict]:
+    def variants(self, institute_id: str | None = None) -> list[dict]:
         """Return the export entries for all exportable evaluations, in locus order.
 
         Args:
@@ -224,7 +223,7 @@ class AcmgExport:
         Returns:
             one entry per variant locus
         """
-        loci: Dict[str, dict] = {}
+        loci: dict[str, dict] = {}
         skipped: Counter = Counter()
         for evaluation in self.adapter.evaluations(institute_id=institute_id):
             reason = self._add_evaluation(loci, evaluation)
@@ -240,7 +239,7 @@ class AcmgExport:
             for identifier in sorted(loci, key=locus_sort_key)
         ]
 
-    def _add_evaluation(self, loci: Dict[str, dict], evaluation: dict) -> Optional[str]:
+    def _add_evaluation(self, loci: dict[str, dict], evaluation: dict) -> str | None:
         """Add an evaluation to its variant locus, or return why it is not exported."""
         if evaluation.get("classification") not in CLASSIFICATIONS:
             return "no ACMG classification"
@@ -264,10 +263,10 @@ class AcmgExport:
 
 def export_acmg_classifications(
     adapter,
-    institute_id: Optional[str] = None,
+    institute_id: str | None = None,
     build: str = "38",
     with_criterion_comments: bool = False,
-    export_date: Optional[datetime.date] = None,
+    export_date: datetime.date | None = None,
 ) -> dict:
     """Return all ACMG classifications as one classified-variant/1 document.
 

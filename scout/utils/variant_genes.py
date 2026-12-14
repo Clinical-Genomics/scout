@@ -3,12 +3,10 @@
 Shared by the variant page and the ACMG export, so that both pick the same gene and transcript.
 """
 
-from typing import List, Optional
-
 from scout.constants import SO_TERMS
 
 
-def get_most_severe_gene(variant_genes: List[dict]) -> Optional[dict]:
+def get_most_severe_gene(variant_genes: list[dict]) -> dict | None:
     """Return the variant gene with the most severe consequence.
 
     Args:
