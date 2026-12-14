@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "cases/utils.html" import pretty_link_variant %}
+{% from "variant/acmg_summary.html" import classification_summary, classification_summary_script, reclassify_buttons %}
 
 {% set read_only = evaluation and not edit %}
 
@@ -124,6 +125,7 @@
               <a href="{{ CNV_CALC_URL }}" target="_blank" rel="noopener noreferrer">ClinGen CNV Pathogenicity Calculator</a>.
             </div>
           {% endif %}
+          {{ classification_summary() }}
           <div id="conflicts_div" class="bg-warning mt-2"></div>
         </div>
       </div>
@@ -190,7 +192,7 @@
           <button type="submit" name="action" value="return" class="btn btn-primary btn-lg flex-fill">Save and return</button>
         </div>
       {% elif edit %}
-        <button class="btn btn-primary form-control mt-3" name="action" value="stay" data-bs-toggle="tooltip" title="Editing this classification will result in a new classification">Reclassify</button>
+        {{ reclassify_buttons() }}
       {% endif %}
 
       <!-- classification preview in the footer -->
@@ -213,10 +215,14 @@
 
 {% block scripts %}
   {{ super() }}
+  {{ classification_summary_script() }}
   <script>
     const CNV_TYPE = {{ classification_type|tojson }};
     const EXCLUSIVE_GROUPS = {{ EXCLUSIVE_GROUPS|tojson }};
     const READ_ONLY = {{ (read_only and true or false)|tojson }};
+    const CLASSIFICATION_LABELS = {{ ACMG_OPTIONS|map(attribute='label')|list|tojson }};
+    const CLASSIFICATION_CODES = {{ ACMG_OPTIONS|map(attribute='code')|list|tojson }};
+    const CNV_ACMG_API = {{ url_for('variant.cnv_acmg')|tojson }};
 
     function setCriterion(code, checked) {
       const checkbox = document.getElementById(`checkbox-${code}`);
@@ -248,13 +254,23 @@
         params.append('criterion', `${checkbox.value}:${points}`);
       });
 
-      $.getJSON('/api/v1/cnv_acmg?' + params.toString(), function (data) {
+      $.getJSON(CNV_ACMG_API + '?' + params.toString(), function (data) {
         $('.cnv-acmg-preview').removeClass('btn-primary');
         if (data.classification) {
           $('#cnv-acmg-' + data.classification).addClass('btn-primary');
         }
-        document.getElementById('cnv_score_span').textContent = 'Score ' + data.points.toFixed(2);
+        const score = 'Score ' + data.points.toFixed(2);
+        document.getElementById('cnv_score_span').textContent = score;
         document.getElementById('conflicts_div').innerHTML = data.conflicts.join('<br>');
+
+        // criteria in form order, with the points the server used
+        const criteria = Array.from(document.querySelectorAll('.cnv-criterion:checked'))
+          .filter((checkbox) => checkbox.value in data.criteria_points)
+          .map((checkbox) => `${checkbox.value} ${data.criteria_points[checkbox.value].toFixed(2)}`);
+        const label = CLASSIFICATION_LABELS[CLASSIFICATION_CODES.indexOf(data.classification)] || 'Not classified';
+        setClassificationSummary(criteria.length ? `${label}, ${score.toLowerCase()} (${criteria.join(', ')})` : null);
+      }).fail(function (xhr) {
+        showClassificationError(xhr);
       });
     }
 

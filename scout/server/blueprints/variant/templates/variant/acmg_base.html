@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "variant/acmg_summary.html" import classification_summary, classification_summary_script, reclassify_buttons %}
 
 {% block top_nav %}
   {{ super() }}
@@ -56,6 +57,7 @@
               {% endfor %}
             </div>
           {% endif %}
+          {{ classification_summary() }}
           <div id="conflicts_div" class="bg-warning"></div>
         </div>
       </div>
@@ -126,7 +128,7 @@
         <button type="submit" name="action" value="return" class="btn btn-primary btn-lg flex-fill" style="width: 200px;">Save and return</button>
       </div>
     {% elif edit %}
-      <button class="btn btn-primary form-control mt-3" data-bs-toggle="tooltip" title="Editing this classification will result in a new classification">Reclassify</button>
+      {{ reclassify_buttons() }}
     {%endif %}
 
     <!-- classification preview in the footer-->
@@ -152,9 +154,13 @@
 
 {% block scripts %}
   {{ super() }}
+  {{ classification_summary_script() }}
   <script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.11/dist/html2canvas-pro.min.js" integrity="sha384-Wm+alMbg1fxSJBbLMXKBb1ZfoWBd0FwJml5aEbKolDB41cMjTfek0cLKgCku6MAF" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js" integrity="sha384-GwHhSt8QjC7J+v0zZ0Flfho/T76YHEcCL9w4rvjTIUHauh6gWJeBSIi3vWXxNhtA" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script>
+    const CLASSIFICATION_LABELS = {{ ACMG_OPTIONS|map(attribute='label')|list|tojson }};
+    const CLASSIFICATION_CODES = {{ ACMG_OPTIONS|map(attribute='code')|list|tojson }};
+
     window.onload=function() {
         update_classification();
     }
@@ -246,6 +252,13 @@
         // Update any classification conflicts
         var conflicts_div = document.getElementById("conflicts_div");
         conflicts_div.innerHTML = data.conflicts.join("<br>");
+
+        const terms = Array.from(document.querySelectorAll('input[name="criteria"]:checked'))
+          .map((checkbox) => getCriterionTerm(checkbox.value));
+        const label = CLASSIFICATION_LABELS[CLASSIFICATION_CODES.indexOf(data.classification)] || 'Not classified';
+        setClassificationSummary(terms.length ? `${label} (${terms.join(', ')})` : null);
+      }).fail(function (xhr) {
+        showClassificationError(xhr);
       });
     }
 

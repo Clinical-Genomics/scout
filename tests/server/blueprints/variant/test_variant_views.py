@@ -990,6 +990,31 @@ def test_variant_cnv_acmg_post(app, institute_obj, case_obj, sv_variant_obj):
         assert resp.status_code == 200
         assert "Covers the 5&#39; end of an HI gene" in resp.data.decode()
 
+        # WHEN editing the evaluation
+        resp = client.get(
+            url_for("variant.evaluation", evaluation_id=evaluation_obj["_id"], edit=True)
+        )
+        # THEN the form has a live summary and can reclassify, staying or returning to the variant
+        html = resp.data.decode()
+        assert 'id="classification_summary"' in html
+        assert 'value="stay" class="btn btn-primary btn-lg flex-fill">Reclassify<' in html
+        assert 'value="return" class="btn btn-primary btn-lg flex-fill">Reclassify and return<' in html
+
+        # WHEN reclassifying and returning
+        resp = client.post(
+            url_for(
+                "variant.variant_cnv_acmg",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+                variant_id=variant["_id"],
+            ),
+            data={"classification_type": "cnv_loss", "criteria": ["1A", "2A"], "action": "return"},
+        )
+        # THEN the user is sent back to the variant page
+        assert resp.status_code == 302
+        assert resp.headers["Location"].endswith(f"/sv/variants/{variant['_id']}")
+        store.acmg_collection.delete_many({"_id": {"$ne": evaluation_obj["_id"]}})
+
         # WHEN deleting the evaluation
         client.post(url_for("variant.evaluation", evaluation_id=evaluation_obj["_id"]))
         # THEN the variant classification is reset
