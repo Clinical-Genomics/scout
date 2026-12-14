@@ -1,4 +1,4 @@
-"""Tests for the scout export acmg command."""
+"""Tests for the scout export classification acmg command."""
 
 import datetime
 import json
@@ -50,7 +50,7 @@ def test_export_acmg_stdout(empty_mock_app):
     add_classified_variant(store)
     runner = empty_mock_app.test_cli_runner()
 
-    result = runner.invoke(cli, ["export", "acmg"])
+    result = runner.invoke(cli, ["export", "classification", "acmg"])
 
     assert result.exit_code == 0, result.output
     document = json.loads(result.stdout)
@@ -74,7 +74,16 @@ def test_export_acmg_criterion_comments_to_file(empty_mock_app, tmp_path):
 
     result = runner.invoke(
         cli,
-        ["export", "acmg", "-i", "cust000", "--criterion-comments", "--outpath", outpath],
+        [
+            "export",
+            "classification",
+            "acmg",
+            "-i",
+            "cust000",
+            "--criterion-comments",
+            "--outpath",
+            outpath,
+        ],
     )
 
     assert result.exit_code == 0, result.output
@@ -90,7 +99,7 @@ def test_export_acmg_build_37(empty_mock_app):
     add_classified_variant(store)
     runner = empty_mock_app.test_cli_runner()
 
-    result = runner.invoke(cli, ["export", "acmg", "--build", "37"])
+    result = runner.invoke(cli, ["export", "classification", "acmg", "--build", "37"])
 
     assert result.exit_code == 0, result.output
     document = json.loads(result.stdout)
@@ -102,7 +111,7 @@ def test_export_acmg_unknown_institute(empty_mock_app):
     """An unknown institute aborts the export."""
     runner = empty_mock_app.test_cli_runner()
 
-    result = runner.invoke(cli, ["export", "acmg", "-i", "nonexistent"])
+    result = runner.invoke(cli, ["export", "classification", "acmg", "-i", "nonexistent"])
 
     assert result.exit_code != 0
 
@@ -118,3 +127,16 @@ def test_write_atomically_failure(tmp_path, mocker):
 
     assert outpath.read_text(encoding="utf-8") == "old"
     assert list(tmp_path.iterdir()) == [outpath]
+
+
+def test_export_acmg_type(empty_mock_app):
+    """Small variants can be asked for with --type snv, other variant types are not supported."""
+    add_classified_variant(store)
+    runner = empty_mock_app.test_cli_runner()
+
+    result = runner.invoke(cli, ["export", "classification", "acmg", "--type", "snv"])
+    assert result.exit_code == 0, result.output
+    assert len(json.loads(result.stdout)["variants"]) == 1
+
+    result = runner.invoke(cli, ["export", "classification", "acmg", "--type", "sv"])
+    assert result.exit_code != 0

@@ -34,6 +34,15 @@ def write_atomically(text: str, outpath: Path) -> None:
 
 
 @click.command("acmg", short_help="Export ACMG classifications as JSON")
+@click.option(
+    "-t",
+    "--type",
+    "variant_type",
+    type=click.Choice(["snv"]),
+    default="snv",
+    show_default=True,
+    help="Type of variants to export. snv is SNVs and indels, also in cancer cases.",
+)
 @click.option("-i", "--institute", help="Only export classifications made in this institute")
 @click.option(
     "-b",
@@ -54,8 +63,14 @@ def write_atomically(text: str, outpath: Path) -> None:
     help="Include the free-text comments of ACMG criteria. They may hold patient information.",
 )
 @with_appcontext
-def acmg(institute: str | None, build: str, outpath: Path | None, criterion_comments: bool):
-    """Export all ACMG classifications of small variants on one genome build as JSON.
+def acmg(
+    variant_type: str,
+    institute: str | None,
+    build: str,
+    outpath: Path | None,
+    criterion_comments: bool,
+):
+    """Export all ACMG classifications of one variant type and genome build as JSON.
 
     There is one entry per variant locus, with the newest classification and one comment per
     evaluation with its date, author and ACMG criteria. Case and sample ids are not exported.
