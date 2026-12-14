@@ -32,6 +32,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
 - A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
 - gnomAD pext mean IGV track (proportion expressed across transcripts, mean over GTEx tissues), shown by default. Custom IGV tracks from the config can set `height`, `min`, `max`, `autoscale` and `color`, e.g. for pext tissue tracks (#6807)
+- Buttons next to the other database links in the SNV and cancer variant page summaries, to classify and view the variant in Variant Library, for institutes with the admin institute setting "Link variants to Variant Library" on, when `VARIANT_LIBRARY_URL` is configured (GRCh38 cases only)
+- `scout export classified` exports all ACMG classifications of small variants on GRCh38, or GRCh37 with `--build 37`, as one deterministic JSON document (`classified-variant/1`), for loading into a local variant library, without case or sample ids (#6813)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -82,7 +84,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Display SpliceAI scores in variants list tooltips, including zero and multi-gene scores (#6788)
 - Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
 - Cancer SNV variant gene information now uses the case genome build (#6804)
- 
+- ClinVar submission citations with multiple identifiers (e.g. several PubMed IDs) can now be added without invalidating the submission. Users add one database + identifier row per citation, each submitted as its own `{db, id}` entry (#6816)
+
 ## [4.116]
 ### Added
 - Reintroduced the ability to delete ClinVar submissions from the ClinVar portal using the API (#6643)

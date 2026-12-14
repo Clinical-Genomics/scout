@@ -388,7 +388,7 @@
         </div>
       </ul>
       {% if variant.category != "str" %}
-        {{ database_buttons(variant) }}
+        {{ database_buttons(variant, variant_library) }}
       {% endif %}
       {{ alignments(institute, case, variant, current_user, config, igv_tracks, has_rna_tracks) }}
 

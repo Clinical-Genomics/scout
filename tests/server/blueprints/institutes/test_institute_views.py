@@ -224,6 +224,7 @@ def test_institute_settings(app, user_obj, institute_obj):
             ],
             "gene_panels": [test_panel["panel_name"]],
             "alamut_key": "test_alamut_key",
+            "variant_library": "on",
             "clinvar_key": "test_clinvar_key",
             "clinvar_emails": ["john@doe.com"],
             "soft_filters": ["in_normal"],
@@ -249,6 +250,7 @@ def test_institute_settings(app, user_obj, institute_obj):
             test_panel["panel_name"]: test_panel["display_name"]
         }
         assert updated_institute["alamut_key"] == form_data["alamut_key"]
+        assert updated_institute["variant_library"] is True
         assert updated_institute["clinvar_key"] == form_data["clinvar_key"]
         assert updated_institute["clinvar_submitters"] == form_data["clinvar_emails"]
         assert updated_institute["soft_filters"] == ["in_normal"]
@@ -261,7 +263,7 @@ def test_institute_settings_non_admin_preserves_loqusdb_id(app, user_obj, instit
     loqusdb_ids = ["loqusdb_rd"]
     store.institute_collection.find_one_and_update(
         {"_id": institute_obj["internal_id"]},
-        {"$set": {"loqusdb_id": loqusdb_ids}},
+        {"$set": {"loqusdb_id": loqusdb_ids, "variant_library": True}},
     )
 
     # AND a user without admin role
@@ -284,6 +286,7 @@ def test_institute_settings_non_admin_preserves_loqusdb_id(app, user_obj, instit
     # THEN admin level settings shall not be unset
     updated_institute = store.institute_collection.find_one({"_id": institute_obj["internal_id"]})
     assert updated_institute["loqusdb_id"] == loqusdb_ids
+    assert updated_institute["variant_library"] is True
 
 
 def test_cases_export_samples(app, institute_obj):

@@ -34,7 +34,13 @@ from scout.server.blueprints.variant.utils import (
     update_variant_case_panels,
 )
 from scout.server.blueprints.variants.utils import update_case_panels
-from scout.server.extensions import LoqusDB, chanjo2, config_igv_tracks, gens
+from scout.server.extensions import (
+    LoqusDB,
+    chanjo2,
+    config_igv_tracks,
+    gens,
+    variant_library,
+)
 from scout.server.links import add_tx_links, disease_link, get_variant_links
 from scout.server.utils import (
     case_has_alignments,
@@ -449,6 +455,7 @@ def variant(
         "evaluations": evaluations,
         "ccv_evaluations": ccv_evaluations,
         "rank_score_results": variant_rank_scores(store, case_obj, variant_obj),
+        "variant_library": variant_library.links(variant_obj, institute_obj, genome_build),
     }
 
 

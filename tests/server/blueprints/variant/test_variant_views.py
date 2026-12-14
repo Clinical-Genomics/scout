@@ -7,7 +7,7 @@ import requests
 import responses
 from flask import url_for
 
-from scout.server.extensions import store
+from scout.server.extensions import store, variant_library
 from scout.utils.broad_liftover_client import LIFTOVER_URL
 
 
@@ -265,6 +265,46 @@ def test_variant_summary_hgvs(app, institute_obj, case_obj):
         assert resp.status_code == 200
         # THEN the summary shows a copyable transcript HGVS on the MANE RefSeq transcript
         assert 'data-copy="NM_000059.4:c.29_31del"' in resp.data.decode()
+
+
+def test_variant_library_buttons(app, institute_obj, case_obj, monkeypatch):
+    """Test that the variant page has Variant Library buttons for a listed institute on GRCh38."""
+
+    # GIVEN an SNV in a GRCh38 case, and an institute listed for Variant Library
+    variant = store.variant_collection.find_one({"case_id": case_obj["_id"], "category": "snv"})
+    store.case_collection.update_one({"_id": case_obj["_id"]}, {"$set": {"genome_build": "38"}})
+    store.institute_collection.update_one(
+        {"_id": institute_obj["_id"]}, {"$set": {"variant_library": True}}
+    )
+    monkeypatch.setattr(variant_library, "url", "https://vl.example.com")
+    identifier = (
+        f"chr{variant['chromosome']}-{variant['position']}-"
+        f"{variant['reference']}-{variant['alternative']}"
+    )
+
+    try:
+        with app.test_client() as client:
+            client.get(url_for("auto_login"))
+            # WHEN opening the variant page
+            resp = client.get(
+                url_for(
+                    "variant.variant",
+                    institute_id=institute_obj["internal_id"],
+                    case_name=case_obj["display_name"],
+                    variant_id=variant["_id"],
+                )
+            )
+            # THEN it links to classify and view the variant in Variant Library
+            page = resp.data.decode()
+            assert f"https://vl.example.com/classify/{identifier}" in page
+            assert f"https://vl.example.com/variants/{identifier}" in page
+    finally:
+        store.case_collection.update_one(
+            {"_id": case_obj["_id"]}, {"$set": {"genome_build": case_obj.get("genome_build")}}
+        )
+        store.institute_collection.update_one(
+            {"_id": institute_obj["_id"]}, {"$unset": {"variant_library": ""}}
+        )
 
 
 def test_variant_by_document_id(app, variant_obj):

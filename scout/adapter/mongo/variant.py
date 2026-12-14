@@ -332,6 +332,24 @@ class VariantHandler(VariantLoader):
             variants.setdefault((variant_obj["case_id"], variant_obj["variant_id"]), variant_obj)
         return variants
 
+    def variants_by_variant_id(
+        self, variant_id: str, projection: Optional[dict] = None
+    ) -> Iterable[dict]:
+        """Return the variants, in any case, with a certain variant_id, without gene information.
+
+        variant_id is the case independent md5 of chromosome, position, alleles and variant type.
+
+        Args:
+            variant_id: the variant_id to search for
+            projection: the fields to return, all fields if not given
+
+        Returns:
+            a cursor over the variants, ordered by document id
+        """
+        return self.variant_collection.find({"variant_id": variant_id}, projection).sort(
+            "_id", pymongo.ASCENDING
+        )
+
     def overlapping_sv_variant(self, case_id, variant_obj):
         """Returns a SV for a case that is as similar as possible to a SV from another case
 

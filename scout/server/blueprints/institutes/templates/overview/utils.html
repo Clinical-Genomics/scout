@@ -416,6 +416,20 @@
               </div>
               <!-- End of custom soft filters for variants -->
 
+              {% if config.VARIANT_LIBRARY_URL %}
+              <!-- Variant Library settings -->
+              <div class="row mt-5 d-flex align-items-center">
+                <fieldset><legend>Variant Library</legend>
+                  <div class="row">
+                    <div class="col">
+                      <input type="checkbox" id="variant_library" name="variant_library" {% if institute.variant_library %} checked {% endif %}>
+                      <label for="variant_library" class="control-label" data-bs-toggle="tooltip" data-bs-placement="top" title="Show links to the Variant Library classification and variant pages on the variant page">Link variants to Variant Library</label>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+              {% endif %}
+
               <!-- Alamut settings -->
               <div class="row mt-5 d-flex align-items-center">
                 <fieldset><legend>Alamut Plus<a class="ms-2 text-decoration-none" href="https://www.sophiagenetics.com/sophia-ddm-for-genomics/alamut-visual-plus/" target="_blank" rel="noopener">*</a></legend>
