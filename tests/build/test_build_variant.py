@@ -201,7 +201,7 @@ def test_build_cadd_score(parsed_variants, institute_obj):
     ids=["int_zero", "float_zero", "float"],
 )
 def test_build_variant_quality_kept(
-    parsed_variant: dict[str, Any], quality: int | float, expected: float
+    parsed_variant: dict[str, Any], quality: float, expected: float
 ) -> None:
     """Test that numeric VCF QUAL values, including 0, are stored as floats."""
     ## GIVEN a parsed variant with a numeric QUAL value

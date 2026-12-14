@@ -904,7 +904,7 @@ def test_variant_displays_zero_and_missing_quality(
     matches = re.findall(
         r"<td>\s*QUAL\s*<span><strong>(.*?)</strong></span>\s*</td>",
         html,
-        flags=re.S,
+        flags=re.DOTALL,
     )
     assert len(matches) == 1
     assert _normalize_html_text(matches[0]) == expected_text
@@ -946,7 +946,7 @@ def test_cancer_variant_displays_zero_and_missing_quality(
     matches = re.findall(
         r'<li class="list-group-item">\s*QUAL:\s*<span class="font-weight-bold">(.*?)</span>',
         html,
-        flags=re.S,
+        flags=re.DOTALL,
     )
     assert len(matches) == 1
     assert _normalize_html_text(matches[0]) == expected_text
@@ -987,7 +987,7 @@ def test_sv_variant_displays_zero_and_missing_quality(
     matches = re.findall(
         r"<td>(?:(?!</td>).)*?\(\s*<small>VQ</small>(.*?)\)\s*</td>",
         html,
-        flags=re.S,
+        flags=re.DOTALL,
     )
     assert matches
     assert all(_normalize_html_text(match) == expected_text for match in matches)
