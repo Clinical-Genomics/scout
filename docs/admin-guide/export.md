@@ -18,17 +18,18 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  cases        Export case data
-  database     Export the Scout MongoDB database
-  exons        Export exon regions
-  genes        Export genes
-  hpo_genes    Export HPO-associated genes
-  managed      Export managed variants
-  mt_report    Export a mitochondrial variants report
-  panel        Export gene panels
-  transcripts  Export transcripts
-  variants     Export variants
-  verified     Export verified variants
+  cases           Export case data
+  classification  Export variant classifications
+  database        Export the Scout MongoDB database
+  exons           Export exon regions
+  genes           Export genes
+  hpo_genes       Export HPO-associated genes
+  managed         Export managed variants
+  mt_report       Export a mitochondrial variants report
+  panel           Export gene panels
+  transcripts     Export transcripts
+  variants        Export variants
+  verified        Export verified variants
 ```
 
 Each command is described in detail below.
@@ -56,6 +57,79 @@ Options:
 ```
 
 The command's output is a list of case documents in the same format as they are saved into the database (dictionaries). By specifying the `--json`, documents are printed in json format.
+
+---
+
+## Exporting Classifications (`classification`)
+
+Classifications are exported with one subcommand per kind of classification:
+
+```
+scout export classification <kind> --type <variant type>
+```
+
+The only kind so far is `acmg`, and the only variant type `snv`.
+
+### ACMG classifications (`classification acmg`)
+
+Export all ACMG classifications made in Scout as one JSON document, for example to load them into a local
+variant library. The command is only available to users with server access. ClinGen-CGC-VICC oncogenicity
+classifications are not included.
+
+```
+Options:
+  -t, --type [snv]      Type of variants to export. snv is SNVs and indels,
+                        also in cancer cases.  [default: snv]
+  -i, --institute TEXT  Only export classifications made in this institute
+  -b, --build [37|38]   Genome build to export. Classifications in cases on the
+                        other build are skipped.  [default: 38]
+  --outpath FILE        Write the JSON to this file instead of to stdout
+  --criterion-comments  Include the free-text comments of ACMG criteria. They may hold patient information.
+```
+
+Each export holds the classifications of one genome build, given with `--build` and named in the `assembly` of the
+header. There is one entry per variant locus, named `chr{chromosome}-{position}-{ref}-{alt}` as in the
+[Variant Library integration](variant_library_integration.md), in both builds with `chr` prefix and the
+mitochondrial chromosome as `chrM`. Each entry has the newest classification and one
+comment per ACMG evaluation, oldest first, with the evaluation date, the name of the user and the ACMG criteria
+codes, e.g. `classification likely_pathogenic. ACMG PM2, PP3 (Scout)`. The free-text comments of the criteria are
+only added with `--criterion-comments`. Case ids, sample ids and other patient-linked information are not
+exported.
+
+```json
+{
+  "format": "classified-variant/1",
+  "source": {"system": "scout", "export": "scout exported 2026-12-10", "assembly": "GRCh38"},
+  "variants": [
+    {
+      "ref": "<Scout clinical variant_id of the locus>",
+      "variant": "chr7-140753336-A-T",
+      "crossCheck": "NM_004333.6:c.1799T>A",
+      "gene": "BRAF",
+      "classification": "likely_pathogenic",
+      "comments": [
+        {"body": "classification likely_pathogenic. ACMG PM2, PP3 (Scout)", "author": "Jane Doe", "date": "2023-08-15"}
+      ]
+    }
+  ]
+}
+```
+
+- `classification` is one of `pathogenic`, `likely_pathogenic`, `uncertain_significance`, `likely_benign` and
+  `benign`. Dates are `YYYY-MM-DD`, from the creation time of the evaluation.
+- `crossCheck` is the HGVS c. of the representative transcript of the gene with the most severe consequence
+  (MANE Select first; gene panel transcripts are not used since they depend on the case). `crossCheck` and `gene`
+  are left out when the variant has no gene or transcript annotation.
+- Only small variants (SNVs and indels, also in cancer cases) are exported. Evaluations of cases on the other genome
+  build, of structural variants and of deleted cases are skipped; the counts are logged. When an evaluated variant
+  has been removed, for example from an archived case, the locus is taken from another case on the same build with
+  the same variant.
+- The `export` date in the header is the day the export was made. The dates of the classifications are in their
+  comments.
+- The export is stateless and deterministic: the same evaluations give the same entries in the same order, so it
+  can be run at regular intervals and the consumer can recognise what it has already loaded. Deleted evaluations
+  leave no trace, so the export reflects the current data only. With `--outpath`, the file is replaced in one step,
+  so a reader never sees a half written file.
 
 ---
 
