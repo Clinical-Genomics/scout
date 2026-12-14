@@ -789,12 +789,10 @@ def get_str_mc(variant_obj: dict) -> Optional[int]:
 
     for sample in variant_obj["samples"]:
         alleles = re.split(r"[/|]", sample.get("genotype_call", ""))
-        if not alleles or not all(allele.isdigit() for allele in alleles):
-            continue
-
-        if any(allele != "0" for allele in alleles):
+        # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
+        if any(allele.isdigit() and allele != "0" for allele in alleles):
             alt_samples.append(sample)
-        else:
+        elif all(allele == "0" for allele in alleles):
             ref_samples.append(sample)
 
     if alt_samples:

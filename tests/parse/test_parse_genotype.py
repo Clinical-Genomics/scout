@@ -332,6 +332,9 @@ def test_parse_trgt_mc_ignores_phase_slot_in_haploid_padding():
         ([0, 1, False], "9/0", (9, 0)),
         ([1, 1, False], "0/0", (None, 0)),
         ([-1, -1, False], "./.", (None, None)),
+        ([-1, 1, False], "5", (None, 5)),
+        ([1, -1, False], "5", (None, 5)),
+        ([-1, 0, False], "9", (9, None)),
     ],
 )
 def test_parse_expansion_hunter_repcn(raw_gt, repcn, expected):
@@ -348,6 +351,32 @@ def test_parse_expansion_hunter_repcn(raw_gt, repcn, expected):
             raise KeyError(key)
 
     assert _parse_format_entry_repcn(FakeVariant(), 0) == expected
+
+
+@pytest.mark.parametrize(
+    "raw_gt, mc, expected",
+    [
+        ([-1, 1, False], "8", (None, 8)),
+        ([1, -1, False], "8", (None, 8)),
+        ([-1, 0, False], "8", (8, None)),
+        ([0, 1, False], "5,8", (5, 8)),
+        ([-1, -1, False], ".", (None, None)),
+    ],
+)
+def test_parse_trgt_mc_missing_allele(raw_gt, mc, expected):
+    """Give a single MC value to the called allele, not to the missing one in a decomposed call."""
+
+    class FakeVariant:
+        FORMAT = ["MC"]
+        genotypes = [raw_gt]
+        INFO = {}
+
+        def format(self, key):
+            if key == "MC":
+                return [mc]
+            raise KeyError(key)
+
+    assert _parse_format_entry_trgt_mc(FakeVariant(), 0) == expected
 
 
 def test_get_phase_set():

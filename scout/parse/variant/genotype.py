@@ -598,6 +598,26 @@ def _get_pathologic_struc(variant: cyvcf2.Variant) -> Optional[List[int]]:
     return parse_pathologic_struc(variant.INFO.get("PathologicStruc"))
 
 
+def _pair_called_alleles(gt_alleles: List[int], values: List[str]) -> List[Tuple[int, str]]:
+    """Pair per-allele values (e.g. repeat counts) with the called GT alleles.
+
+    Missing alleles (-1, e.g. the `.` in a decomposed `./1`) are never paired with a value.
+    If there is one value per GT slot, values are matched by position. Otherwise, if there is
+    one value per called allele, they are matched to the called alleles in order.
+
+    Args:
+        gt_alleles: Alleles from the GT call, -1 for missing
+        values: Per-allele values from a FORMAT field
+
+    Returns:
+        List of (called allele, value) tuples
+    """
+    called = [allele for allele in gt_alleles if allele >= 0]
+    if len(values) == len(gt_alleles):
+        return [(allele, value) for allele, value in zip(gt_alleles, values) if allele >= 0]
+    return list(zip(called, values))
+
+
 def _parse_format_entry_trgt_mc(variant: cyvcf2.Variant, pos: int):
     """Parse genotype entry for TRGT FORMAT MC
 
@@ -625,12 +645,11 @@ def _parse_format_entry_trgt_mc(variant: cyvcf2.Variant, pos: int):
     pathologic_struc = _get_pathologic_struc(variant)
 
     mc_alleles = mc.split(",")
-    if len(gt_alleles) == 1 and len(mc_alleles) > 1:
+    if len(gt_alleles) == 1 and len(mc_alleles) > 1 and gt_alleles[0] >= 0:
         idx = min(gt_alleles[0], len(mc_alleles) - 1)
         mc_alleles = [mc_alleles[idx]]
-        gt_alleles = [gt_alleles[0]]
 
-    for idx, (gt_allele, allele) in enumerate(zip(gt_alleles, mc_alleles)):
+    for gt_allele, allele in _pair_called_alleles(gt_alleles, mc_alleles):
         mcs = allele.split("_")
 
         if allele == ".":
@@ -668,7 +687,7 @@ def _parse_format_entry_repcn(variant: cyvcf2.Variant, pos: int):
     values = split_values([str(repcn)])
     gt_alleles, _ = _extract_genotype_alleles(variant.genotypes[pos])
 
-    for allele, value in zip(gt_alleles, values):
+    for allele, value in _pair_called_alleles(gt_alleles, values):
         if value == ".":
             continue
         try:

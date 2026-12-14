@@ -49,6 +49,8 @@ def test_update_inheritance_model_omim_only():
         ("<STR25>", {"genotype_call": "0/1", "alt_mc": 0}, None, 0),
         ("<STR25>", {"genotype_call": "0/1"}, None, 25),
         ("<STR25>", {"genotype_call": "./."}, None, None),
+        ("<STR25>", {"genotype_call": "./1", "alt_mc": 12}, None, 12),
+        ("<STR25>", {"genotype_call": "1/.", "alt_mc": 12}, None, 12),
     ],
 )
 def test_get_str_mc_distinguishes_reference_alternate_and_missing(
