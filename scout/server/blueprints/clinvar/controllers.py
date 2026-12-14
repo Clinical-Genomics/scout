@@ -320,16 +320,33 @@ def _parse_classification(subm_item: dict, form: ImmutableMultiDict, submission_
         subm_item[submission_type]["comment"] = form.get("clinsig_comment")
 
 
+def _parse_citations(form: ImmutableMultiDict) -> List[dict]:
+    """Parse one or more citations entered by the user into the format expected by the ClinVar
+    submission API, where "citation" is an array of {"db": ..., "id": ...} objects.
+
+    The form renders one database + identifier row per citation (see the `citation_identifiers`
+    macro), all sharing the same field names, so `assertion_method_cit_db` and
+    `assertion_method_cit_id` are retrieved as paired lists, one entry per row.
+    """
+    dbs = form.getlist("assertion_method_cit_db")
+    ids = form.getlist("assertion_method_cit_id")
+
+    citations = []
+    for db, cit_id in zip(dbs, ids):
+        cit_id = cit_id.strip()
+        if not cit_id:
+            continue
+        citations.append({"db": db, "id": cit_id})
+
+    return citations
+
+
 def _parse_assertion(subm_item: dict, form: ImmutableMultiDict, submission_type: str):
     """Adds to a classification item the specifics of the user classification."""
 
-    if form.get("assertion_method_cit_id"):
-        subm_item[submission_type]["citation"] = [
-            {
-                "db": form.get("assertion_method_cit_db"),
-                "id": form.get("assertion_method_cit_id"),
-            }
-        ]
+    citations = _parse_citations(form)
+    if citations:
+        subm_item[submission_type]["citation"] = citations
 
 
 def _parse_variant_set(subm_item: dict, form: ImmutableMultiDict):
