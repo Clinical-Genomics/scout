@@ -337,6 +337,38 @@ def test_apply_pending_edit_gene(adapter, testpanel_obj):
     ]
 
 
+def test_apply_pending_symbol_update_keeps_manual_fields(adapter, testpanel_obj, monkeypatch):
+    """A gene symbol changed in HGNC must not clear the manually entered gene fields."""
+    ## GIVEN a gene panel with a gene carrying manual fields
+    gene = testpanel_obj["genes"][0]
+    gene["inheritance_models"] = ["AR"]
+    gene["comment"] = "manual comment"
+    gene["reduced_penetrance"] = True
+    adapter.panel_collection.insert_one(testpanel_obj)
+    panel_obj = adapter.panel_collection.find_one()
+    hgnc_id = panel_obj["genes"][0]["hgnc_id"]
+
+    ## GIVEN that HGNC reports a new symbol for the gene, and no pending user edits
+    monkeypatch.setattr(
+        adapter,
+        "hgnc_gene_caption",
+        lambda hgnc_identifier: {"hgnc_id": hgnc_identifier, "hgnc_symbol": "NEW_SYMBOL"},
+    )
+    monkeypatch.setattr("scout.adapter.mongo.panel.flash", lambda *args, **kwargs: None)
+    panel_obj["pending"] = []
+
+    ## WHEN applying pending updates
+    updated_panel_id = adapter.apply_pending(panel_obj, panel_obj["version"] + 1)
+
+    ## THEN the symbol is updated and the manual fields are preserved
+    updated_gene = adapter.panel_collection.find_one({"_id": updated_panel_id})["genes"][0]
+    assert updated_gene["hgnc_id"] == hgnc_id
+    assert updated_gene["symbol"] == "NEW_SYMBOL"
+    assert updated_gene["inheritance_models"] == ["AR"]
+    assert updated_gene["comment"] == "manual comment"
+    assert updated_gene["reduced_penetrance"] is True
+
+
 def test_clinical_symbols(case_obj, real_panel_database):
     """test function that returns a set of clinical genes symbols from test case panels"""
 

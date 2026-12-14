@@ -20,7 +20,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
 - gnomAD pext mean IGV track (proportion expressed across transcripts, mean over GTEx tissues), shown by default. Custom IGV tracks from the config can set `height`, `min`, `max`, `autoscale` and `color`, e.g. for pext tissue tracks (#6807)
 - Buttons next to the other database links in the SNV and cancer variant page summaries, to classify and view the variant in Variant Library, for institutes with the admin institute setting "Link variants to Variant Library" on, when `VARIANT_LIBRARY_URL` is configured (GRCh38 cases only)
-- `scout export classified` exports all ACMG classifications of small variants on GRCh38, or GRCh37 with `--build 37`, as one deterministic JSON document (`classified-variant/1`), for loading into a local variant library, without case or sample ids (#6813)
+- `scout export classification acmg` exports all ACMG classifications of small variants on GRCh38, or GRCh37 with `--build 37`, as one deterministic JSON document (`classified-variant/1`), for loading into a local variant library, without case or sample ids (#6813)
 - Backend for pinning and commenting "findings", pinnable items that are not variant documents (e.g. SMN and Paraphase dark region results). Pinned findings are embedded in the case under `pinned_findings`, separate from `suspects`, and their events use the new `finding` event category. The finding type is an open string, so new types need no change to storage or events (#6772)
 - Registry of finding types in `scout.utils.findings`, with types for SMN copy number and Paraphase dark regions. Findings are pinned at case level, like variants: SMN copy number is one finding for the case, with the values of each sample. A type describes how to read a finding from the case data, so a pin can be checked against the data, and shown as changed or missing after a case reload (#6772)
 - Documented pinned findings in the case user guide, and the decision in ADR 0011 (#6772)
@@ -78,6 +78,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
 - Cancer SNV variant gene information now uses the case genome build (#6804)
 - ClinVar submission citations with multiple identifiers (e.g. several PubMed IDs) can now be added without invalidating the submission. Users add one database + identifier row per citation, each submitted as its own `{db, id}` entry (#6816)
+- Manual gene fields on gene panels are no longer cleared when a gene symbol is updated from HGNC (#6822)
 
 ## [4.116]
 ### Added
