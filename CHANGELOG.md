@@ -72,6 +72,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant filter thresholds set to 0, such as a SpliceAI score above 0 or gnomAD AF below 0, were ignored instead of applied (#6788)
 - Cancer SNV variant gene information now uses the case genome build (#6804)
 - ClinVar submission citations with multiple identifiers (e.g. several PubMed IDs) can now be added without invalidating the submission. Users add one database + identifier row per citation, each submitted as its own `{db, id}` entry (#6816)
+- Manual gene fields on gene panels are no longer cleared when a gene symbol is updated from HGNC (#6822)
 - Variants with VCF `QUAL` 0 were stored without a `quality` field, shown as missing in the SNV, cancer, and SV variant views, and exported with `.` in VCF export (#6823)
 
 ## [4.116]
