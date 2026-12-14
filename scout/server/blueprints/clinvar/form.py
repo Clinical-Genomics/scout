@@ -64,7 +64,7 @@ class ClinVarVariantForm(FlaskForm):
     # Custom fields
     assertion_method_cit_db = SelectField(
         "Citation DB",
-        default="clinical testing",
+        default="PubMed",
         choices=[(item, item) for item in CITATION_DBS_API],
     )
     assertion_method_cit_id = StringField("Citation ID", render_kw={"placeholder": "e.g. 12345678"})
