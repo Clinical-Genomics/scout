@@ -2,6 +2,10 @@
 
 import datetime
 
+import pytest
+
+from scout.adapter.mongo.institute_variants import quality_query
+
 
 def _set_event_dates(adapter, variant: dict, date: datetime.datetime):
     """Backdate the events of a variant. Events are always created with the current time."""
@@ -10,27 +14,137 @@ def _set_event_dates(adapter, variant: dict, date: datetime.datetime):
     )
 
 
+def test_quality_query_no_thresholds():
+    """Test that no quality clause is built without quality filters."""
+    assert quality_query({"quality_selector": "fail"}) is None
+
+
+@pytest.mark.parametrize("adapter_fixture", ["adapter", "real_adapter"])
+def test_quality_query_pass_and_fail(request, adapter_fixture, variant_obj):
+    """Test selecting variants passing all, or failing any, quality threshold."""
+    adapter = request.getfixturevalue(adapter_fixture)
+
+    # GIVEN variants with good quality, low QUAL, a low GQ carrier and no quality values
+    no_quality = {
+        key: value for key, value in variant_obj.items() if key not in ["quality", "filters"]
+    }
+    adapter.variant_collection.insert_many(
+        [
+            dict(
+                variant_obj,
+                _id="good",
+                quality=100.0,
+                filters=["PASS"],
+                samples=[{"genotype_call": "0/1", "genotype_quality": 99, "read_depth": 30}],
+            ),
+            dict(
+                variant_obj,
+                _id="low_qual",
+                quality=5.0,
+                filters=["PASS"],
+                samples=[{"genotype_call": "0/1", "genotype_quality": 99, "read_depth": 30}],
+            ),
+            dict(
+                variant_obj,
+                _id="low_gq",
+                quality=100.0,
+                filters=["PASS"],
+                samples=[
+                    {"genotype_call": "0/1", "genotype_quality": 10, "read_depth": 30},
+                    {"genotype_call": "0/0", "genotype_quality": 99, "read_depth": 30},
+                ],
+            ),
+            dict(
+                variant_obj,
+                _id="low_gq_non_carrier",
+                quality=100.0,
+                filters=["PASS"],
+                samples=[
+                    {"genotype_call": "1/1", "genotype_quality": 99, "read_depth": 30},
+                    {"genotype_call": "0/0", "genotype_quality": 3, "read_depth": 2},
+                ],
+            ),
+            dict(
+                variant_obj,
+                _id="filtered",
+                quality=100.0,
+                filters=["LowQual"],
+                samples=[{"genotype_call": "0/1"}],
+            ),
+            dict(
+                no_quality,
+                _id="missing",
+                samples=[{"genotype_call": "0/1", "genotype_quality": -1}],
+            ),
+        ]
+    )
+    thresholds = {"qual": 20, "gq": 20, "depth": 10, "filter_pass": True}
+
+    # WHEN filtering for variants passing all thresholds
+    passing = adapter.variant_collection.find(quality_query(thresholds))
+
+    # THEN the variants with poor quality in a carrier sample are left out
+    assert {var["_id"] for var in passing} == {"good", "low_gq_non_carrier", "missing"}
+
+    # WHEN filtering for variants failing any threshold
+    failing = adapter.variant_collection.find(
+        quality_query(dict(thresholds, quality_selector="fail"))
+    )
+
+    # THEN only variants with a known value below a threshold are returned
+    assert {var["_id"] for var in failing} == {"low_qual", "low_gq", "filtered"}
+
+
 def test_institute_variants_query(adapter, variant_obj):
     """Test building a query from the institute variants page filters."""
 
-    # GIVEN a gene and variants in different genes and categories
+    # GIVEN a gene and variants with different scores, genes and callers
     adapter.hgnc_collection.insert_one({"hgnc_id": 17284, "hgnc_symbol": "POT1", "build": "37"})
     adapter.variant_collection.insert_many(
         [
-            dict(variant_obj, _id="hit", category="snv", hgnc_ids=[17284]),
-            dict(variant_obj, _id="sv", category="sv", hgnc_ids=[17284]),
-            dict(variant_obj, _id="other_gene", category="snv", hgnc_ids=[11592]),
-            dict(variant_obj, _id="not_listed", category="snv", hgnc_ids=[17284]),
+            dict(variant_obj, _id="hit", cadd_score=30.0, gatk="Pass", hgnc_ids=[17284]),
+            dict(variant_obj, _id="low_cadd", cadd_score=5.0, gatk="Pass", hgnc_ids=[17284]),
+            dict(
+                variant_obj, _id="filtered_call", cadd_score=30.0, gatk="Filtered", hgnc_ids=[17284]
+            ),
+            dict(variant_obj, _id="other_gene", cadd_score=30.0, gatk="Pass", hgnc_ids=[11592]),
+            dict(variant_obj, _id="not_listed", cadd_score=30.0, gatk="Pass", hgnc_ids=[17284]),
         ]
     )
 
-    # WHEN querying among some of them, by category and gene symbol
+    # WHEN querying among some of them, by score, gene symbol and caller
     query = adapter.institute_variants_query(
-        ["hit", "sv", "other_gene"], {"category": ["snv"], "hgnc_symbols": ["POT1"]}
+        ["hit", "low_cadd", "filtered_call", "other_gene"],
+        {"cadd_score": 20.0, "hgnc_symbols": ["POT1"], "callers": ["gatk"]},
     )
 
     # THEN only the variant matching all filters is returned
     assert [var["_id"] for var in adapter.variant_collection.find(query)] == ["hit"]
+
+
+def test_institute_variants_query_spliceai(adapter, variant_obj):
+    """Test the SpliceAI filter, shared with the variants pages, on the institute variants pages."""
+
+    # GIVEN variants with different SpliceAI scores
+    adapter.variant_collection.insert_many(
+        [
+            dict(variant_obj, _id="splicing", genes=[{"hgnc_id": 17284, "spliceai_score": 0.8}]),
+            dict(variant_obj, _id="weak", genes=[{"hgnc_id": 17284, "spliceai_score": 0.1}]),
+            dict(variant_obj, _id="zero", genes=[{"hgnc_id": 17284, "spliceai_score": 0.0}]),
+            dict(variant_obj, _id="no_score", genes=[{"hgnc_id": 17284}]),
+        ]
+    )
+    variant_ids = ["splicing", "weak", "zero", "no_score"]
+
+    # WHEN filtering on a SpliceAI score above 0.5
+    query = adapter.institute_variants_query(variant_ids, {"spliceai_score": 0.5})
+    # THEN only the variant above the threshold is returned
+    assert [var["_id"] for var in adapter.variant_collection.find(query)] == ["splicing"]
+
+    # WHEN filtering on a SpliceAI score above 0
+    query = adapter.institute_variants_query(variant_ids, {"spliceai_score": 0})
+    # THEN the threshold is applied, leaving out variants scored 0 or not scored
+    assert {var["_id"] for var in adapter.variant_collection.find(query)} == {"splicing", "weak"}
 
 
 def test_institute_causative_records(adapter, institute_obj, case_obj, user_obj, variant_obj):
@@ -159,3 +273,43 @@ def test_verified(adapter, institute_obj, case_obj, user_obj, variant_obj):
     # THEN only the variant with a final verification status is returned, with its case
     assert [var["_id"] for var in verified] == ["true_pos"]
     assert verified[0]["case_obj"]["display_name"] == case_obj["display_name"]
+
+
+def test_institutes_panel_display_names(adapter, institute_obj):
+    """Test getting the display names of the latest visible panel versions of institutes."""
+    institute_id = institute_obj["_id"]
+
+    # GIVEN two versions of a panel, a hidden panel and a panel of another institute
+    adapter.panel_collection.insert_many(
+        [
+            {
+                "panel_name": "123",
+                "display_name": "Old name",
+                "version": 1.0,
+                "institute": institute_id,
+            },
+            {
+                "panel_name": "123",
+                "display_name": "Ciliopathy",
+                "version": 2.0,
+                "institute": institute_id,
+            },
+            {
+                "panel_name": "hid",
+                "display_name": "Hidden",
+                "version": 1.0,
+                "institute": institute_id,
+                "hidden": True,
+            },
+            {
+                "panel_name": "other",
+                "display_name": "Other",
+                "version": 1.0,
+                "institute": "cust999",
+            },
+        ]
+    )
+
+    # WHEN asking for the panel display names of the institute
+    # THEN only the visible panel is returned, with the name of its latest version
+    assert adapter.institutes_panel_display_names([institute_id]) == {"123": "Ciliopathy"}

@@ -20,6 +20,7 @@ from scout.constants import (
     ACMG_COMPLETE_MAP,
     ACMG_MAP,
     ANALYSIS_TYPES,
+    CALLERS,
     DISMISS_VARIANT_OPTIONS,
     FEATURE_TYPES,
     GENETIC_MODELS,
@@ -310,11 +311,19 @@ INSTITUTE_VARIANT_CATEGORY_CHOICES = [
 ]
 VARIANT_TYPE_CHOICES = [("clinical", "clinical"), ("research", "research")]
 ACMG_CHOICES = [(str(code), ACMG_COMPLETE_MAP[term]["label"]) for code, term in ACMG_MAP.items()]
+CALLER_CHOICES = sorted(
+    {(caller["id"], caller["name"]) for callers in CALLERS.values() for caller in callers},
+    key=lambda caller: caller[1].lower(),
+)
 VALIDATION_CHOICES = [(status, status) for status in SANGER_OPTIONS]
 DEFAULT_VALIDATION = ["True positive", "False positive"]
 # ISO 8601 dates, shown as YYYY-MM-DD. Compact YYMMDD and YYYYMMDD are also accepted.
 # YYMMDD is tried first: strptime would read e.g. 261216 as %Y%m%d, year 2612, January 6.
 DATE_INPUT_FORMATS = ["%Y-%m-%d", "%y%m%d", "%Y%m%d"]
+QUALITY_SELECTOR_CHOICES = [
+    ("pass", "Passing all thresholds"),
+    ("fail", "Failing any threshold"),
+]
 INSTITUTE_VARIANT_SORT_CHOICES = [
     ("date_desc", "Newest first"),
     ("date_asc", "Oldest first"),
@@ -353,6 +362,7 @@ class InstituteVariantsFilterForm(FlaskForm):
     variant_type = SelectMultipleField("Variant type", choices=VARIANT_TYPE_CHOICES)
     analysis_type = SelectMultipleField("Analysis type", choices=ANALYSIS_CHOICES)
     hgnc_symbols = TagListField("HGNC symbols")
+    gene_panels = NonValidatingSelectMultipleField("Gene panels", choices=[])
     case_name = StringField("Case name", validators=[validators.Optional()])
 
     acmg_classification = SelectMultipleField("ACMG", choices=ACMG_CHOICES)
@@ -361,6 +371,29 @@ class InstituteVariantsFilterForm(FlaskForm):
         "Date from", format=DATE_INPUT_FORMATS, validators=[validators.Optional()]
     )
     date_to = IsoDateField("Date to", format=DATE_INPUT_FORMATS, validators=[validators.Optional()])
+
+    rank_score = BetterDecimalField("Rank score", validators=[validators.Optional()])
+    cadd_score = BetterDecimalField("CADD", validators=[validators.Optional()])
+    cadd_inclusive = BooleanField("CADD inclusive")
+    revel = BetterDecimalField("REVEL", validators=[validators.Optional()])
+    spliceai_score = BetterDecimalField(
+        "SpliceAI",
+        validators=[
+            validators.Optional(),
+            validators.NumberRange(min=0, max=1, message="SpliceAI score must be between 0 and 1."),
+        ],
+    )
+    gnomad_frequency = BetterDecimalField("gnomadAF", validators=[validators.Optional()])
+    functional_annotations = SelectMultipleField("Functional annotations", choices=FUNC_ANNOTATIONS)
+    region_annotations = SelectMultipleField("Region annotations", choices=REGION_ANNOTATIONS)
+    genetic_models = SelectMultipleField("Inheritance models", choices=GENETIC_MODELS)
+
+    qual = BetterDecimalField("QUAL", validators=[validators.Optional()])
+    gq = IntegerField("GQ", validators=[validators.Optional()])
+    depth = IntegerField("Depth", validators=[validators.Optional()])
+    filter_pass = BooleanField("FILTER PASS")
+    quality_selector = SelectField("Quality", choices=QUALITY_SELECTOR_CHOICES, default="pass")
+    callers = SelectMultipleField("Passed by callers", choices=CALLER_CHOICES)
 
     sort = SelectField("Sort by", choices=INSTITUTE_VARIANT_SORT_CHOICES, default="date_desc")
     search = SubmitField(label="Search")

@@ -529,15 +529,19 @@
       {{ form.analysis_type(class="selectpicker", data_style="btn-secondary", title="All") }}
     </div>
     <div class="col-6 col-md-2">
-      {{ form.hgnc_symbols.label(class="control-label d-block", data_bs_toggle="tooltip", title="Comma-separated, case sensitive") }}
+      {{ form.hgnc_symbols.label(class="control-label d-block", data_bs_toggle="tooltip", title="Comma-separated, case sensitive. Combined with the gene panel genes.") }}
       {{ form.hgnc_symbols(class="form-control", placeholder="POT1, TBX1") }}
     </div>
+    <div class="col-6 col-md-2">
+      {{ form.gene_panels.label(class="control-label d-block") }}
+      {{ form.gene_panels(class="selectpicker", data_live_search="true", data_style="btn-secondary", title="Any") }}
+    </div>
+  </div>
+  <div class="row g-2 mt-1">
     <div class="col-6 col-md-2">
       {{ form.case_name.label(class="control-label d-block") }}
       {{ form.case_name(class="form-control") }}
     </div>
-  </div>
-  <div class="row g-2 mt-1">
     <div class="col-6 col-md-2">
       {{ form.acmg_classification.label(class="control-label d-block") }}
       {{ form.acmg_classification(class="selectpicker", data_style="btn-secondary", title="Any") }}
@@ -553,6 +557,72 @@
     <div class="col-6 col-md-2">
       {{ form.date_to.label(class="control-label d-block", text=date_label ~ " to") }}
       {{ form.date_to(class="form-control", placeholder="YYYY-MM-DD", data_bs_toggle="tooltip", title="YYYY-MM-DD, YYYYMMDD or YYMMDD") }}
+    </div>
+  </div>
+  <div class="row g-2 mt-1">
+    <div class="col-4 col-md-1">
+      {{ form.rank_score.label(class="control-label d-block", data_bs_toggle="tooltip", title="Minimum rank score") }}
+      {{ form.rank_score(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.cadd_score.label(class="control-label d-block", data_bs_toggle="tooltip", title="Minimum CADD score") }}
+      {{ form.cadd_score(class="form-control") }}
+      <div class="form-check">
+        {{ form.cadd_inclusive(class="form-check-input") }}
+        {{ form.cadd_inclusive.label(class="form-check-label small", data_bs_toggle="tooltip", title="Include variants without a CADD score") }}
+      </div>
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.revel.label(class="control-label d-block", data_bs_toggle="tooltip", title="Minimum REVEL score. Variants without one are included.") }}
+      {{ form.revel(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.spliceai_score.label(class="control-label d-block", data_bs_toggle="tooltip", title="Minimum SpliceAI DS max, 0-1") }}
+      {{ form.spliceai_score(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.gnomad_frequency.label(class="control-label d-block", data_bs_toggle="tooltip", title="Maximum gnomAD allele frequency. Variants without one are included.") }}
+      {{ form.gnomad_frequency(class="form-control") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.functional_annotations.label(class="control-label d-block") }}
+      {{ form.functional_annotations(class="selectpicker", data_live_search="true", data_style="btn-secondary", title="Any") }}
+    </div>
+    <div class="col-6 col-md-2">
+      {{ form.region_annotations.label(class="control-label d-block") }}
+      {{ form.region_annotations(class="selectpicker", data_style="btn-secondary", title="Any") }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ form.genetic_models.label(class="control-label d-block") }}
+      {{ form.genetic_models(class="selectpicker", data_style="btn-secondary", title="Any") }}
+    </div>
+  </div>
+  <div class="row g-2 mt-1 align-items-end">
+    <div class="col-4 col-md-1">
+      {{ form.qual.label(class="control-label d-block", data_bs_toggle="tooltip", title="Variant QUAL threshold") }}
+      {{ form.qual(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.gq.label(class="control-label d-block", data_bs_toggle="tooltip", title="Genotype quality threshold, for every sample carrying the variant") }}
+      {{ form.gq(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      {{ form.depth.label(class="control-label d-block", data_bs_toggle="tooltip", title="Read depth threshold, for every sample carrying the variant") }}
+      {{ form.depth(class="form-control") }}
+    </div>
+    <div class="col-4 col-md-1">
+      <div class="form-check mb-2">
+        {{ form.filter_pass(class="form-check-input") }}
+        {{ form.filter_pass.label(class="form-check-label", data_bs_toggle="tooltip", title="VCF FILTER is PASS") }}
+      </div>
+    </div>
+    <div class="col-8 col-md-2">
+      {{ form.quality_selector.label(class="control-label d-block", data_bs_toggle="tooltip", title="Show variants passing all of the quality thresholds, or failing any of them. Variants lacking a value are treated as passing.") }}
+      {{ form.quality_selector(class="form-select") }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ form.callers.label(class="control-label d-block", data_bs_toggle="tooltip", title="Only variants with a Pass call from each selected caller") }}
+      {{ form.callers(class="selectpicker", data_style="btn-secondary", title="Any") }}
     </div>
     <div class="col-6 col-md-3">
       {{ form.sort.label(class="control-label d-block") }}
