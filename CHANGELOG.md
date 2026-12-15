@@ -51,6 +51,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - The variant tag, AMP and ESCAT tier, dismiss and mosaic tag forms on variant pages save without reloading the page, and confirm with a message and an updated activity panel (#6794)
 - Variants list pages fetch only the needed fields of gene panels, and the latest panel version without reading every older version (#6797)
 - Replace the SPIDEX variant filter with a SpliceAI score threshold (#6788)
+- Variants list pages show the current gene symbol, OMIM phenotypes and incomplete penetrance for variant genes, fetched in one query per page, as the variant page does. Previously missing values were looked up gene by gene with transcripts on every page load, and saved on SNV and cancer variants only. STR variants loaded before Scout 4.105 with HGNC ids only get their genes saved once, the first time they are listed (#6798)
 - Editing an ACMG classification has "Reclassify" (stay on the new classification) and "Reclassify and return" (back to the variant) buttons, like a new classification. "Reclassify" used to return to the variant (#6784)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
