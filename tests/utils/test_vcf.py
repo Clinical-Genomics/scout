@@ -1,4 +1,8 @@
-from scout.utils.vcf import validate_vcf_line
+from typing import Any
+
+import pytest
+
+from scout.utils.vcf import get_vcf_entry, validate_vcf_line
 
 
 def test_validate_vcf_line():
@@ -76,3 +80,34 @@ def test_validate_vcf_line():
 
     sv_invalid_info_pair = "2\t2000\t.\tN\t<DEL>\t.\t.\tEND="
     assert validate_vcf_line("SVTYPE", sv_invalid_info_pair)[0] is False
+
+
+@pytest.mark.parametrize(
+    "quality_field, expected_qual",
+    [
+        ({"quality": 0.0}, "0.0"),
+        ({"quality": 31.5}, "31.5"),
+        ({"quality": None}, "."),
+        ({}, "."),
+    ],
+    ids=["float_zero", "float", "none", "omitted"],
+)
+def test_get_vcf_entry_quality(quality_field: dict[str, Any], expected_qual: str) -> None:
+    """Test that get_vcf_entry preserves QUAL=0.0 and exports missing QUAL as '.'."""
+    ## GIVEN a variant object with or without a quality field
+    variant_obj: dict[str, Any] = {
+        "chromosome": "1",
+        "position": 1000,
+        "reference": "A",
+        "alternative": "T",
+        "category": "snv",
+        "sub_category": "snv",
+        **quality_field,
+    }
+
+    ## WHEN exporting the variant as a VCF entry
+    vcf_line = get_vcf_entry(variant_obj)
+
+    ## THEN the QUAL column reflects the stored score or '.' when missing
+    assert vcf_line is not None
+    assert vcf_line.split("\t")[5] == expected_qual

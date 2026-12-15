@@ -159,7 +159,8 @@ def build_variant(
     variant_obj["mate_id"] = variant.get("mate_id")
     variant_obj["missing_data"] = False
     variant_obj["position"] = int(variant["position"])
-    variant_obj["quality"] = float(variant["quality"]) if variant["quality"] else None
+    if variant["quality"] is not None:
+        variant_obj["quality"] = float(variant["quality"])
     variant_obj["rank_score"] = float(variant["rank_score"])
     variant_obj["norm_rank_score"] = float(variant["norm_rank_score"])
     variant_obj["simple_id"] = variant["ids"].get("simple_id")

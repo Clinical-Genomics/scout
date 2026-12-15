@@ -74,6 +74,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - ClinVar submission citations with multiple identifiers (e.g. several PubMed IDs) can now be added without invalidating the submission. Users add one database + identifier row per citation, each submitted as its own `{db, id}` entry (#6816)
 - Manual gene fields on gene panels are no longer cleared when a gene symbol is updated from HGNC (#6822)
 - Distinguish reference and missing STR calls when estimating repeat counts (#6786)
+- Variants with VCF `QUAL` 0 were stored without a `quality` field, shown as missing in the SNV, cancer, and SV variant views, and exported with `.` in VCF export (#6823)
 
 ## [4.116]
 ### Added

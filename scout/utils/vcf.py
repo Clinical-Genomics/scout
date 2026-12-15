@@ -340,13 +340,14 @@ def get_vcf_entry(
         chrom = "".join(["chr", chrom])
 
     filters = ";".join(variant_obj.get("filters", [])) or "."
+    quality = variant_obj.get("quality")
     vcf_fields = [
         chrom,
         str(pos),
         variant_obj.get("dbsnp_id", ".") or ".",
         ref,
         alt,
-        str(variant_obj.get("quality", ".") or "."),
+        str(quality) if quality is not None else ".",
         filters,
         info_field,
     ]
