@@ -74,6 +74,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Cancer SNV variant gene information now uses the case genome build (#6804)
 - ClinVar submission citations with multiple identifiers (e.g. several PubMed IDs) can now be added without invalidating the submission. Users add one database + identifier row per citation, each submitted as its own `{db, id}` entry (#6816)
 - Manual gene fields on gene panels are no longer cleared when a gene symbol is updated from HGNC (#6822)
+- Distinguish reference and missing STR calls when estimating repeat counts (#6786)
 - `scout export causatives --within-days` returns the causatives marked within the given number of days, as its help says, instead of all causatives of cases with any causative event in that time (#6789)
 
 ## [4.116]

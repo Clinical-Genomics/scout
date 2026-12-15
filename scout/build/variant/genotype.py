@@ -18,6 +18,7 @@ def build_genotype(gt_call: dict) -> dict:
         "copy_number",
         "ffpm",
         "phase_set",
+        "ref_mc",
         "sdp",
         "sdr",
         "so",
