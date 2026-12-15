@@ -604,6 +604,8 @@ def _pair_called_alleles(gt_alleles: List[int], values: List[str]) -> List[Tuple
     Missing alleles (-1, e.g. the `.` in a decomposed `./1`) are never paired with a value.
     If there is one value per GT slot, values are matched by position. Otherwise, if there is
     one value per called allele, they are matched to the called alleles in order.
+    If there are fewer values than called alleles, the alt alleles get them first: when Stranger
+    (before STR_PMC) splits a `0/2` call with MC `19,60`, the `0/1` row keeps only MC `60`.
 
     Args:
         gt_alleles: Alleles from the GT call, -1 for missing
@@ -615,6 +617,8 @@ def _pair_called_alleles(gt_alleles: List[int], values: List[str]) -> List[Tuple
     called = [allele for allele in gt_alleles if allele >= 0]
     if len(values) == len(gt_alleles):
         return [(allele, value) for allele, value in zip(gt_alleles, values) if allele >= 0]
+    if len(values) < len(called):
+        called.sort(key=lambda allele: allele == 0)
     return list(zip(called, values))
 
 

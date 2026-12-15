@@ -361,6 +361,14 @@ def test_parse_expansion_hunter_repcn(raw_gt, repcn, expected):
         ([-1, 0, False], "8", (8, None)),
         ([0, 1, False], "5,8", (5, 8)),
         ([-1, -1, False], ".", (None, None)),
+        # Stranger before STR_PMC splits 0/2 MC=19,60 into a 0/1 row with only the alt value
+        ([0, 1, False], "60", (None, 60)),
+        ([0, -1, False], ".", (None, None)),
+        # Stranger with STR_PMC (stranger#130) keeps one value per GT allele on split rows
+        ([0, 1, False], "19,60", (19, 60)),
+        ([0, -1, False], "19,.", (19, None)),
+        ([1, -1, False], "25,.", (None, 25)),
+        ([-1, 1, False], ".,60", (None, 60)),
     ],
 )
 def test_parse_trgt_mc_missing_allele(raw_gt, mc, expected):

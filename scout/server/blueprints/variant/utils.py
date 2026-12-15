@@ -738,29 +738,36 @@ def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) 
 
 
 def get_str_mc(variant_obj: dict) -> Optional[int]:
-    """Return the called STR repeat count, preserving reference and missing calls."""
+    """Return the called STR repeat count, preserving reference and missing calls.
+
+    If any sample has an alt call, return the largest alt repeat count among them (as Stranger
+    uses the most severe count for STR_STATUS), falling back to the number in an ALT like
+    '<STR25>'. Otherwise, if any sample has only reference alleles called (e.g. "0/0", or "0/."
+    on a decomposed row), return the reference repeat count.
+    """
     alt_samples = []
     ref_samples = []
 
     for sample in variant_obj["samples"]:
         alleles = re.split(r"[/|]", sample.get("genotype_call", ""))
+        called = [allele for allele in alleles if allele.isdigit()]
         # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
-        if any(allele.isdigit() and allele != "0" for allele in alleles):
+        if any(allele != "0" for allele in called):
             alt_samples.append(sample)
-        elif all(allele == "0" for allele in alleles):
+        elif called:
             ref_samples.append(sample)
 
     if alt_samples:
-        for sample in reversed(alt_samples):
-            if sample.get("alt_mc") is not None:
-                return sample["alt_mc"]
+        alt_mcs = [sample["alt_mc"] for sample in alt_samples if sample.get("alt_mc") is not None]
+        if alt_mcs:
+            return max(alt_mcs)
         alt_num = re.search(r"\d+", variant_obj["alternative"])
         return int(alt_num.group()) if alt_num else None
 
     if ref_samples:
-        for sample in reversed(ref_samples):
-            if sample.get("ref_mc") is not None:
-                return sample["ref_mc"]
+        ref_mcs = [sample["ref_mc"] for sample in ref_samples if sample.get("ref_mc") is not None]
+        if ref_mcs:
+            return max(ref_mcs)
         return variant_obj.get("str_ref")
 
     return None
