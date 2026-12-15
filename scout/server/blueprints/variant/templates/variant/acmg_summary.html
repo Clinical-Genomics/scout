@@ -1,0 +1,44 @@
+{# Shared parts of the ACMG (SNV) and CNV classification forms #}
+
+{% macro classification_summary() %}
+  <div class="d-flex align-items-center gap-2 mt-2">
+    <span class="fw-bold">Summary:</span>
+    <span id="classification_summary" class="text-muted">No criteria selected</span>
+    <button type="button" id="copy_classification_summary" class="btn btn-outline-secondary btn-sm d-none"
+      data-bs-toggle="tooltip" title="Copy the summary, e.g. for the LIMS" aria-label="Copy summary">
+      <span class="fa fa-copy"></span>
+    </button>
+  </div>
+{% endmacro %}
+
+{% macro reclassify_buttons() %}
+  <div class="d-flex gap-2 mt-3" data-bs-toggle="tooltip" title="Editing this classification will result in a new classification">
+    <button type="submit" name="action" value="stay" class="btn btn-primary btn-lg flex-fill">Reclassify</button>
+    <button type="submit" name="action" value="return" class="btn btn-primary btn-lg flex-fill">Reclassify and return</button>
+  </div>
+{% endmacro %}
+
+{% macro classification_summary_script() %}
+  <script>
+    function setClassificationSummary(summary) {
+      const summarySpan = document.getElementById('classification_summary');
+      summarySpan.textContent = summary || 'No criteria selected';
+      summarySpan.classList.toggle('text-muted', !summary);
+      summarySpan.classList.remove('text-danger');
+      document.getElementById('copy_classification_summary').classList.toggle('d-none', !summary);
+    }
+
+    function showClassificationError(xhr) {
+      const summarySpan = document.getElementById('classification_summary');
+      summarySpan.textContent = `Could not calculate the classification (${xhr.status || 'no response'} ${xhr.statusText || ''}). Reload the page or contact an admin if this persists.`;
+      summarySpan.classList.remove('text-muted');
+      summarySpan.classList.add('text-danger');
+    }
+
+    $(function () {
+      $('#copy_classification_summary').click(function () {
+        navigator.clipboard?.writeText(document.getElementById('classification_summary').textContent);
+      });
+    });
+  </script>
+{% endmacro %}
