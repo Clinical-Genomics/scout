@@ -99,6 +99,7 @@ gt_call = dict(
     allele_depths=list,  # int
     read_depth=int,
     alt_mc=int,
+    ref_mc=int,
     genotype_quality=int,
     so=str,
     sdr=float,  # STRdrop case average adjusted sequencing depth ratio
