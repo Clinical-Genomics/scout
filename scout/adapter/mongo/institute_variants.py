@@ -147,6 +147,32 @@ class InstituteVariantHandler:
             }
         return records
 
+    def institute_variants_query(self, variant_ids: List[str], query: dict) -> dict:
+        """Build a query for causative or verified variants, from the filters on their pages.
+
+        Args:
+            variant_ids: variant _ids to search among
+            query: filter values from the institute variants filter form
+
+        Returns:
+            a mongo query for the variant collection
+        """
+        mongo_query = {"_id": {"$in": variant_ids}}
+
+        if query.get("category"):
+            mongo_query["category"] = {"$in": query["category"]}
+        if query.get("variant_type"):
+            mongo_query["variant_type"] = {"$in": query["variant_type"]}
+        if query.get("hgnc_symbols"):
+            # Genes given as symbols, as on the variants pages
+            mongo_query["hgnc_ids"] = {"$in": self.gene_filter(query)}
+        if query.get("acmg_classification"):
+            mongo_query["acmg_classification"] = {
+                "$in": [int(code) for code in query["acmg_classification"]]
+            }
+
+        return mongo_query
+
     def institute_causatives(
         self,
         institute_obj: dict,
