@@ -11,14 +11,14 @@ the same order, so a consumer can recognise what it has already loaded.
 import datetime
 import logging
 from collections import Counter
-from typing import Dict, List, Optional
 
-from scout.constants import CHROMOSOMES_38, SO_TERMS
+from scout.constants import CHROMOSOMES_38
 from scout.constants.acmg import ACMG_MAP
 from scout.parse.variant.ids import parse_variant_id
 from scout.server.extensions.variant_library_extension import locus_identifier
 from scout.server.utils import get_case_genome_build
 from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
+from scout.utils.variant_genes import add_hgnc_transcript_info, get_most_severe_gene
 
 LOG = logging.getLogger(__name__)
 
@@ -83,33 +83,16 @@ CANDIDATE_PROJECTION = {
 }
 
 
-def representative_gene(variant_obj: dict) -> Optional[dict]:
-    """Return the variant gene with the most severe consequence, as on the variant page.
-
-    Args:
-        variant_obj: a variant from the database
-
-    Returns:
-        the variant gene, or None if the variant has no genes
-    """
-    genes = variant_obj.get("genes") or []
-    if not genes:
-        return None
-    return min(
-        genes,
-        key=lambda gene: SO_TERMS.get(gene.get("functional_annotation"), {"rank": 999})["rank"],
-    )
-
-
-def cross_check(variant_gene: dict, hgnc_gene: Optional[dict]) -> Optional[str]:
+def cross_check(variant_gene: dict, hgnc_gene: dict | None, build: str) -> str | None:
     """Return the HGVS c. of the representative transcript, e.g. NM_004333.6:c.1799T>A.
 
-    The transcript is selected as on the variant page, with MANE and primary transcript
-    information from the HGNC gene, but without gene panel information, which depends on the case.
+    The transcript is prepared and selected as on the variant page, but without gene panel
+    information, which depends on the case.
 
     Args:
         variant_gene: a gene of the variant, with its transcripts
         hgnc_gene: the HGNC gene of the export's genome build with its transcripts, if found
+        build: the genome build, "37" or "38"
 
     Returns:
         the HGVS c. descriptor, or None if there is no transcript with a c. change
@@ -122,12 +105,14 @@ def cross_check(variant_gene: dict, hgnc_gene: Optional[dict]) -> Optional[str]:
     for transcript in variant_gene.get("transcripts") or []:
         transcript = dict(transcript)
         transcript.pop("is_disease_associated", None)
-        hgnc_transcript = hgnc_transcripts.get(transcript.get("transcript_id"), {})
-        for key in ("mane_select", "mane_plus_clinical"):
-            if hgnc_transcript.get(key):
-                transcript[f"{key}_transcript"] = hgnc_transcript[key]
-        if hgnc_transcript.get("is_primary"):
-            transcript["is_primary"] = True
+        if hgnc_gene:
+            add_hgnc_transcript_info(
+                transcript=transcript,
+                hgnc_transcript=hgnc_transcripts.get(transcript.get("transcript_id"), {}),
+                variant_gene={},
+                hgnc_gene=hgnc_gene,
+                genome_build=build,
+            )
         transcripts.append(transcript)
 
     transcript = get_representative_transcript({"transcripts": transcripts})
@@ -147,7 +132,7 @@ def locus_sort_key(identifier: str) -> tuple:
     return (CHROMOSOMES_38.index(chromosome[3:]), int(position), reference, alternative)
 
 
-class ClassifiedVariantsExport:
+class AcmgExport:
     """Collects ACMG evaluations into a classified-variant/1 document."""
 
     def __init__(self, adapter, build: str = "38", with_criterion_comments: bool = False):
@@ -161,17 +146,17 @@ class ClassifiedVariantsExport:
         self.adapter = adapter
         self.build = build
         self.with_criterion_comments = with_criterion_comments
-        self._case_builds: Dict[str, Optional[str]] = {}
-        self._hgnc_genes: Dict[int, Optional[dict]] = {}
+        self._case_builds: dict[str, str | None] = {}
+        self._hgnc_genes: dict[int, dict | None] = {}
 
-    def case_build(self, case_id: str) -> Optional[str]:
+    def case_build(self, case_id: str) -> str | None:
         """Return the genome build ("37" or "38") of a case, or None if the case is not found."""
         if case_id not in self._case_builds:
             case_obj = self.adapter.case(case_id=case_id, projection={"genome_build": 1})
             self._case_builds[case_id] = get_case_genome_build(case_obj) if case_obj else None
         return self._case_builds[case_id]
 
-    def hgnc_gene(self, hgnc_id: Optional[int]) -> Optional[dict]:
+    def hgnc_gene(self, hgnc_id: int | None) -> dict | None:
         """Return the HGNC gene of the export's build, with transcripts, for an HGNC id."""
         if hgnc_id is None:
             return None
@@ -179,7 +164,7 @@ class ClassifiedVariantsExport:
             self._hgnc_genes[hgnc_id] = self.adapter.hgnc_gene(hgnc_id, build=self.build)
         return self._hgnc_genes[hgnc_id]
 
-    def evaluated_variant(self, evaluation: dict) -> Optional[dict]:
+    def evaluated_variant(self, evaluation: dict) -> dict | None:
         """Return the variant of an evaluation.
 
         The variant itself may have been removed, for example when the case was archived or
@@ -197,7 +182,7 @@ class ClassifiedVariantsExport:
                 return candidate
         return None
 
-    def variant_entry(self, identifier: str, variant_obj: dict, evaluations: List[dict]) -> dict:
+    def variant_entry(self, identifier: str, variant_obj: dict, evaluations: list[dict]) -> dict:
         """Return the export entry for a variant locus and its evaluations, oldest first."""
         entry = {
             "ref": parse_variant_id(
@@ -209,10 +194,10 @@ class ClassifiedVariantsExport:
             ),
             "variant": identifier,
         }
-        variant_gene = representative_gene(variant_obj)
+        variant_gene = get_most_severe_gene(variant_obj.get("genes"))
         if variant_gene:
             hgnc_gene = self.hgnc_gene(variant_gene.get("hgnc_id"))
-            hgvs = cross_check(variant_gene, hgnc_gene)
+            hgvs = cross_check(variant_gene, hgnc_gene, self.build)
             if hgvs:
                 entry["crossCheck"] = hgvs
             symbol = (hgnc_gene or {}).get("hgnc_symbol") or variant_gene.get("hgnc_symbol")
@@ -229,7 +214,7 @@ class ClassifiedVariantsExport:
         ]
         return entry
 
-    def variants(self, institute_id: Optional[str] = None) -> List[dict]:
+    def variants(self, institute_id: str | None = None) -> list[dict]:
         """Return the export entries for all exportable evaluations, in locus order.
 
         Args:
@@ -238,7 +223,7 @@ class ClassifiedVariantsExport:
         Returns:
             one entry per variant locus
         """
-        loci: Dict[str, dict] = {}
+        loci: dict[str, dict] = {}
         skipped: Counter = Counter()
         for evaluation in self.adapter.evaluations(institute_id=institute_id):
             reason = self._add_evaluation(loci, evaluation)
@@ -254,7 +239,7 @@ class ClassifiedVariantsExport:
             for identifier in sorted(loci, key=locus_sort_key)
         ]
 
-    def _add_evaluation(self, loci: Dict[str, dict], evaluation: dict) -> Optional[str]:
+    def _add_evaluation(self, loci: dict[str, dict], evaluation: dict) -> str | None:
         """Add an evaluation to its variant locus, or return why it is not exported."""
         if evaluation.get("classification") not in CLASSIFICATIONS:
             return "no ACMG classification"
@@ -276,12 +261,12 @@ class ClassifiedVariantsExport:
         return None
 
 
-def export_classified_variants(
+def export_acmg_classifications(
     adapter,
-    institute_id: Optional[str] = None,
+    institute_id: str | None = None,
     build: str = "38",
     with_criterion_comments: bool = False,
-    export_date: Optional[datetime.date] = None,
+    export_date: datetime.date | None = None,
 ) -> dict:
     """Return all ACMG classifications as one classified-variant/1 document.
 
@@ -297,9 +282,7 @@ def export_classified_variants(
         the export document
     """
     export_date = export_date or datetime.date.today()
-    exporter = ClassifiedVariantsExport(
-        adapter, build=build, with_criterion_comments=with_criterion_comments
-    )
+    exporter = AcmgExport(adapter, build=build, with_criterion_comments=with_criterion_comments)
     return {
         "format": FORMAT,
         "source": {

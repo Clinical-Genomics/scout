@@ -9,14 +9,13 @@ from scout.constants import (
     CCV_COMPLETE_MAP,
     CLINSIG_MAP,
     DISMISS_VARIANT_OPTIONS,
-    SO_TERMS,
     VARIANT_FILTERS,
 )
-from scout.constants.query_terms import GT_NO_ALT_CALL
 from scout.server.links import add_gene_links, add_tx_links
 from scout.server.utils import get_case_genome_build
 from scout.utils.acmg import get_acmg_temperature, get_evaluation_terms
 from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
+from scout.utils.variant_genes import add_hgnc_transcript_info, get_most_severe_gene
 
 LOG = logging.getLogger(__name__)
 
@@ -106,12 +105,7 @@ def update_representative_gene(variant_obj: dict, variant_genes: List[dict]):
     """
 
     if variant_genes:
-        first_rep_gene = min(
-            variant_genes,
-            key=lambda gn: SO_TERMS.get(
-                gn.get("functional_annotation"), {"rank": 999, "region": "unknown"}
-            )["rank"],
-        )
+        first_rep_gene = get_most_severe_gene(variant_genes)
         # get HGVNp identifier from the canonical transcript
         hgvsp_identifier = None
         for tc in first_rep_gene.get("transcripts", []):
@@ -131,16 +125,6 @@ def update_representative_gene(variant_obj: dict, variant_genes: List[dict]):
         variant_obj["first_rep_gene"] = first_rep_gene
     else:
         variant_obj["first_rep_gene"] = None
-
-
-def update_transcript_mane(hgnc_transcript: dict, transcript: dict, variant_gene: dict):
-    """Updates MANE key/values for a transcript in genome build 38. Updates variant gene with functional annotation derived from MANE transcripts."""
-    for key in ["mane_select", "mane_plus_clinical"]:
-        if hgnc_transcript.get(key):
-            transcript[f"{key}_transcript"] = hgnc_transcript[key]
-            variant_gene[f"{key}_functional_annotation"] = transcript.get("functional_annotations")
-        else:
-            transcript.pop(f"{key}_transcript", None)
 
 
 def update_transcripts_information(
@@ -173,24 +157,6 @@ def update_transcripts_information(
         )
 
 
-def is_primary_transcript(
-    hgnc_transcript: dict, refseq_id_no_version: str, hgnc_gene: dict
-) -> bool:
-    """Check if a transcript is primary for its gene.
-
-    Args:
-        hgnc_transcript(dict): HGNC transcript info, empty if the transcript is unknown to HGNC
-        refseq_id_no_version(str): The transcript RefSeq id, without version
-        hgnc_gene(dict): HGNC gene info, with optional "primary_transcripts"
-
-    Returns:
-        bool: True if HGNC marks it as primary, or its RefSeq id is among the gene primary transcripts
-    """
-    if hgnc_transcript.get("is_primary"):
-        return True
-    return refseq_id_no_version in hgnc_gene.get("primary_transcripts", [])
-
-
 def update_variant_transcript(
     transcript: dict,
     hgnc_transcript: dict,
@@ -212,25 +178,13 @@ def update_variant_transcript(
         genome_build(str): "37" or "38"
     """
     hgnc_symbol = hgnc_gene["hgnc_symbol"]
-    refseq_id = (
-        hgnc_transcript.get("refseq_id")
-        or transcript.get("refseq_id")
-        or transcript["transcript_id"]
+    refseq_id_no_version = add_hgnc_transcript_info(
+        transcript=transcript,
+        hgnc_transcript=hgnc_transcript,
+        variant_gene=variant_gene,
+        hgnc_gene=hgnc_gene,
+        genome_build=genome_build,
     )
-
-    if genome_build == "38":
-        update_transcript_mane(
-            hgnc_transcript=hgnc_transcript or transcript,
-            transcript=transcript,
-            variant_gene=variant_gene,
-        )
-
-    refseq_id_no_version = refseq_id.split(".")[0]
-
-    if is_primary_transcript(hgnc_transcript, refseq_id_no_version, hgnc_gene):
-        transcript["is_primary"] = True
-
-    transcript["refseq_id"] = refseq_id
 
     if refseq_id_no_version in variant_gene.get("disease_associated_no_version", set()):
         transcript["is_disease_associated"] = True
@@ -784,27 +738,39 @@ def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) 
 
 
 def get_str_mc(variant_obj: dict) -> Optional[int]:
-    """Return variant Short Tandem Repeat motif count, either as given by its ALT MC value
-    from the variant FORMAT field, or as a number given in the ALT on the form
-    '<STR123>'.
-    """
-    NUM = re.compile(r"\d+")
+    """Return the called STR repeat count, preserving reference and missing calls.
 
-    alt_mc = None
-    if variant_obj["alternative"] == ".":
-        return alt_mc
+    If any sample has an alt call, return the largest alt repeat count among them (as Stranger
+    uses the most severe count for STR_STATUS), falling back to the number in an ALT like
+    '<STR25>'. Otherwise, if any sample has only reference alleles called (e.g. "0/0", or "0/."
+    on a decomposed row), return the reference repeat count.
+    """
+    alt_samples = []
+    ref_samples = []
 
     for sample in variant_obj["samples"]:
-        if sample["genotype_call"] in GT_NO_ALT_CALL:
-            continue
-        alt_mc = sample.get("alt_mc")
-    if alt_mc is not None:
-        return alt_mc
+        alleles = re.split(r"[/|]", sample.get("genotype_call", ""))
+        called = [allele for allele in alleles if allele.isdigit()]
+        # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
+        if any(allele != "0" for allele in called):
+            alt_samples.append(sample)
+        elif called:
+            ref_samples.append(sample)
 
-    alt_num = NUM.search(variant_obj["alternative"])
-    if alt_num:
-        alt_mc = int(alt_num.group())
-        return alt_mc
+    if alt_samples:
+        alt_mcs = [sample["alt_mc"] for sample in alt_samples if sample.get("alt_mc") is not None]
+        if alt_mcs:
+            return max(alt_mcs)
+        alt_num = re.search(r"\d+", variant_obj["alternative"])
+        return int(alt_num.group()) if alt_num else None
+
+    if ref_samples:
+        ref_mcs = [sample["ref_mc"] for sample in ref_samples if sample.get("ref_mc") is not None]
+        if ref_mcs:
+            return max(ref_mcs)
+        return variant_obj.get("str_ref")
+
+    return None
 
 
 def get_variant_genome_build(variant_obj: dict, case_obj: dict) -> str:
