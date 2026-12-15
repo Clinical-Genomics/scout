@@ -637,6 +637,9 @@
     <div class="col-6 col-md-2">
       <button type="submit" id="search_variants" class="btn btn-primary form-control">Search</button>
     </div>
+    <div class="col-6 col-md-2">
+      <button type="submit" name="export" value="csv" class="btn btn-warning form-control export-button">Export CSV</button>
+    </div>
     {% if is_admin %}
       <div class="col-6 col-md-2">
         <button type="submit" name="export" value="managed" class="btn btn-warning form-control export-button" data-bs-toggle="tooltip" title="Download as a file to upload to managed variants">Managed variants infile</button>

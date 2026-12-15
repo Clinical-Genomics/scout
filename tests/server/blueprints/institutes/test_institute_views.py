@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
+import csv
 import datetime
+import io
 from functools import partial
 
 import pytest
@@ -761,6 +763,62 @@ def test_causatives_filters(app, user_obj, institute_obj, case_obj):
         assert f'value="{tomorrow.isoformat()}"' in resp.get_data(as_text=True)
         # THEN as a text input, not a browser date input showing the locale's format
         assert 'type="date"' not in resp.get_data(as_text=True)
+
+
+def test_causatives_csv_export(app, user_obj, institute_obj, case_obj):
+    """Test exporting the filtered causatives as CSV."""
+
+    # GIVEN a causative variant with a URL-encoded protein change, as stored from VEP
+    _mark_causatives(institute_obj, case_obj, user_obj, [VARIANT_ID])
+    store.variant_collection.update_one(
+        {"_id": VARIANT_ID},
+        {
+            "$set": {
+                "genes": [
+                    {
+                        "hgnc_id": 1234,
+                        "hgnc_symbol": "POT1",
+                        "transcripts": [
+                            {
+                                "transcript_id": "ENST00000000001",
+                                "is_canonical": True,
+                                "coding_sequence_name": "c.1033T>C",
+                                "protein_sequence_name": "p.Ter345%3D",
+                            }
+                        ],
+                    }
+                ]
+            }
+        },
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN exporting the causatives as CSV
+        resp = client.get(
+            url_for(
+                "overview.causatives",
+                institute_id=institute_obj["internal_id"],
+                export="csv",
+            )
+        )
+
+    # THEN a CSV file is returned
+    assert resp.status_code == 200
+    assert resp.mimetype == "text/csv"
+    rows = list(csv.reader(io.StringIO(resp.get_data(as_text=True))))
+
+    # THEN it has a header and the causative, with who marked it
+    assert rows[0][0] == "Institute"
+    assert len(rows) == 2
+    row = dict(zip(rows[0], rows[1]))
+    assert row["Case"] == case_obj["display_name"]
+    assert row["User"] == user_obj["name"]
+    assert row["Link"].endswith(VARIANT_ID)
+    # THEN the HGVS changes are decoded
+    assert row["HGVS[c]"] == "c.1033T>C"
+    assert row["HGVS[p]"] == "p.Ter345="
 
 
 @pytest.mark.parametrize("date_input", ["2026-01-02", "260102", "20260102"])

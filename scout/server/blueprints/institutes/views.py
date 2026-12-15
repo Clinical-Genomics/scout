@@ -76,8 +76,8 @@ def cases(institute_id):
 def _institute_variants_page(institute_id: str, listing: str):
     """Render, or export, the filtered and paginated causatives or verified variants.
 
-    The filter form is submitted with GET. An "export" arg of "managed" downloads all variants
-    matching the filters, as a managed variants infile, instead of a page of them.
+    The filter form is submitted with GET. An "export" arg of "csv" or "managed" downloads all
+    variants matching the filters instead of a page of them.
     """
     institute_obj = institute_and_case(store, institute_id)
     form, institute_ids = controllers.institute_variants_filter_form(
@@ -90,7 +90,10 @@ def _institute_variants_page(institute_id: str, listing: str):
             for error in field_errors:
                 flash(error, "warning")
     else:
-        if request.args.get("export") == "managed":
+        export = request.args.get("export")
+        if export == "csv":
+            return controllers.export_institute_variants_csv(store, listing, form, institute_ids)
+        if export == "managed":
             return controllers.export_institute_variants_managed(
                 store, listing, form, institute_ids
             )
