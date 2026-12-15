@@ -205,11 +205,12 @@ INSTITUTE_VARIANTS_PER_PAGE = 50
 INSTITUTE_VARIANTS_EXPORT_BATCH = 1000
 INSTITUTE_VARIANT_LISTINGS = ["causatives", "verified"]
 # Form fields left out of the variant query: institute, case name, analysis type and dates select
-# the causative/verified records before it, verification status filters after it, and search and
-# sort are not filters
+# the causative/verified records before it, verification and ClinVar status filter after it, and
+# search and sort are not filters
 INSTITUTE_VARIANT_FILTERS_NOT_IN_MONGO_QUERY = [
     "analysis_type",
     "case_name",
+    "clinvar",
     "date_from",
     "date_to",
     "institute",
@@ -331,12 +332,12 @@ def _verification_stats(light_variants: list[dict]) -> tuple[int, int, int]:
 
 def _filtered_institute_variants(
     store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: list[str]
-) -> tuple[list[dict], dict[str, dict], tuple[int, int, int] | None]:
+) -> tuple[list[dict], dict[str, dict], dict[str, dict], tuple[int, int, int] | None]:
     """Return sorted, filtered variants with only the fields needed to sort and count them.
 
     Returns:
-        the sorted variant stubs, the records (case, event) by variant id, and verification
-        stats for the verified listing
+        the sorted variant stubs, the records (case, event) by variant id, ClinVar statuses
+        when they were needed for filtering, and verification stats for the verified listing
     """
     if listing == "causatives":
         records = store.institute_causative_records(institute_ids)
@@ -359,6 +360,14 @@ def _filtered_institute_variants(
         )
     )
 
+    clinvar_statuses = {}
+    if form.clinvar.data:
+        clinvar_statuses = store.variants_clinvar_status([var["_id"] for var in light_variants])
+        in_submission = form.clinvar.data == "submitted"
+        light_variants = [
+            var for var in light_variants if (var["_id"] in clinvar_statuses) is in_submission
+        ]
+
     stats = _verification_stats(light_variants) if listing == "verified" else None
     if form.validation.data:
         light_variants = [
@@ -366,18 +375,21 @@ def _filtered_institute_variants(
         ]
 
     _sort_institute_variants(light_variants, records, form.sort.data)
-    return light_variants, records, stats
+    return light_variants, records, clinvar_statuses, stats
 
 
 def _decorated_institute_variants(
     store: MongoAdapter,
     variant_ids: list[str],
     records: dict[str, dict],
+    clinvar_statuses: dict[str, dict] | None = None,
 ) -> list[dict]:
     """Fetch and decorate variants for display or export, keeping the order of variant_ids."""
     variants_by_id = {
         var["_id"]: var for var in store.variant_collection.find({"_id": {"$in": variant_ids}})
     }
+    if clinvar_statuses is None or not all(vid in clinvar_statuses for vid in variant_ids):
+        clinvar_statuses = store.variants_clinvar_status(variant_ids)
 
     variants = []
     for variant_id in variant_ids:
@@ -388,6 +400,7 @@ def _decorated_institute_variants(
         variant_obj["case_obj"] = record["case_obj"]
         variant_obj["is_partial_causative"] = record.get("partial", False)
         variant_obj["listing_event"] = record.get("event")
+        variant_obj["clinvar_submission"] = clinvar_statuses.get(variant_id)
         variants.append(decorate_institute_variant(variant_obj))
     return variants
 
@@ -413,7 +426,7 @@ def institute_variants(
     Returns:
         dict with variants, result_size, page and (verified listing only) verified_stats
     """
-    light_variants, records, stats = _filtered_institute_variants(
+    light_variants, records, clinvar_statuses, stats = _filtered_institute_variants(
         store, listing, form, institute_ids
     )
     result_size = len(light_variants)
@@ -422,7 +435,7 @@ def institute_variants(
     page_ids = [var["_id"] for var in light_variants[(page - 1) * per_page : page * per_page]]
 
     return {
-        "variants": _decorated_institute_variants(store, page_ids, records),
+        "variants": _decorated_institute_variants(store, page_ids, records, clinvar_statuses),
         "result_size": result_size,
         "page": page,
         "verified_stats": stats,
@@ -433,11 +446,13 @@ def _iter_export_variants(
     store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: list[str]
 ) -> Iterator[dict]:
     """Yield all filtered variants, decorated, in batches."""
-    light_variants, records, _ = _filtered_institute_variants(store, listing, form, institute_ids)
+    light_variants, records, clinvar_statuses, _ = _filtered_institute_variants(
+        store, listing, form, institute_ids
+    )
     variant_ids = [var["_id"] for var in light_variants]
     for start in range(0, len(variant_ids), INSTITUTE_VARIANTS_EXPORT_BATCH):
         batch = variant_ids[start : start + INSTITUTE_VARIANTS_EXPORT_BATCH]
-        yield from _decorated_institute_variants(store, batch, records)
+        yield from _decorated_institute_variants(store, batch, records, clinvar_statuses or None)
 
 
 def _export_file_name(institute_ids: list[str], listing: str, extension: str) -> str:
