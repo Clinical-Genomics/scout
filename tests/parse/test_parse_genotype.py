@@ -6,6 +6,7 @@ from cyvcf2 import VCF
 from scout.parse.variant.genotype import (
     GENOTYPE_MAP,
     _extract_genotype_alleles,
+    _parse_format_entry_repcn,
     _parse_format_entry_trgt_mc,
     get_alt_depth,
     get_copy_number,
@@ -322,6 +323,68 @@ def test_parse_trgt_mc_ignores_phase_slot_in_haploid_padding():
 
     assert mc_ref is None
     assert mc_alt == 8
+
+
+@pytest.mark.parametrize(
+    "raw_gt, repcn, expected",
+    [
+        ([0, 0, False], "9/9", (9, None)),
+        ([0, 1, False], "9/0", (9, 0)),
+        ([1, 1, False], "0/0", (None, 0)),
+        ([-1, -1, False], "./.", (None, None)),
+        ([-1, 1, False], "5", (None, 5)),
+        ([1, -1, False], "5", (None, 5)),
+        ([-1, 0, False], "9", (9, None)),
+    ],
+)
+def test_parse_expansion_hunter_repcn(raw_gt, repcn, expected):
+    """Assign ExpansionHunter REPCN counts according to the called GT alleles."""
+
+    class FakeVariant:
+        FORMAT = ["GT", "REPCN"]
+
+        genotypes = [raw_gt]
+
+        def format(self, key):
+            if key == "REPCN":
+                return [repcn]
+            raise KeyError(key)
+
+    assert _parse_format_entry_repcn(FakeVariant(), 0) == expected
+
+
+@pytest.mark.parametrize(
+    "raw_gt, mc, expected",
+    [
+        ([-1, 1, False], "8", (None, 8)),
+        ([1, -1, False], "8", (None, 8)),
+        ([-1, 0, False], "8", (8, None)),
+        ([0, 1, False], "5,8", (5, 8)),
+        ([-1, -1, False], ".", (None, None)),
+        # Stranger before STR_PMC splits 0/2 MC=19,60 into a 0/1 row with only the alt value
+        ([0, 1, False], "60", (None, 60)),
+        ([0, -1, False], ".", (None, None)),
+        # Stranger with STR_PMC (stranger#130) keeps one value per GT allele on split rows
+        ([0, 1, False], "19,60", (19, 60)),
+        ([0, -1, False], "19,.", (19, None)),
+        ([1, -1, False], "25,.", (None, 25)),
+        ([-1, 1, False], ".,60", (None, 60)),
+    ],
+)
+def test_parse_trgt_mc_missing_allele(raw_gt, mc, expected):
+    """Give a single MC value to the called allele, not to the missing one in a decomposed call."""
+
+    class FakeVariant:
+        FORMAT = ["MC"]
+        genotypes = [raw_gt]
+        INFO = {}
+
+        def format(self, key):
+            if key == "MC":
+                return [mc]
+            raise KeyError(key)
+
+    assert _parse_format_entry_trgt_mc(FakeVariant(), 0) == expected
 
 
 def test_get_phase_set():
