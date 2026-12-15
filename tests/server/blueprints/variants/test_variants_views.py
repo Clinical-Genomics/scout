@@ -402,6 +402,46 @@ def test_cancer_variants(app, institute_obj, case_obj):
     assert resp.status_code == 200
 
 
+def test_cancer_variants_genes_use_case_build(
+    app, institute_obj, cancer_case_obj, cancer_variant_obj, monkeypatch
+):
+    """Test that the cancer SNVs page fetches current gene info in the build of the case"""
+
+    # GIVEN a database containing a GRCh38 cancer case with a variant
+    cancer_case_obj["genome_build"] = "38"
+    assert store.case_collection.insert_one(cancer_case_obj)
+    cancer_variant_obj["case_id"] = cancer_case_obj["_id"]
+    cancer_variant_obj["category"] = "cancer"
+    assert store.variant_collection.insert_one(cancer_variant_obj)
+
+    # GIVEN that the builds used for gene lookups are recorded
+    requested_builds = []
+    hgnc_genes_by_id = store.hgnc_genes_by_id
+
+    def record_build(hgnc_ids, build="37", fields=None):
+        requested_builds.append(build)
+        return hgnc_genes_by_id(hgnc_ids, build=build, fields=fields)
+
+    monkeypatch.setattr(store, "hgnc_genes_by_id", record_build)
+
+    with app.test_client() as client:
+        resp = client.get(url_for("auto_login"))
+
+        # WHEN the cancer SNV variants page is loaded
+        resp = client.get(
+            url_for(
+                "variants.cancer_variants",
+                institute_id=institute_obj["internal_id"],
+                case_name=cancer_case_obj["display_name"],
+            )
+        )
+
+        # THEN it should return a page
+        assert resp.status_code == 200
+        # AND the gene info should be fetched in the case build
+        assert requested_builds == ["38"]
+
+
 def test_filter_cancer_variants_by_vaf(app, institute_obj, cancer_case_obj, cancer_variant_obj):
     """Tests the cancer form filter by VAF"""
 
