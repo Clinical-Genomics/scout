@@ -67,6 +67,7 @@ nav:
       - 'adr/0010-variants-by-id-lookup.md'
       - 'adr/0013-tab-navigation.md'
       - 'adr/0014-classification-export-cli.md'
+      - 'adr/0015-cnv-classification-in-acmg-collection.md'
       - Template: 'adr/template.md'
 
   - Features:
@@ -86,6 +87,7 @@ nav:
       - Gene panels: 'user-guide/panels.md'
       - Annotations: 'user-guide/annotations.md'
       - ACMG: 'user-guide/acmg-criterias.md'
+      - CNV classification: 'user-guide/cnv-classification.md'
       - Dashboard: 'user-guide/dashboard.md'
 
   - Admin guide:

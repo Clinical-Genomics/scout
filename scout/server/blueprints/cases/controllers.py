@@ -83,6 +83,7 @@ from scout.utils.acmg import (
     get_evaluation_terms_with_comments,
 )
 from scout.utils.ccv import get_ccv_temperature
+from scout.utils.cnv_acmg import get_cnv_evaluation_summary, is_cnv_classification_type
 
 LOG = logging.getLogger(__name__)
 
@@ -698,12 +699,23 @@ def add_bayesian_acmg_classification(variant_obj: dict):
         store.get_evaluations_case_specific(document_id=variant_obj["_id"])
     )
     if variant_acmg_classifications:
-        terms = get_evaluation_terms(variant_acmg_classifications[0])
+        latest_evaluation = variant_acmg_classifications[0]
+        if is_cnv_classification_type(latest_evaluation.get("classification_type")):
+            variant_obj["cnv_acmg"] = get_cnv_evaluation_summary(latest_evaluation)
+            variant_obj["acmg_terms"] = [
+                {
+                    "term": criterion["term"],
+                    "points": criterion.get("points"),
+                    "comment": criterion.get("comment") or "",
+                }
+                for criterion in latest_evaluation.get("criteria", [])
+            ]
+            return
+
+        terms = get_evaluation_terms(latest_evaluation)
         variant_obj["bayesian_acmg"] = get_acmg_temperature(terms)
 
-        variant_obj["acmg_terms"] = get_evaluation_terms_with_comments(
-            variant_acmg_classifications[0]
-        )
+        variant_obj["acmg_terms"] = get_evaluation_terms_with_comments(latest_evaluation)
 
 
 def add_bayesian_ccv_classification(variant_obj: dict):

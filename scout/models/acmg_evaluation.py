@@ -13,11 +13,12 @@ Evaluations are stored in its own collection
 from datetime import datetime
 
 
-class Criterion(TypedDict):
+class Criterion(TypedDict, total=False):
     term: str
     comment: str
     links: List[str]
-    modifier: str
+    modifier: str  # SNV criteria strength modifier
+    points: float  # CNV criteria (Riggs et al. 2020) points given
 
 
 class Evaluation(TypedDict):
@@ -26,6 +27,9 @@ class Evaluation(TypedDict):
     institute_id: str  # Institute _id, required
     case_id: str  # case_id, required
     classification: str  # What did the evaluation end up in?
+    # Rubric used: missing for SNV (Richards et al. 2015), "cnv_loss" or "cnv_gain" for CNVs
+    # (Riggs et al. 2020)
+    classification_type: str
     # All evaluations will have an author
     user_id: str  # user email, required
     user_name: str  # user name
