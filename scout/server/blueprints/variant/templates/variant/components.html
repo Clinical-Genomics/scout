@@ -248,7 +248,7 @@
   {% if is_cnv %}
     <div class="mt-3">
       <a href="{{ url_for('variant.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}"
-         class="btn btn-secondary form-control"
+         class="btn btn-secondary text-white form-control"
          target="_blank"
          rel="noopener noreferrer"
          data-bs-toggle="tooltip"
@@ -260,13 +260,13 @@
   {% endif %}
   <div class="mt-2">
     <a href="{{ url_for('variant.variant_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}"
-       class="btn {{ 'btn-sm btn-outline-warning' if is_cnv else 'btn-warning' }} form-control"
+       class="btn {{ 'btn-sm' if is_cnv }} btn-warning form-control"
        target="_blank"
        rel="noopener noreferrer"
        data-bs-toggle="tooltip"
        data-bs-placement="top"
-       title="⚠ This classification page is designed for SNVs (Richards et al 2015). It may apply to small SVs, such as intragenic events.">
-       <i class="fa fa-exclamation-triangle me-1"></i> Classify with SNV criteria
+       title="⚠ This classification page is designed for SNVs and indels (Richards et al 2015). It may apply to small SVs, such as intragenic events.">
+       <i class="fa fa-exclamation-triangle me-1"></i> Classify with SNV/indel criteria
     </a>
   </div>
   <div class="mt-3">

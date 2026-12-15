@@ -121,7 +121,8 @@ exported.
   (MANE Select first; gene panel transcripts are not used since they depend on the case). `crossCheck` and `gene`
   are left out when the variant has no gene or transcript annotation.
 - Only small variants (SNVs and indels, also in cancer cases) are exported. Evaluations of cases on the other genome
-  build, of structural variants and of deleted cases are skipped; the counts are logged. When an evaluated variant
+  build, of structural variants, of deleted cases and CNV classifications (Riggs et al. 2020) are skipped; the counts
+  are logged. When an evaluated variant
   has been removed, for example from an archived case, the locus is taken from another case on the same build with
   the same variant.
 - The `export` date in the header is the day the export was made. The dates of the classifications are in their

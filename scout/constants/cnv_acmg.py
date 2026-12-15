@@ -21,11 +21,17 @@ CNV_ACMG_TYPES = {
     CNV_GAIN: {"label": "Copy number gain", "short": "CNV gain"},
 }
 
-# SV sub categories that suggest one or the other rubric
+# Default rubric for an SV sub category, taken from the lowercased SVTYPE (or ALT) of the caller.
+# Callers name duplications differently: "dup" is the common case, "tdup" a tandem duplication,
+# and TIDDIT reports "DUP:TANDEM" and "DUP:INV" (inverted duplication). All of these are copy
+# number gains. Other sub categories, such as "cnv", fall back to the loss rubric, and the user
+# can switch rubric on the form.
 CNV_ACMG_SUB_CATEGORY_TYPE = {
     "del": CNV_LOSS,
     "dup": CNV_GAIN,
     "tdup": CNV_GAIN,
+    "dup:tandem": CNV_GAIN,
+    "dup:inv": CNV_GAIN,
 }
 
 # Riggs et al. 2020, Table 1. Points are rounded to two decimals before classification.
@@ -103,7 +109,12 @@ def _section_1(intragenic_section: str) -> dict:
 
 
 def _section_4(variant_kind: str, phenotype_cause: str) -> dict:
-    """Section 4 is shared between losses and gains, apart from wording."""
+    """Section 4 has the same criteria and points for losses and gains.
+
+    Only the criteria text differs: variant_kind describes the reported cases to compare with
+    (a deleted gene or LOF variant for losses, a duplicated gene for gains), and phenotype_cause
+    names what the reported phenotypes must be caused by for section 4 to apply.
+    """
     return {
         "title": SECTION_4_TITLE,
         "note": (
@@ -233,7 +244,12 @@ def _section_4(variant_kind: str, phenotype_cause: str) -> dict:
 
 
 def _section_5(variant_kind: str, five_h_points: float) -> dict:
-    """Section 5 is shared between losses and gains, apart from wording and 5H points."""
+    """Section 5 has the same criteria for losses and gains.
+
+    The criteria text names the variant kind ("copy number loss" or "copy number gain"), and
+    criterion 5H (no informative inheritance, but a highly specific phenotype) suggests
+    different default points for losses and gains.
+    """
     return {
         "title": SECTION_5_TITLE,
         "note": None,

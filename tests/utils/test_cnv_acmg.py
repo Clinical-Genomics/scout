@@ -145,6 +145,9 @@ def test_parse_cnv_criterion(criterion, expected):
     [
         ("del", None, CNV_LOSS),
         ("dup", None, CNV_GAIN),
+        ("tdup", None, CNV_GAIN),
+        ("dup:tandem", None, CNV_GAIN),
+        ("dup:inv", None, CNV_GAIN),
         ("cnv", None, CNV_LOSS),
         ("del", CNV_GAIN, CNV_GAIN),
         ("dup", "not_a_type", CNV_GAIN),
