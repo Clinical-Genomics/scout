@@ -28,6 +28,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Causatives and verified variants pages are paginated on the server, with full variant details fetched only for the variants shown. Filters for institutes, variant category, clinical or research, analysis type, case name, genes, ACMG classification, verification status and dates replace the table search, and each variant shows when and by whom it was marked causative or verified (#6830)
 - Score, annotation, inheritance model, variant quality, caller and gene panel filters on the causatives and verified variants pages (#6831)
 - ClinVar submission status column and filter on the causatives and verified variants pages (#6832)
+- Export of all causative or verified variants matching the filters as CSV (#6833)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
