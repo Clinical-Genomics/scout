@@ -1,3 +1,5 @@
+import pytest
+
 from scout.constants import DISMISS_VARIANT_OPTIONS
 from scout.server.blueprints.variant.utils import (
     add_gene_info,
@@ -38,13 +40,40 @@ def test_update_inheritance_model_omim_only():
     assert all_models == {"SD", "XL", "AR"}
 
 
-def test_get_str_mc_preserves_zero_motif_count():
+@pytest.mark.parametrize(
+    "alternative, sample, str_ref, expected",
+    [
+        (".", {"genotype_call": "0/0", "ref_mc": 10}, None, 10),
+        (".", {"genotype_call": "./.", "ref_mc": 10}, 10, None),
+        (".", {"genotype_call": "0/.", "ref_mc": 10}, None, 10),
+        (".", {"genotype_call": "0/."}, 12, 12),
+        ("<STR25>", {"genotype_call": "0/1", "alt_mc": 0}, None, 0),
+        ("<STR25>", {"genotype_call": "0/1"}, None, 25),
+        ("<STR25>", {"genotype_call": "./."}, None, None),
+        ("<STR25>", {"genotype_call": "./1", "alt_mc": 12}, None, 12),
+        ("<STR25>", {"genotype_call": "1/.", "alt_mc": 12}, None, 12),
+    ],
+)
+def test_get_str_mc_distinguishes_reference_alternate_and_missing(
+    alternative, sample, str_ref, expected
+):
+    variant = {"alternative": alternative, "samples": [sample], "str_ref": str_ref}
+
+    assert get_str_mc(variant) == expected
+
+
+def test_get_str_mc_returns_largest_count_among_samples():
+    """In a family, show the largest alt count, regardless of sample order."""
     variant = {
-        "alternative": "CAG",
-        "samples": [{"genotype_call": "0/1", "alt_mc": 0}],
+        "alternative": "<STR25>",
+        "samples": [
+            {"genotype_call": "0/1", "alt_mc": 60},
+            {"genotype_call": "0/0", "ref_mc": 19},
+            {"genotype_call": "0/1", "alt_mc": 30},
+        ],
     }
 
-    assert get_str_mc(variant) == 0
+    assert get_str_mc(variant) == 60
 
 
 def test_sort_compounds_for_sv_uses_compound_variant_rank_score():
