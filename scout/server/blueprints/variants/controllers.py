@@ -46,6 +46,7 @@ from scout.server.blueprints.variant.utils import (
     get_callers,
     get_filters,
     get_str_mc,
+    get_str_mc_allele,
     populate_dismiss_variant_choices,
     predictions,
     sort_compounds,
@@ -1168,8 +1169,8 @@ def parse_variant(
     if not "end_chrom" in variant_obj:
         variant_obj["end_chrom"] = variant_obj["chromosome"]
 
-    # common motif count for STR variants
-    variant_obj["str_mc"] = get_str_mc(variant_obj)
+    # common motif count for STR variants, and the allele it counts (REF for reference-only calls)
+    variant_obj["str_mc"], variant_obj["str_mc_allele"] = get_str_mc_allele(variant_obj)
 
     # variant level links shown on variants page
     variant_obj["cosmic_links"] = cosmic_links(variant_obj)
