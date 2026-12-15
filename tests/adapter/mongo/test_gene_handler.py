@@ -625,3 +625,36 @@ def test_insert_transcript(adapter):
     assert gene_res["hgnc_id"] == hgnc_id
     assert len(gene_res["transcripts"]) == 1
     assert gene_res["transcripts"][0]["refseq_id"] == refseq_id
+
+
+def test_hgnc_genes_by_id(adapter):
+    """Test fetching several genes by hgnc id in one query"""
+
+    # GIVEN genes in build 37, and one of them also in build 38
+    for hgnc_id, symbol, build in [(1, "AAA", "37"), (2, "BBB", "37"), (1, "AAA", "38")]:
+        adapter.load_hgnc_gene(
+            {
+                "hgnc_id": hgnc_id,
+                "hgnc_symbol": symbol,
+                "build": build,
+                "description": f"{symbol} gene",
+            }
+        )
+
+    # WHEN fetching the symbols of build 37 genes, including an id not in the database
+    genes = adapter.hgnc_genes_by_id([1, 2, 3], build="37", fields=["hgnc_symbol"])
+
+    # THEN the found genes are returned by hgnc id, with only the requested fields
+    assert set(genes) == {1, 2}
+    assert genes[2]["hgnc_symbol"] == "BBB"
+    assert "description" not in genes[2]
+
+    # WHEN fetching all fields of build 38 genes
+    genes = adapter.hgnc_genes_by_id([1, 2], build="38")
+
+    # THEN only the build 38 gene is returned, with all fields
+    assert set(genes) == {1}
+    assert genes[1]["description"] == "AAA gene"
+
+    # AND no genes are returned for no ids
+    assert adapter.hgnc_genes_by_id([]) == {}

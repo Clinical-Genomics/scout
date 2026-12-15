@@ -15,4 +15,5 @@ Scout is a web-based visualizer for VCF-files. It helps to manage multiple patie
 * [Gene Panels](./panels.md)
 * [Annotations](./annotations.md)
 * [ACMG criterias](./acmg-criterias.md)
+* [CNV classification](./cnv-classification.md)
 * [Dashboard](./dashboard.md)
