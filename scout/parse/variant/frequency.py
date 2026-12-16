@@ -1,5 +1,3 @@
-from typing import Dict
-
 import cyvcf2
 
 # SNV
@@ -133,7 +131,7 @@ def parse_frequency(variant, info_key):
     return frequency
 
 
-def parse_sv_frequencies(variant: cyvcf2.Variant) -> Dict:
+def parse_sv_frequencies(variant: cyvcf2.Variant) -> dict:
     """Parsing of some custom sv frequencies
 
     These are very specific at the moment, this will hopefully get better over time when the
@@ -162,7 +160,7 @@ def parse_sv_frequencies(variant: cyvcf2.Variant) -> Dict:
     return sv_frequencies
 
 
-def parse_mei_frequencies(variant: cyvcf2.Variant) -> Dict:
+def parse_mei_frequencies(variant: cyvcf2.Variant) -> dict:
     """Parsing of some custom mei frequencies."""
 
     mei_frequencies = {}

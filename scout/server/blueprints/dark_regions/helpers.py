@@ -1,5 +1,3 @@
-from typing import List, Set
-
 from scout.constants import PHENOTYPE_MAP
 from scout.constants.case_tags import PARAPHRASE_STATUS
 from scout.server.extensions import store
@@ -7,7 +5,7 @@ from scout.server.extensions import store
 SMN_HGNC_IDS = {11117, 11118}
 
 
-def _parse_phase_region(region: List[str]) -> dict:
+def _parse_phase_region(region: list[str]) -> dict:
     """Parse a list like ['chr6:32013300-32046200'] into chrom/start/end."""
     region_str = region[0]
     chrom_str, coords_str = region_str.split(":")
@@ -19,7 +17,7 @@ def _parse_phase_region(region: List[str]) -> dict:
     }
 
 
-def _populate_hgnc_genes_in_region(ind_region: str) -> List[dict]:
+def _populate_hgnc_genes_in_region(ind_region: str) -> list[dict]:
     """Turn region genes_in_region string into a list of HGNC gene objects."""
     genes = []
     for symbol in ind_region.split(","):
@@ -72,7 +70,7 @@ def _update_case_region(case_region: dict, region: dict, individual_is_affected:
                 )
 
 
-def _get_paraphrase_regions(case_obj: dict, panel_hgnc_ids: Set[int] | None = None) -> dict:
+def _get_paraphrase_regions(case_obj: dict, panel_hgnc_ids: set[int] | None = None) -> dict:
     """Collect case-level paraphrase regions and optionally filter by HGNC IDs."""
     case_regions = {}
 

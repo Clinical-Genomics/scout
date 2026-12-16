@@ -11,8 +11,6 @@ The resulting classification uses the same terms as the ACMG SNV classification,
 on the variant as its `acmg_classification`.
 """
 
-from typing import Dict, List, Optional
-
 CNV_LOSS = "cnv_loss"
 CNV_GAIN = "cnv_gain"
 
@@ -47,10 +45,10 @@ CNV_CALC_URL = "https://cnvcalc.clinicalgenome.org/cnvcalc/"
 def _criterion(
     description: str,
     points: float,
-    min_points: Optional[float] = None,
-    max_points: Optional[float] = None,
-    suggestion: Optional[str] = None,
-    documentation: Optional[str] = None,
+    min_points: float | None = None,
+    max_points: float | None = None,
+    suggestion: str | None = None,
+    documentation: str | None = None,
 ) -> dict:
     """Describe one CNV criterion.
 
@@ -517,7 +515,7 @@ _SECTION_4_AND_5_GROUPS = [
 
 # Criteria that may not be combined, as in the ClinGen CNV Pathogenicity Calculator.
 # Section 2 criteria are mutually exclusive, and 1B excludes them all.
-CNV_ACMG_EXCLUSIVE_GROUPS: Dict[str, List[List[str]]] = {
+CNV_ACMG_EXCLUSIVE_GROUPS: dict[str, list[list[str]]] = {
     CNV_LOSS: [
         ["1A", "1B"],
         ["1B"] + list(CNV_LOSS_CRITERIA["2"]["criteria"]),

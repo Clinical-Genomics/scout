@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from typing import Any, List, Optional
+from typing import Any
 
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
@@ -34,7 +34,7 @@ class ManagedVariantHandler(object):
         return result.inserted_id
 
     def upsert_managed_variant(
-        self, managed_variant_obj: dict, original_obj_id: Optional[str] = None
+        self, managed_variant_obj: dict, original_obj_id: str | None = None
     ) -> Any:
         """Load or updated a managed variant object."""
 
@@ -139,7 +139,7 @@ class ManagedVariantHandler(object):
         institute: str = None,
         skip_count: int = None,
         vars_per_page: int = None,
-    ) -> List[dict]:
+    ) -> list[dict]:
         """Return list of managed variants of a particular category and build."""
 
         query = {"category": {"$in": category}}

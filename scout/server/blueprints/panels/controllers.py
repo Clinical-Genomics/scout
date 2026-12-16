@@ -2,7 +2,8 @@
 import datetime as dt
 import logging
 import re
-from typing import Any, Dict, Iterable, List, Optional, Union
+from collections.abc import Iterable
+from typing import Any
 
 from flask import Response, flash
 from flask_login import current_user
@@ -49,7 +50,7 @@ def panel_decode_lines(panel_file):
     return lines
 
 
-def create_new_panel(store: MongoAdapter, request: LocalProxy, lines: List[str]) -> Optional[str]:
+def create_new_panel(store: MongoAdapter, request: LocalProxy, lines: list[str]) -> str | None:
     """Create a new gene panel with the data provided using the form
     Returns:
         new_panel_id(str): the _id a newly created panel
@@ -105,7 +106,7 @@ def update_existing_panel(store, request, lines):
         )
 
 
-def panel_create_or_update(store: MongoAdapter, request: LocalProxy) -> Union[str, Response]:
+def panel_create_or_update(store: MongoAdapter, request: LocalProxy) -> str | Response:
     """Process a user request to create a new gene panel
 
     Returns:
@@ -126,7 +127,7 @@ def panel_create_or_update(store: MongoAdapter, request: LocalProxy) -> Union[st
     return redirect_id
 
 
-def filter_institute_ids(req: LocalProxy, institutes: List[dict]) -> set:
+def filter_institute_ids(req: LocalProxy, institutes: list[dict]) -> set:
     """
     Panels view helper: return institute IDs available and selected by the user.
     """
@@ -139,8 +140,8 @@ def filter_institute_ids(req: LocalProxy, institutes: List[dict]) -> set:
 
 
 def filter_panels_by_name(
-    panels: Iterable[Dict[str, Any]], search_name: str
-) -> List[Dict[str, Any]]:
+    panels: Iterable[dict[str, Any]], search_name: str
+) -> list[dict[str, Any]]:
     """
     Panels view helper: filter panels by panel name or display name.
     """

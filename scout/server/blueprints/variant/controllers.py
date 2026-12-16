@@ -1,7 +1,6 @@
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, List, Optional, Set, Tuple
 
 import requests
 from flask import abort, current_app, flash, url_for
@@ -165,7 +164,7 @@ def tx_overview(variant_obj: dict, genome_build: str):
     variant_obj["mane_transcripts"] = ensembl_txid_mane_transcripts
 
 
-def get_igv_tracks() -> Set[str]:
+def get_igv_tracks() -> set[str]:
     """Return all available IGV tracks."""
     igv_tracks = set()
 
@@ -184,7 +183,7 @@ def get_igv_tracks() -> Set[str]:
 
 def variant_activity_events(
     store: MongoAdapter, institute_obj: dict, case_obj: dict, variant_id: str
-) -> List[dict]:
+) -> list[dict]:
     """Return the events of a variant in a case, with readable verbs for the activity panel.
 
     variant_id is the variant's "variant_id", shared by the variant in all cases, not its document id.
@@ -197,7 +196,7 @@ def variant_activity_events(
 
 def variant(
     store: MongoAdapter,
-    variant_id: Optional[str],
+    variant_id: str | None,
     institute_id: str = None,
     case_name: str = None,
     variant_obj: dict = None,
@@ -206,7 +205,7 @@ def variant(
     variant_type: str = None,
     case_obj: dict = None,
     institute_obj: dict = None,
-) -> Optional[dict]:
+) -> dict | None:
     """Pre-process a single variant for the detailed variant view.
 
     Adds information from case and institute that is not present on the variant
@@ -468,7 +467,7 @@ def variant(
     }
 
 
-def get_gene_has_full_coverage(institute_obj, case_obj, variant_obj) -> Dict[int, bool]:
+def get_gene_has_full_coverage(institute_obj, case_obj, variant_obj) -> dict[int, bool]:
     """
     Query chanjo2, if configured and d4 files are available for this case,
     for coverage completeness on the genes touching this variant.
@@ -567,7 +566,7 @@ def get_rank_model_url(store: MongoAdapter, variant_obj: dict, case_obj: dict) -
     return rank_model_url
 
 
-def variant_rank_scores(store: MongoAdapter, case_obj: dict, variant_obj: dict) -> List[dict]:
+def variant_rank_scores(store: MongoAdapter, case_obj: dict, variant_obj: dict) -> list[dict]:
     """Retrieve rank score values and ranges for the variant
 
     First, check if the scores already stored on variant are already with model ranges. If so, return them.
@@ -629,8 +628,8 @@ def get_loqusdb_obs_cases(
     variant_obj: dict,
     category: str,
     obs_families: list,
-    user_institute_ids: List[str],
-) -> List[dict]:
+    user_institute_ids: list[str],
+) -> list[dict]:
     """Get a list of cases where variant observations occurred. These are only the cases the user has access to.
     We need to add links to the variant in other cases where the variant has been observed.
 
@@ -667,7 +666,7 @@ def get_loqusdb_obs_cases(
     return obs_cases
 
 
-def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> Dict[str, dict]:
+def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> dict[str, dict]:
     """Check if variant_obj have been observed before in the loqusdb instances available in the institute settings.
     If not return empty dictionary.
     """
@@ -749,7 +748,7 @@ def _reviewer_service_error(resp: requests.Response) -> str:
     return str(detail)
 
 
-def _reviewer_service_svg(url: str, query: dict) -> Tuple[Markup, Optional[str]]:
+def _reviewer_service_svg(url: str, query: dict) -> tuple[Markup, str | None]:
     """POST a query to Scout-REViewer-service. Return the svg, and an error message if the request failed."""
     empty_svg = Markup("<SVG></SVG>")
     try:
@@ -923,8 +922,8 @@ def variant_acmg_post(
     variant_id: str,
     user_email: str,
     criteria: list,
-    classification_type: Optional[str] = None,
-) -> Tuple[str | None, str]:
+    classification_type: str | None = None,
+) -> tuple[str | None, str]:
     """Calculate an ACMG classification based on a list of criteria.
 
     classification_type is None for SNV criteria, or "cnv_loss"/"cnv_gain" for CNV criteria.
@@ -976,7 +975,7 @@ def _overlap(feature: dict, start: int, end: int) -> str:
 
 def get_cnv_acmg_hints(
     store: MongoAdapter, variant_obj: dict, classification_type: str, genome_build: str
-) -> Optional[dict]:
+) -> dict | None:
     """Collect hints for CNV classification: number of overlapping genes and ClinGen dosage
     sensitivity curated genes and regions in the interval.
 
@@ -1040,7 +1039,7 @@ def variant_cnv_acmg(
     institute_id: str,
     case_name: str,
     variant_id: str,
-    classification_type: Optional[str] = None,
+    classification_type: str | None = None,
 ) -> dict:
     """Collect data for rendering the CNV classification form (Riggs et al. 2020).
 

@@ -2,14 +2,13 @@
 
 import logging
 import numbers
-from typing import List
 
 from scout.constants import CONSERVATION
 
 LOG = logging.getLogger(__name__)
 
 
-def parse_conservations(variant: dict, parsed_transcripts: List[dict] = None) -> dict:
+def parse_conservations(variant: dict, parsed_transcripts: list[dict] = None) -> dict:
     """Parse the conservation predictors
 
     Args:
@@ -41,7 +40,7 @@ def parse_conservations(variant: dict, parsed_transcripts: List[dict] = None) ->
     return conservations
 
 
-def parse_conservation_info(variant: dict, info_key: str, field_key: str) -> List[str]:
+def parse_conservation_info(variant: dict, info_key: str, field_key: str) -> list[str]:
     """Get the conservation prediction from the INFO field
 
     Args:
@@ -69,7 +68,7 @@ def parse_conservation_info(variant: dict, info_key: str, field_key: str) -> Lis
     return conservations
 
 
-def parse_conservation_csq(transcript: dict, field_key: str) -> List[str]:
+def parse_conservation_csq(transcript: dict, field_key: str) -> list[str]:
     """Get the conservation prediction from a transcript
 
     Args:

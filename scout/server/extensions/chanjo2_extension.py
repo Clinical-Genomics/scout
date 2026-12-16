@@ -1,5 +1,4 @@
 import logging
-from typing import Dict
 
 from flask import Flask, current_app, flash, session
 
@@ -34,7 +33,7 @@ class Chanjo2Client:
         LOG.info(f"{json_resp.get('content',{}).get('message')}")
         return json_resp
 
-    def mt_coverage_stats(self, case_obj: dict) -> Dict[str, dict]:
+    def mt_coverage_stats(self, case_obj: dict) -> dict[str, dict]:
         """Sends a POST requests to the chanjo2 coverage/d4/interval to collect stats for the MT case report."""
 
         chanjo2_chrom_cov_url: str = "/".join(

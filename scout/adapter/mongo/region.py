@@ -1,5 +1,4 @@
 import logging
-from typing import Optional
 
 from scout.models.region import IscaRegion, Region
 
@@ -25,12 +24,12 @@ class RegionHandler:
     def __init__(self, adapter):
         self.adapter = adapter
 
-    def get_region(self, region_id: str, build: str = "37") -> Optional[Region]:
+    def get_region(self, region_id: str, build: str = "37") -> Region | None:
         """Get a region by its _id."""
 
         return self.region_collection.find_one({"_id": region_id, "build": build})
 
-    def get_isca_region(self, isca_id: str, build: str = "37") -> Optional[IscaRegion]:
+    def get_isca_region(self, isca_id: str, build: str = "37") -> IscaRegion | None:
         """Get a region by its ISCA id."""
 
         return self.region_collection.find_one({"isca_id": isca_id, "build": build})
