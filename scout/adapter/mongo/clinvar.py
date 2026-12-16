@@ -2,7 +2,6 @@
 import logging
 import re
 from datetime import datetime
-from typing import Dict, List, Optional
 
 import pymongo
 from bson.objectid import ObjectId
@@ -238,8 +237,8 @@ class ClinVarHandler(object):
         self,
         institute_id: str,
         type: str,
-        subm_id: Optional[str] = None,
-        gene_symbol_aliases: Optional[str] = None,
+        subm_id: str | None = None,
+        gene_symbol_aliases: str | None = None,
         skip: int = 0,
         limit: int = 15,
     ) -> tuple[list[dict], int]:
@@ -301,11 +300,11 @@ class ClinVarHandler(object):
     def get_and_deprecate_type_none_germline_submissions(
         self,
         institute_id: str,
-        clinvar_id_filter: Optional[str] = None,
-        gene_symbol_aliases: Optional[str] = None,
+        clinvar_id_filter: str | None = None,
+        gene_symbol_aliases: str | None = None,
         skip: int = 0,
         limit: int = 15,
-    ) -> tuple[List[dict], int]:
+    ) -> tuple[list[dict], int]:
         """Collect and, if needed, deprecate ClinVar germline submissions without a type."""
         self.deprecate_type_none_germline_submissions(institute_id)
 
@@ -454,7 +453,7 @@ class ClinVarHandler(object):
             return_document=pymongo.ReturnDocument.AFTER,
         )
 
-    def case_to_germline_clinvars(self, case_id: str) -> Dict[str, dict]:
+    def case_to_germline_clinvars(self, case_id: str) -> dict[str, dict]:
         """Returns the ID of all variants included in any germline submission for a case."""
 
         # Query deprecated ClinVar submissions
@@ -485,7 +484,7 @@ class ClinVarHandler(object):
                 case_clinvars[var["variant_id"]] = var
         return case_clinvars
 
-    def clinvar_cases(self, institute_id: str = None) -> List[str]:
+    def clinvar_cases(self, institute_id: str = None) -> list[str]:
         """Fetch all cases with variants contained in a ClinVar submission object"""
         clinvar_case_ids = set()
         inst_submissions, _ = self.get_clinvar_submissions(
@@ -501,7 +500,7 @@ class ClinVarHandler(object):
 
     def clinvar_variant_submitter(
         self, institute_id: str, case_id: str, variant_id: str
-    ) -> Optional[str]:
+    ) -> str | None:
         """Return the name of the user which added a specific variant to a submission."""
         case_events_query = {
             "verb": "clinvar_add",
@@ -518,7 +517,7 @@ class ClinVarHandler(object):
             if variant_id in clinvar_var["link"]:
                 return clinvar_var["user_name"]
 
-    def get_json_submission(self, submission: str, subm_type: str) -> Optional[dict]:
+    def get_json_submission(self, submission: str, subm_type: str) -> dict | None:
         """Returns a submission file ready to be submitted to ClinVar, as a dictionary."""
 
         submission_dict = self.clinvar_submission_collection.find_one(

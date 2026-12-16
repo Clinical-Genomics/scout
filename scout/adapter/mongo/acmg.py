@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import List, Optional, Tuple
 
 import pymongo
 import pymongo.cursor
@@ -22,10 +21,10 @@ class ACMGHandler(object):
         institute_obj: dict,
         case_obj: dict,
         link: str,
-        criteria: List[Criterion] | None = None,
+        criteria: list[Criterion] | None = None,
         classification: tuple | int | None = None,
         classification_type: str | None = None,
-    ) -> Tuple[str | None, str]:
+    ) -> tuple[str | None, str]:
         """Save an ACMG evaluation in the database.
 
         classification_type is None for SNV criteria (Richards et al. 2015), or "cnv_loss" or
@@ -111,7 +110,7 @@ class ACMGHandler(object):
         res = self.acmg_collection.find(query).sort([("created_at", pymongo.DESCENDING)])
         return res
 
-    def evaluations(self, institute_id: Optional[str] = None) -> pymongo.cursor.Cursor:
+    def evaluations(self, institute_id: str | None = None) -> pymongo.cursor.Cursor:
         """Return all ACMG evaluations, optionally of one institute, oldest first.
 
         Evaluations created at the same time are ordered by id, so that the order is stable.

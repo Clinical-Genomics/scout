@@ -1,4 +1,4 @@
-from typing import List, TypedDict
+from typing import TypedDict
 
 """
 scout.models.acmg_evaluation
@@ -16,7 +16,7 @@ from datetime import datetime
 class Criterion(TypedDict, total=False):
     term: str
     comment: str
-    links: List[str]
+    links: list[str]
     modifier: str  # SNV criteria strength modifier
     points: float  # CNV criteria (Riggs et al. 2020) points given
 
@@ -33,6 +33,6 @@ class Evaluation(TypedDict):
     # All evaluations will have an author
     user_id: str  # user email, required
     user_name: str  # user name
-    criteria: List[Criterion]  # List of dictionaries with criteria
+    criteria: list[Criterion]  # List of dictionaries with criteria
     # timestamps
     created_at: datetime

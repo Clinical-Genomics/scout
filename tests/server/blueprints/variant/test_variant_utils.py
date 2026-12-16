@@ -11,6 +11,7 @@ from scout.server.blueprints.variant.utils import (
     frequencies,
     frequency,
     get_str_mc,
+    get_str_mc_allele,
     is_affected,
     populate_dismiss_variant_choices,
     predictions,
@@ -74,6 +75,32 @@ def test_get_str_mc_returns_largest_count_among_samples():
     }
 
     assert get_str_mc(variant) == 60
+
+
+@pytest.mark.parametrize(
+    "genotype_call, expected_mc, expected_allele",
+    [
+        ("0/0", 5, "CCCGCGGCTGCAGCC"),
+        ("0/.", 5, "CCCGCGGCTGCAGCC"),
+        ("0/1", 7, "CCCGCGGCTGCAGCCGCTGCGG"),
+        ("./.", None, "CCCGCGGCTGCAGCCGCTGCGG"),
+    ],
+)
+def test_get_str_mc_allele_follows_the_counted_allele(genotype_call, expected_mc, expected_allele):
+    """The allele shown with the repeat count is REF when the count is a reference count."""
+    # GIVEN a TRGT-like STR with REF and ALT sequences, and both repeat counts for the sample
+    variant = {
+        "reference": "CCCGCGGCTGCAGCC",
+        "alternative": "CCCGCGGCTGCAGCCGCTGCGG",
+        "samples": [{"genotype_call": genotype_call, "ref_mc": 5, "alt_mc": 7}],
+    }
+
+    # WHEN getting the repeat count and its allele
+    mc, allele = get_str_mc_allele(variant)
+
+    # THEN the count is the called one, and the allele is the one the count was taken from
+    assert mc == expected_mc
+    assert allele == expected_allele
 
 
 def test_sort_compounds_for_sv_uses_compound_variant_rank_score():

@@ -2,7 +2,6 @@
 
 import logging
 import pathlib
-from typing import List, Optional
 
 import click
 
@@ -22,9 +21,7 @@ def integrity_check(nr_chromosomes_in_file: int):
     LOG.info("Integrity check OK.")
 
 
-def print_ensembl(
-    out_dir: pathlib.Path, resource_type: List[str], genome_build: Optional[str] = None
-):
+def print_ensembl(out_dir: pathlib.Path, resource_type: list[str], genome_build: str | None = None):
     """Fetch and print Ensembl info to file. If no genome build is passed as argument, both builds will be fetched."""
 
     if resource_type not in ["genes", "transcripts", "exons"]:

@@ -1,7 +1,6 @@
 """Template filters for Scout Flask application."""
 
 import re
-from typing import Dict, List, Optional, Union
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from markdown import markdown as python_markdown
@@ -19,7 +18,7 @@ from scout.constants import (
 from scout.utils.hgvs import get_brief_hgvs, get_representative_transcript
 
 
-def human_longint(value: Union[int, str]) -> str:
+def human_longint(value: int | str) -> str:
     """Convert a long integers int or string representation into a human easily readable number."""
     value = str(value)
     if value.isnumeric():
@@ -122,7 +121,7 @@ def url_decode(string: str) -> str:
     return unquote(string)
 
 
-def url_args(url: str) -> Dict[str, str]:
+def url_args(url: str) -> dict[str, str]:
     """Return all arguments and values present in a string URL."""
     return dict(parse_qsl(urlsplit(url).query))
 
@@ -241,7 +240,7 @@ def pretty_variant(variant: dict) -> str:
             )
 
 
-def format_variant_canonical_transcripts(variant: dict) -> List[str]:
+def format_variant_canonical_transcripts(variant: dict) -> list[str]:
     """Format canonical transcripts for a variant."""
     lines = set()
     genes = variant.get("genes") or []
@@ -302,7 +301,7 @@ def list_remove_none(in_list: list) -> list:
     return [item for item in in_list if item is not None]
 
 
-def spliceai_max(values: list) -> Optional[float]:
+def spliceai_max(values: list) -> float | None:
     """Return the highest SpliceAI value, including values like 'GENE:0.23'."""
     float_values = []
     for value in values:

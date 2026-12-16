@@ -6,7 +6,7 @@ from fractions import Fraction
 from glob import glob
 from os.path import abspath, dirname, exists, isabs
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any
 
 from pydantic import AliasChoices, BaseModel, Field
 
@@ -16,7 +16,7 @@ from scout.constants.case_tags import CUSTOM_CASE_REPORTS
 try:
     from typing import Literal
 except ImportError:
-    from typing_extensions import Literal
+    from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -97,26 +97,26 @@ def _resource_abs_path(string_path: str) -> str:
 class VcfFiles(BaseModel):
     """A class representing any type of VCF file."""
 
-    vcf_cancer: Optional[str] = None
-    vcf_cancer_research: Optional[str] = None
-    vcf_cancer_sv: Optional[str] = None
-    vcf_cancer_sv_research: Optional[str] = None
-    vcf_snv: Optional[str] = None
-    vcf_snv_mt: Optional[str] = None
-    vcf_snv_research: Optional[str] = None
-    vcf_snv_research_mt: Optional[str] = None
-    vcf_mei: Optional[str] = None
-    vcf_mei_research: Optional[str] = None
-    vcf_str: Optional[str] = None
-    vcf_sv: Optional[str] = None
-    vcf_sv_mt: Optional[str] = None
-    vcf_sv_research: Optional[str] = None
-    vcf_sv_research_mt: Optional[str] = None
-    vcf_fusion: Optional[str] = None
-    vcf_fusion_research: Optional[str] = None
+    vcf_cancer: str | None = None
+    vcf_cancer_research: str | None = None
+    vcf_cancer_sv: str | None = None
+    vcf_cancer_sv_research: str | None = None
+    vcf_snv: str | None = None
+    vcf_snv_mt: str | None = None
+    vcf_snv_research: str | None = None
+    vcf_snv_research_mt: str | None = None
+    vcf_mei: str | None = None
+    vcf_mei_research: str | None = None
+    vcf_str: str | None = None
+    vcf_sv: str | None = None
+    vcf_sv_mt: str | None = None
+    vcf_sv_research: str | None = None
+    vcf_sv_research_mt: str | None = None
+    vcf_fusion: str | None = None
+    vcf_fusion_research: str | None = None
 
     @model_validator(mode="before")
-    def validate_file_path(cls, values: Dict) -> "VcfFiles":
+    def validate_file_path(cls, values: dict) -> "VcfFiles":
         """Make sure that VCF file exists on disk."""
         for item in VCF_FILE_PATH_CHECKS:
             item_path: str = values.get(item)
@@ -129,18 +129,18 @@ class VcfFiles(BaseModel):
 
 
 class BioNanoAccess(BaseModel):
-    project: Optional[str] = None
-    sample: Optional[str] = None
+    project: str | None = None
+    sample: str | None = None
 
 
 class ChromographImages(BaseModel):
-    autozygous: Optional[str] = None
-    coverage: Optional[str] = None
-    upd_regions: Optional[str] = None
-    upd_sites: Optional[str] = None
+    autozygous: str | None = None
+    coverage: str | None = None
+    upd_regions: str | None = None
+    upd_sites: str | None = None
 
     @model_validator(mode="before")
-    def validate_file_path(cls, config_values: Dict) -> "SampleLoader":
+    def validate_file_path(cls, config_values: dict) -> "SampleLoader":
         """Make sure that chromograph paths associated to samples exist on disk and are absolute paths. Chromograph paths are incomplete paths, containing the path to the directory containing a number of files plus the prefix of the files."""
 
         for key in cls.model_fields:
@@ -154,24 +154,24 @@ class ChromographImages(BaseModel):
 
 
 class Mitodel(BaseModel):
-    discordant: Optional[int] = None
-    normal: Optional[int] = None
-    ratioppk: Optional[float] = None
+    discordant: int | None = None
+    normal: int | None = None
+    ratioppk: float | None = None
 
 
 class OmicsFiles(BaseModel):
     """Represents multiple kinds of omics files, e.g. RNA expression outliers for aberrant splicing
     and aberrant expression."""
 
-    fraser: Optional[str] = None
-    fraser_research: Optional[str] = None
-    outrider: Optional[str] = None
-    outrider_research: Optional[str] = None
-    methbat: Optional[str] = None
-    methbat_research: Optional[str] = None
+    fraser: str | None = None
+    fraser_research: str | None = None
+    outrider: str | None = None
+    outrider_research: str | None = None
+    methbat: str | None = None
+    methbat_research: str | None = None
 
     @model_validator(mode="before")
-    def validate_file_path(cls, values: Dict) -> "OmicsFiles":
+    def validate_file_path(cls, values: dict) -> "OmicsFiles":
         """Make sure that VCF file exists on disk."""
         for item in OMICS_FILE_PATH_CHECKS:
             item_path: str = values.get(item)
@@ -181,20 +181,20 @@ class OmicsFiles(BaseModel):
 
 
 class REViewer(BaseModel):
-    alignment: Optional[str] = None
-    alignment_index: Optional[str] = None
-    vcf: Optional[str] = None
-    catalog: Optional[str] = None
-    reference: Optional[str] = None
-    reference_index: Optional[str] = None
-    trgt: Optional[bool] = None
+    alignment: str | None = None
+    alignment_index: str | None = None
+    vcf: str | None = None
+    catalog: str | None = None
+    reference: str | None = None
+    reference_index: str | None = None
+    trgt: bool | None = None
 
     @model_validator(mode="before")
-    def validate_file_path(cls, config_values: Dict) -> "SampleLoader":
+    def validate_file_path(cls, config_values: dict) -> "SampleLoader":
         """Make sure that REViewer paths associated to samples exist on disk and are absolute paths.
         Only check actual paths."""
         for key, field in cls.model_fields.items():
-            if field.annotation == Optional[str] or field.annotation == str:
+            if field.annotation in (str | None, str):
                 item_path: str = config_values.get(key)
                 if item_path:
                     config_values[key] = _resource_abs_path(item_path)
@@ -202,55 +202,55 @@ class REViewer(BaseModel):
 
 
 class SampleLoader(BaseModel):
-    alignment_path: Optional[str] = None
-    assembly_alignment_path: Optional[str] = None
+    alignment_path: str | None = None
+    assembly_alignment_path: str | None = None
     analysis_type: Literal[ANALYSIS_TYPES] = None
-    bam_file: Optional[str] = ""
-    bam_path: Optional[str] = None
-    bionano_access: Optional[BioNanoAccess] = None
-    capture_kits: Optional[Union[str, List]] = Field(None, alias="capture_kit")
-    chromograph_images: Optional[ChromographImages] = ChromographImages()
-    confirmed_parent: Optional[bool] = None
-    confirmed_sex: Optional[bool] = None
-    d4_file: Optional[str] = None
-    display_name: Optional[str] = None
-    father: Optional[str] = None
-    hrd: Optional[str] = None
+    bam_file: str | None = ""
+    bam_path: str | None = None
+    bionano_access: BioNanoAccess | None = None
+    capture_kits: str | list | None = Field(None, alias="capture_kit")
+    chromograph_images: ChromographImages | None = ChromographImages()
+    confirmed_parent: bool | None = None
+    confirmed_sex: bool | None = None
+    d4_file: str | None = None
+    display_name: str | None = None
+    father: str | None = None
+    hrd: str | None = None
     individual_id: str = Field(alias="sample_id")
-    is_sma: Optional[str] = None
-    is_sma_carrier: Optional[str] = None
-    minor_allele_frequency_wig: Optional[str] = None
-    mitodel_file: Optional[str] = None
-    mitodel: Optional[Mitodel] = Mitodel()
-    mother: Optional[str] = None
-    msi: Optional[str] = None
-    mt_bam: Optional[str] = None
-    paraphase_alignment_path: Optional[str] = None
-    phase_blocks: Optional[str] = None
+    is_sma: str | None = None
+    is_sma_carrier: str | None = None
+    minor_allele_frequency_wig: str | None = None
+    mitodel_file: str | None = None
+    mitodel: Mitodel | None = Mitodel()
+    mother: str | None = None
+    msi: str | None = None
+    mt_bam: str | None = None
+    paraphase_alignment_path: str | None = None
+    phase_blocks: str | None = None
     phenotype: Literal["affected", "unaffected", "unknown"]
-    predicted_ancestry: Optional[str] = None
-    reviewer: Optional[REViewer] = REViewer()
-    rhocall_bed: Optional[str] = None
-    rhocall_wig: Optional[str] = None
-    rna_alignment_path: Optional[str] = None
-    rna_coverage_bigwig: Optional[str] = None
-    omics_sample_id: Optional[str] = None
-    sample_name: Optional[str] = None
+    predicted_ancestry: str | None = None
+    reviewer: REViewer | None = REViewer()
+    rhocall_bed: str | None = None
+    rhocall_wig: str | None = None
+    rna_alignment_path: str | None = None
+    rna_coverage_bigwig: str | None = None
+    omics_sample_id: str | None = None
+    sample_name: str | None = None
     sex: Literal["unknown", "female", "male"]
-    smn1_cn: Optional[int] = None
-    smn2_cn: Optional[int] = None
-    smn2delta78_cn: Optional[int] = None
-    smn_27134_cn: Optional[int] = None
-    splice_junctions_bed: Optional[str] = None
-    subject_id: Optional[str] = None
-    tiddit_coverage_wig: Optional[str] = Field(None, alias="coverage_wig")
-    tissue_type: Optional[str] = None
-    tmb: Optional[str] = None
-    tumor_purity: Optional[float] = 0.0
-    tumor_type: Optional[str] = None
-    upd_regions_bed: Optional[str] = None
-    upd_sites_bed: Optional[str] = None
-    vcf2cytosure: Optional[str] = None
+    smn1_cn: int | None = None
+    smn2_cn: int | None = None
+    smn2delta78_cn: int | None = None
+    smn_27134_cn: int | None = None
+    splice_junctions_bed: str | None = None
+    subject_id: str | None = None
+    tiddit_coverage_wig: str | None = Field(None, alias="coverage_wig")
+    tissue_type: str | None = None
+    tmb: str | None = None
+    tumor_purity: float | None = 0.0
+    tumor_type: str | None = None
+    upd_regions_bed: str | None = None
+    upd_sites_bed: str | None = None
+    vcf2cytosure: str | None = None
 
     class Config:
         populate_by_name = True
@@ -265,7 +265,7 @@ class SampleLoader(BaseModel):
 
     @field_validator("tumor_purity", mode="before")
     @classmethod
-    def set_tumor_purity(cls, tumor_purity: Union[str, float]) -> float:
+    def set_tumor_purity(cls, tumor_purity: str | float) -> float:
         """Set tumor purity value as a fraction."""
         if isinstance(tumor_purity, str):
             return float(Fraction(tumor_purity))
@@ -288,7 +288,7 @@ class SampleLoader(BaseModel):
         return values
 
     @model_validator(mode="before")
-    def validate_file_path(cls, values: Dict) -> "SampleLoader":
+    def validate_file_path(cls, values: dict) -> "SampleLoader":
         """Make sure that files associated to samples (mostly alignment files) exist on disk."""
         for item in SAMPLES_FILE_PATH_CHECKS:
             item_path: str = values.get(item)
@@ -298,7 +298,7 @@ class SampleLoader(BaseModel):
 
     @field_validator("capture_kits", mode="before")
     @classmethod
-    def set_capture_kits(cls, capture_kits: Optional[Union[str, List[str]]]) -> Optional[List]:
+    def set_capture_kits(cls, capture_kits: str | list[str] | None) -> list | None:
         """Format capture kit (str) as a list of items."""
         if isinstance(capture_kits, str):
             return [capture_kits]
@@ -311,18 +311,18 @@ class SampleLoader(BaseModel):
 class Image(BaseModel):
     """A class representing an image either associated to a case or a str variant."""
 
-    description: Optional[str] = None
-    height: Optional[int] = None
-    format: Optional[str] = None
-    path: Optional[str] = None
-    str_repid: Optional[str] = None
-    str_trid: Optional[str] = None
-    title: Optional[str] = None
-    width: Optional[int] = None
+    description: str | None = None
+    height: int | None = None
+    format: str | None = None
+    path: str | None = None
+    str_repid: str | None = None
+    str_trid: str | None = None
+    title: str | None = None
+    width: int | None = None
 
     @field_validator("path", mode="before")
     @classmethod
-    def check_image_path(cls, path: str) -> Optional[str]:
+    def check_image_path(cls, path: str) -> str | None:
         """Make sure that the image is has standard format."""
         image_format: str = path.split(".")[-1]
         if image_format not in SUPPORTED_IMAGE_FORMATS:
@@ -335,7 +335,7 @@ class Image(BaseModel):
         return path
 
 
-def set_custom_images(images: Optional[List[Image]]) -> Optional[List[Image]]:
+def set_custom_images(images: list[Image] | None) -> list[Image] | None:
     """Resolve custom image paths and expand wildcard images for STR repetitions and tandem repeats.
 
     Config image entries with str_repid or str_trid matching the path wildcard keywords REPID or TRID are
@@ -346,7 +346,7 @@ def set_custom_images(images: Optional[List[Image]]) -> Optional[List[Image]]:
     if images is None:
         return
 
-    def _glob_wildcard(path) -> Tuple[Dict]:
+    def _glob_wildcard(path) -> tuple[dict]:
         """Search for multiple files using a path with wildcard."""
         wildcard = re.search(r"{([A-Za-z0-9_-]+)}", path)
         glob_path = path[: wildcard.start()] + "*" + path[wildcard.end() :]
@@ -360,7 +360,7 @@ def set_custom_images(images: Optional[List[Image]]) -> Optional[List[Image]]:
             for match in glob(glob_path)
         )
 
-    real_folder_images: List[Image] = []
+    real_folder_images: list[Image] = []
 
     for image in images:
         if image.str_repid == REPID:
@@ -394,11 +394,11 @@ def set_custom_images(images: Optional[List[Image]]) -> Optional[List[Image]]:
 class RawCustomImages(BaseModel):
     """This class makes a preliminary check that custom_images in the load config file has the expected structure for the custom images.."""
 
-    str_variants_images: Optional[List[Image]] = []
-    case_images: Optional[Dict[str, List[Image]]] = {}
+    str_variants_images: list[Image] | None = []
+    case_images: dict[str, list[Image]] | None = {}
 
     @model_validator(mode="before")
-    def set_custom_image(cls, values: Dict) -> "RawCustomImages":
+    def set_custom_image(cls, values: dict) -> "RawCustomImages":
         values["str_variants_images"] = values.get(
             "str_variants_images",
             values.get("str"),
@@ -413,69 +413,69 @@ class RawCustomImages(BaseModel):
 class ParsedCustomImages(BaseModel):
     """This class corresponds to the parsed fields of the custom_images config item."""
 
-    str_variants_images: Optional[List[Image]] = []
-    case_images: Optional[Dict[str, List[Image]]] = {}
+    str_variants_images: list[Image] | None = []
+    case_images: dict[str, list[Image]] | None = {}
 
 
 #### Case - related pydantic models ####
 
 
 class CaseLoader(BaseModel):
-    analysis_date: Optional[Any] = datetime.now()
-    assignee: Optional[str] = None
+    analysis_date: Any | None = datetime.now()
+    assignee: str | None = None
     case_id: str = Field(alias="family")
-    cnv_report: Optional[str] = None
-    cohorts: Optional[List[str]] = None
-    collaborators: Optional[List[str]] = None
-    coverage_qc_report: Optional[str] = None
-    custom_images: Optional[Union[RawCustomImages, ParsedCustomImages]] = None
-    default_panels: Optional[List[str]] = Field([], alias="default_gene_panels")
-    delivery_report: Optional[str] = None
-    display_name: Optional[str] = Field(None, alias="family_name")
-    pipeline_version: Optional[str] = Field(
+    cnv_report: str | None = None
+    cohorts: list[str] | None = None
+    collaborators: list[str] | None = None
+    coverage_qc_report: str | None = None
+    custom_images: RawCustomImages | ParsedCustomImages | None = None
+    default_panels: list[str] | None = Field([], alias="default_gene_panels")
+    delivery_report: str | None = None
+    display_name: str | None = Field(None, alias="family_name")
+    pipeline_version: str | None = Field(
         None,
         validation_alias=AliasChoices("pipeline_version", "exe_ver"),
     )
-    family: Optional[str] = None
-    gene_fusion_report: Optional[str] = None
-    gene_fusion_report_research: Optional[str] = None
-    gene_panels: Optional[List[str]] = []
+    family: str | None = None
+    gene_fusion_report: str | None = None
+    gene_fusion_report_research: str | None = None
+    gene_panels: list[str] | None = []
     genome_build: str
-    rna_genome_build: Optional[str] = "38"
-    individuals: Union[List[SampleLoader]] = Field([], alias="samples")
-    lims_id: Optional[str] = None
-    madeline_info: Optional[str] = Field(None, alias="madeline")
-    multiqc: Optional[str] = None
-    multiqc_rna: Optional[str] = None
-    omics_files: Optional[OmicsFiles] = None
-    oncoanalyser_orange_report: Optional[str] = None
-    owner: Optional[str] = None
-    paraphrase: Optional[str] = None
-    peddy_ped: Optional[str] = None  # Soon to be deprecated
-    peddy_ped_check: Optional[str] = Field(None, alias="peddy_check")  # Soon to be deprecated
-    peddy_sex_check: Optional[str] = Field(None, alias="peddy_sex")  # Soon to be deprecated
-    phenotype_groups: Optional[List[str]] = None
-    phenotype_terms: Optional[List[str]] = None
-    somalier_ancestry: Optional[str] = None
-    somalier_pairs: Optional[str] = None
-    somalier_samples: Optional[str] = None
-    rank_model_url: Optional[str] = None
-    rank_model_version: Optional[str] = None
-    rank_score_threshold: Optional[int] = 0
-    reference_info: Optional[str] = None
-    RNAfusion_inspector: Optional[str] = None
-    RNAfusion_inspector_research: Optional[str] = None
-    RNAfusion_report: Optional[str] = None
-    RNAfusion_report_research: Optional[str] = None
-    rna_delivery_report: Optional[str] = None
-    saltshaker_report: Optional[str] = None
-    smn_tsv: Optional[str] = None
-    sv_rank_model_url: Optional[str] = None
-    sv_rank_model_version: Optional[str] = None
-    synopsis: Optional[Union[List[str], str]] = None
-    status: Optional[Literal[tuple(CASE_STATUSES)]] = None
+    rna_genome_build: str | None = "38"
+    individuals: list[SampleLoader] = Field([], alias="samples")
+    lims_id: str | None = None
+    madeline_info: str | None = Field(None, alias="madeline")
+    multiqc: str | None = None
+    multiqc_rna: str | None = None
+    omics_files: OmicsFiles | None = None
+    oncoanalyser_orange_report: str | None = None
+    owner: str | None = None
+    paraphrase: str | None = None
+    peddy_ped: str | None = None  # Soon to be deprecated
+    peddy_ped_check: str | None = Field(None, alias="peddy_check")  # Soon to be deprecated
+    peddy_sex_check: str | None = Field(None, alias="peddy_sex")  # Soon to be deprecated
+    phenotype_groups: list[str] | None = None
+    phenotype_terms: list[str] | None = None
+    somalier_ancestry: str | None = None
+    somalier_pairs: str | None = None
+    somalier_samples: str | None = None
+    rank_model_url: str | None = None
+    rank_model_version: str | None = None
+    rank_score_threshold: int | None = 0
+    reference_info: str | None = None
+    RNAfusion_inspector: str | None = None
+    RNAfusion_inspector_research: str | None = None
+    RNAfusion_report: str | None = None
+    RNAfusion_report_research: str | None = None
+    rna_delivery_report: str | None = None
+    saltshaker_report: str | None = None
+    smn_tsv: str | None = None
+    sv_rank_model_url: str | None = None
+    sv_rank_model_version: str | None = None
+    synopsis: list[str] | str | None = None
+    status: Literal[tuple(CASE_STATUSES)] | None = None
     track: Literal["rare", "cancer"] = "rare"
-    vcf_files: Optional[VcfFiles]
+    vcf_files: VcfFiles | None
 
     def __init__(self, **data):
         """Override init() for handling nested vcf_files dicts.
@@ -508,7 +508,7 @@ class CaseLoader(BaseModel):
 
     @field_validator("analysis_date", mode="before")
     @classmethod
-    def set_analysis_date(cls, analysis_date: Optional[Any]) -> datetime:
+    def set_analysis_date(cls, analysis_date: Any | None) -> datetime:
         """Make sure analysis date is set."""
         if isinstance(analysis_date, datetime):
             return analysis_date
@@ -521,7 +521,7 @@ class CaseLoader(BaseModel):
             return datetime.now()
 
     @field_validator("madeline_info", mode="after")
-    def check_if_madeline_exists(cls, madeline: str) -> Optional[str]:
+    def check_if_madeline_exists(cls, madeline: str) -> str | None:
         """Add the pedigree figure."""
         madeline_path = Path(madeline)
         try:
@@ -532,9 +532,9 @@ class CaseLoader(BaseModel):
 
     @field_validator("synopsis", mode="before")
     @classmethod
-    def set_synopsis(cls, synopsis: Optional[Union[str, List]]) -> Optional[str]:
+    def set_synopsis(cls, synopsis: str | list | None) -> str | None:
         """Make sure that synopsis will be saved as a string even if it's passed as a list of strings."""
-        if isinstance(synopsis, List):
+        if isinstance(synopsis, list):
             synopsis = ". ".join(synopsis)
         return synopsis
 
@@ -557,8 +557,8 @@ class CaseLoader(BaseModel):
     @field_validator("individuals", mode="after")
     @classmethod
     def check_family_relations_consistent(
-        cls, individuals: List[SampleLoader]
-    ) -> List[SampleLoader]:
+        cls, individuals: list[SampleLoader]
+    ) -> list[SampleLoader]:
         """Check family relationships. If configured parent exist. If
         individual(s) are configured."""
         if not individuals:
@@ -577,7 +577,7 @@ class CaseLoader(BaseModel):
         return individuals
 
     @model_validator(mode="before")
-    def validate_file_path(cls, values: Dict) -> "CaseLoader":
+    def validate_file_path(cls, values: dict) -> "CaseLoader":
         """Make sure the files associated to the case (mostly reports) exist on disk."""
         for item in CASE_FILE_PATH_CHECKS:
             item_path: str = values.get(item)

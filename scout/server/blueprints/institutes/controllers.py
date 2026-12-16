@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 import datetime
 import logging
-from typing import Dict, List, Optional, Tuple
 
 from flask import Response, current_app, flash, request, url_for
 from flask_login import current_user
@@ -138,7 +137,7 @@ def verified_stats(institute_id, verified_vars):
     return true_pos, false_pos, n_validations_ordered - (true_pos + false_pos)
 
 
-def decorate_institute_variant(variant_obj: dict) -> Optional[dict]:
+def decorate_institute_variant(variant_obj: dict) -> dict | None:
     """Fetch data relative to causative/verified variants to be displayed in the institute pages."""
 
     set_case_analysis_type(variant_obj["case_obj"])
@@ -155,8 +154,8 @@ def decorate_institute_variant(variant_obj: dict) -> Optional[dict]:
 def variants_to_managed_variants(
     variants: list[dict],
     type: str,
-    institute_id: Optional[str] = None,
-    base_url: Optional[str] = None,
+    institute_id: str | None = None,
+    base_url: str | None = None,
 ) -> list[str]:
     """Converts variants to managed input."""
 
@@ -348,7 +347,7 @@ def populate_institute_form(form, institute_obj):
     form.gene_panels.choices = sorted(panel_set, key=lambda tup: tup[1])
     form.gene_panels_matching.choices = sorted(panel_set, key=lambda tup: tup[1])
 
-    institute_users: List[Tuple] = [
+    institute_users: list[tuple] = [
         (user["name"], user["email"]) for user in store.users(institute=institute_obj["_id"])
     ]
     form.clinvar_emails.choices = institute_users
@@ -356,7 +355,7 @@ def populate_institute_form(form, institute_obj):
     return default_phenotypes
 
 
-def get_sanger_recipients(form: MultiDict) -> List[str]:
+def get_sanger_recipients(form: MultiDict) -> list[str]:
     """
     Return list of Sanger recipients from form multiselect.
     """
@@ -367,7 +366,7 @@ def get_sanger_recipients(form: MultiDict) -> List[str]:
     return sanger_recipients
 
 
-def get_clinvar_submitters(form: MultiDict) -> Optional[List[str]]:
+def get_clinvar_submitters(form: MultiDict) -> list[str] | None:
     """
     Return list of ClinVar sumbitters from form multiselect.
     This is not available on the form for unprivileged users, only admin.
@@ -381,7 +380,7 @@ def get_clinvar_submitters(form: MultiDict) -> Optional[List[str]]:
     return clinvar_submitters
 
 
-def get_admin_setting_list(field_name: str, form: MultiDict) -> Optional[list]:
+def get_admin_setting_list(field_name: str, form: MultiDict) -> list | None:
     """
     Return a list of values for an admin-only settings key.
     For unprivileged users the value is set to None.
@@ -396,7 +395,7 @@ def get_admin_setting_list(field_name: str, form: MultiDict) -> Optional[list]:
     return values
 
 
-def get_admin_setting(field_name: str, form: MultiDict) -> Optional[str]:
+def get_admin_setting(field_name: str, form: MultiDict) -> str | None:
     """
     Return a value for an admin-only settings key.
     For unprivileged users the value is set to None.
@@ -407,7 +406,7 @@ def get_admin_setting(field_name: str, form: MultiDict) -> Optional[str]:
     return form.get(field_name)
 
 
-def get_admin_checkbox(field_name: str, form: MultiDict) -> Optional[bool]:
+def get_admin_checkbox(field_name: str, form: MultiDict) -> bool | None:
     """
     Return the state of a checkbox for an admin-only settings key.
     For unprivileged users the value is set to None, leaving the setting unchanged.
@@ -418,19 +417,19 @@ def get_admin_checkbox(field_name: str, form: MultiDict) -> Optional[bool]:
     return form.get(field_name) is not None
 
 
-def get_show_all_cases_status(form: MultiDict) -> Optional[List[str]]:
+def get_show_all_cases_status(form: MultiDict) -> list[str] | None:
     """Return case statuses to always display.."""
 
     return form.getlist("show_all_cases_status")
 
 
-def get_check_show_all_vars(form: MultiDict) -> Optional[bool]:
+def get_check_show_all_vars(form: MultiDict) -> bool | None:
     """Return explicit setting for show-all-vars checkbox."""
 
     return form.get("check_show_all_vars") is not None
 
 
-def get_gene_panels(store: MongoAdapter, form: MultiDict, tag: str) -> Dict:
+def get_gene_panels(store: MongoAdapter, form: MultiDict, tag: str) -> dict:
     """
     Return gene panel objects checked in the corresponding form multiselect.
 
@@ -439,7 +438,7 @@ def get_gene_panels(store: MongoAdapter, form: MultiDict, tag: str) -> Dict:
     return store.gene_panels_dict(panel_names=form.getlist(tag))
 
 
-def update_institute_settings(store: MongoAdapter, institute_obj: Dict, form: MultiDict) -> Dict:
+def update_institute_settings(store: MongoAdapter, institute_obj: dict, form: MultiDict) -> dict:
     """Update institute settings with data collected from institute form.
 
     Some form settings are only available to admins. These should not be set or cleared when an ordinary
@@ -793,9 +792,9 @@ def populate_case_obj(case_obj: dict, store: MongoAdapter):
 
 def _get_unevaluated_variants_for_case(
     case_obj: dict,
-    var_ids_list: List[str],
-    sanger_validated_by_user_by_case: Dict[str, List[str]],
-) -> Tuple[Dict[str, list]]:
+    var_ids_list: list[str],
+    sanger_validated_by_user_by_case: dict[str, list[str]],
+) -> tuple[dict[str, list]]:
     """Returns the variants with Sanger ordered by a user that need validation or are validated by another user."""
 
     case_display_name: str = case_obj["display_name"]
@@ -841,7 +840,7 @@ def _get_unevaluated_variants_for_case(
 
 def get_sanger_unevaluated(
     store: MongoAdapter, institute_id: str, user_id: str
-) -> Tuple[List[Dict[str, list]]]:
+) -> tuple[list[dict[str, list]]]:
     """Return all variant with Sanger sequencing ordered by a user with validation missing or validated by another user.
 
     Returns:
@@ -850,11 +849,11 @@ def get_sanger_unevaluated(
         evaluated_by_others: a list that looks like the one above where varID_1, varID_2 etc are variants validated by some other user
 
     """
-    sanger_ordered_by_user_by_case: Dict[str, List[str]] = {
+    sanger_ordered_by_user_by_case: dict[str, list[str]] = {
         case_variants["_id"]: case_variants["vars"]
         for case_variants in store.sanger_ordered(institute_id=institute_id, user_id=user_id)
     }
-    sanger_validated_by_user_by_case: Dict[str, List[str]] = {
+    sanger_validated_by_user_by_case: dict[str, list[str]] = {
         case_variants["_id"]: case_variants["vars"]
         for case_variants in store.validated(institute_id=institute_id, user_id=user_id)
     }
@@ -1053,7 +1052,7 @@ def update_variant_genes(store, variant_obj, genome_build):
     variant_obj["functional_annotations"] = get_annotations(gene_symbols, functional_annotations)
 
 
-def get_hgvs(gene_obj: Dict) -> Tuple[str, str, str]:
+def get_hgvs(gene_obj: dict) -> tuple[str, str, str]:
     """Analyse gene object for hgvs info
     Return:
        (canonical_transcript, hgvs_nucleotide, hgvs_protein)"""
@@ -1071,7 +1070,7 @@ def get_hgvs(gene_obj: Dict) -> Tuple[str, str, str]:
     return (canonical_transcript, hgvs_nucleotide, hgvs_protein)
 
 
-def get_annotations(gene_symbols: List, gene_annotations: List) -> List:
+def get_annotations(gene_symbols: list, gene_annotations: list) -> list:
     """Get annotations for variant from the db transcript level from each gene
     and make a final string. Only add gene symbols if there is more than one gene for the variant.
     """

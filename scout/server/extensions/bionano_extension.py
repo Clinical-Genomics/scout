@@ -8,7 +8,7 @@ which is useful for details, and for sniffing actual message content structure, 
 """
 
 import logging
-from typing import Dict, Iterable, List, Optional, Tuple
+from collections.abc import Iterable
 
 from flask import flash
 
@@ -39,7 +39,7 @@ class BioNanoAccessAPI:
 
         self._get_token()
 
-    def _get_token(self) -> Optional[Dict]:
+    def _get_token(self) -> dict | None:
         query = f"{self.url}/administration/api/1.4/login?username={self.bionano_username}&password={self.bionano_password}"
 
         LOG.info("Authenticating for BioNano Access")
@@ -57,7 +57,7 @@ class BioNanoAccessAPI:
 
         return json_content
 
-    def _get_auth_cookies(self) -> Dict[str, str]:
+    def _get_auth_cookies(self) -> dict[str, str]:
         """Parse and set authentication cookies based on a prepopulated values of token etc.
         Called after self._get_token, by methods that need cookies for accessing bionano-access.
         Note that the cookie names expected by subsequent calls are not exactly the names in the user dict returned
@@ -76,7 +76,7 @@ class BioNanoAccessAPI:
         }
         return cookies
 
-    def _get_json(self, query: str) -> Optional[Iterable]:
+    def _get_json(self, query: str) -> Iterable | None:
         json_response = get_request_json(query, cookies=self._get_auth_cookies())
 
         json_content = json_response.get("content")
@@ -85,7 +85,7 @@ class BioNanoAccessAPI:
 
         return json_content
 
-    def _get_projects(self) -> Optional[List[Dict[str, str]]]:
+    def _get_projects(self) -> list[dict[str, str]] | None:
         """Get a list of projects for the current bionano-access user."""
         projects = []
         query = f"{self.url}/Bnx/api/2.0/getProjects"
@@ -94,7 +94,7 @@ class BioNanoAccessAPI:
 
         return projects
 
-    def _get_samples(self, project_uid: str) -> Optional[List[Dict[str, str]]]:
+    def _get_samples(self, project_uid: str) -> list[dict[str, str]] | None:
         """Get a list of samples for a given project uid."""
         samples = []
         query = f"{self.url}/Bnx/api/2.0/getSamples?projectuid={project_uid}"
@@ -103,9 +103,7 @@ class BioNanoAccessAPI:
 
         return samples
 
-    def _get_uids_from_names(
-        self, project_name: str, sample_name: str
-    ) -> Optional[Tuple[str, str]]:
+    def _get_uids_from_names(self, project_name: str, sample_name: str) -> tuple[str, str] | None:
         """Get server UIDs given project name and sample name."""
         projects = self._get_projects()
         if not projects:
@@ -126,9 +124,7 @@ class BioNanoAccessAPI:
                 break
         return (project_uid, sample_uid)
 
-    def _get_fshd_reports(
-        self, project_uid: str, sample_uid: str
-    ) -> Optional[List[Dict[str, str]]]:
+    def _get_fshd_reports(self, project_uid: str, sample_uid: str) -> list[dict[str, str]] | None:
         """Get FSHD report if available for the given project and sample."""
         query = (
             f"{self.url}/Bnx/api/2.0/getFSHDReport?projectuid={project_uid}&sampleuid={sample_uid}"
@@ -138,7 +134,7 @@ class BioNanoAccessAPI:
 
         return reports
 
-    def _parse_fshd_report(self, report: Dict[str, str]) -> Optional[List[Dict[str, str]]]:
+    def _parse_fshd_report(self, report: dict[str, str]) -> list[dict[str, str]] | None:
         """Parse BioNano FSHD report.
         Accepts a JSON iterable and returns an iterable with d4z4 loci dicts to display.
 
@@ -167,9 +163,7 @@ class BioNanoAccessAPI:
 
         return fshd_loci
 
-    def get_fshd_report(
-        self, project_name: str, sample_name: str
-    ) -> Optional[List[Dict[str, str]]]:
+    def get_fshd_report(self, project_name: str, sample_name: str) -> list[dict[str, str]] | None:
         """Retrieve FSHD report from a configured bionano access server.
         Accepts a project name and a sample name, and returns an iterable with d4z4 loci dicts to display.
 

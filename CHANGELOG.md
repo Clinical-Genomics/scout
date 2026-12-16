@@ -66,6 +66,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Replace the SPIDEX variant filter with a SpliceAI score threshold (#6788)
 - Variants list pages show the current gene symbol, OMIM phenotypes and incomplete penetrance for variant genes, fetched in one query per page, as the variant page does. Previously missing values were looked up gene by gene with transcripts on every page load, and saved on SNV and cancer variants only. STR variants loaded before Scout 4.105 with HGNC ids only get their genes saved once, the first time they are listed (#6798)
 - Editing an ACMG classification has "Reclassify" (stay on the new classification) and "Reclassify and return" (back to the variant) buttons, like a new classification. "Reclassify" used to return to the variant (#6784)
+- Type hints use the built-in generics (`list[str]`, `tuple[int, str]`) and `X | None` instead of `typing.List`, `Tuple`, `Optional` and `Union`, which Python 3.10 and later support (#6836)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
@@ -92,6 +93,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - ClinVar submission citations with multiple identifiers (e.g. several PubMed IDs) can now be added without invalidating the submission. Users add one database + identifier row per citation, each submitted as its own `{db, id}` entry (#6816)
 - Manual gene fields on gene panels are no longer cleared when a gene symbol is updated from HGNC (#6822)
 - Distinguish reference and missing STR calls when estimating repeat counts (#6786)
+- On the STR variants list, the repeat count tooltip shows the reference allele when the count is for a reference-only call (#6828)
 
 ## [4.116]
 ### Added

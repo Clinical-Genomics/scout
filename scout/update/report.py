@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Optional
 
 from scout.constants import CUSTOM_CASE_REPORTS
 from scout.exceptions import DataNotFoundError
@@ -10,7 +9,7 @@ LOG = logging.getLogger(__name__)
 
 
 def update_case_report(
-    case_id: str, report_path: str, report_key: str, delete: Optional[bool] = False
+    case_id: str, report_path: str, report_key: str, delete: bool | None = False
 ) -> dict:
     """Update a report document for a case.
     Updates any key from CUSTOM_CASE_REPORTS with a report path on disk.

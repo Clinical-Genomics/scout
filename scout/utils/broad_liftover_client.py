@@ -1,5 +1,4 @@
 import logging
-from typing import Optional, Tuple
 
 import requests
 from flask import flash
@@ -19,7 +18,7 @@ class BroadLiftoverApiClient:
         self.server = LIFTOVER_URL
 
     @staticmethod
-    def send_request(url) -> Optional[dict]:
+    def send_request(url) -> dict | None:
         """Sends the actual request to the server and returns the response."""
         error = None
         data = None
@@ -37,7 +36,7 @@ class BroadLiftoverApiClient:
             flash(error)
         return data
 
-    def set_request_build_params(self, build_from_raw: str) -> Tuple[str, str]:
+    def set_request_build_params(self, build_from_raw: str) -> tuple[str, str]:
         """Set build_from and build_to given the params passed to the function."""
 
         if "38" in build_from_raw:
@@ -54,10 +53,10 @@ class BroadLiftoverApiClient:
         build_from: str,
         chrom: str,
         start: int,
-        end: Optional[int] = None,
-        ref: Optional[str] = None,
-        alt: Optional[str] = None,
-    ) -> Optional[dict]:
+        end: int | None = None,
+        ref: str | None = None,
+        alt: str | None = None,
+    ) -> dict | None:
         """Perform variant liftover using the API with BCFtools plugin or the UCSC liftover tool, if alt and ref are missing.
         example:  https://liftover-xwkwwwxdwq-uc.a.run.app/liftover/?hg=hg19-to-hg38&format=variant&chrom=11&pos=47353394&end=47353394&ref=T&alt=C
         """

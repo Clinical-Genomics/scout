@@ -1,9 +1,10 @@
 import logging
 import subprocess
 import tempfile
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator, TextIO
+from typing import TextIO
 
 import yaml
 from flask import current_app

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Iterable, List, Optional
+from collections.abc import Iterable
 
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -23,7 +23,7 @@ class DiagnosisHandler(object):
         query: str = None,
         source: str = None,
         limit: int = None,
-        filter_project: Optional[dict] = DISEASE_FILTER_PROJECT,
+        filter_project: dict | None = DISEASE_FILTER_PROJECT,
     ) -> Iterable:
         """Return all disease_terms
 
@@ -81,8 +81,8 @@ class DiagnosisHandler(object):
 
     def case_diseases(
         self,
-        case_disease_list: List[dict],
-        filter_project: Optional[dict] = DISEASE_FILTER_PROJECT,
+        case_disease_list: list[dict],
+        filter_project: dict | None = DISEASE_FILTER_PROJECT,
     ) -> Iterable:
         """Return all complete OMIM diagnoses for a case."""
 
@@ -93,7 +93,7 @@ class DiagnosisHandler(object):
             "disease_id", ASCENDING
         )
 
-    def disease_to_genes(self, omim_obj: dict) -> List[dict]:
+    def disease_to_genes(self, omim_obj: dict) -> list[dict]:
         """Gets all genes associated to an OMIM term."""
         gene_objs = []
         if omim_obj:
@@ -103,7 +103,7 @@ class DiagnosisHandler(object):
     def disease_term(
         self,
         disease_identifier: str,
-        filter_project: Optional[dict] = DISEASE_FILTER_PROJECT,
+        filter_project: dict | None = DISEASE_FILTER_PROJECT,
     ) -> dict:
         """Return a disease term after filtering out associated genes and HPO terms (using filter project)."""
 
@@ -113,8 +113,8 @@ class DiagnosisHandler(object):
 
     def disease_terms(
         self,
-        source: Optional[str] = None,
-        filter_project: Optional[dict] = DISEASE_FILTER_PROJECT,
+        source: str | None = None,
+        filter_project: dict | None = DISEASE_FILTER_PROJECT,
     ) -> list:
         """Return all disease terms optionally from only one source and filtered the returned key/values
         using filter_project. By default do not return disease-associated genes and HPO terms."""
@@ -130,8 +130,8 @@ class DiagnosisHandler(object):
     def disease_terms_by_gene(
         self,
         hgnc_id: [int],
-        source: Optional[str] = None,
-        filter_project: Optional[dict] = DISEASE_FILTER_PROJECT,
+        source: str | None = None,
+        filter_project: dict | None = DISEASE_FILTER_PROJECT,
     ) -> list:
         """Return all disease terms for a gene HGNC ID. Optionally filter the returned key/values using filter_project.
         By default, do not return disease-associated genes and HPO terms."""

@@ -1,6 +1,6 @@
 import logging
 import re
-from typing import Dict, Iterable, List, Tuple
+from collections.abc import Iterable
 
 LOG = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ CLINGEN_DOSAGE_HEADER_ISCA_MAP = [
 FIELD_RE = re.compile(r"""\s*("(?:""|[^"])*"|(?!$)[^,]*)\s*(?:,|$)""")
 
 
-def parse_clingen_dosage_line(line: str, data_line: List[str]):
+def parse_clingen_dosage_line(line: str, data_line: list[str]):
     """Parse a line from the ClinGen dosage sensitivity file into individual cells.
     Note that cells can have commas inside quotes, so we need to handle that."""
     for match in FIELD_RE.finditer(line):
@@ -52,7 +52,7 @@ def parse_clingen_dosage_line(line: str, data_line: List[str]):
 
 def parse_clingen_dosage_csv(
     lines: Iterable[str],
-) -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Parse a ClinGen dosage sensitivity file.
 
     "CLINGEN DOSAGE SENSITIVITY CURATIONS (FULL)","","","","","","",""
@@ -113,7 +113,7 @@ CLINGEN_NON_SUPPORTIVE_CLASSIFICATIONS = {
 }
 
 
-def parse_clingen_gene_validity_csv(lines: Iterable[str]) -> List[Dict[str, str]]:
+def parse_clingen_gene_validity_csv(lines: Iterable[str]) -> list[dict[str, str]]:
     """Parse the ClinGen gene-disease validity curations file into one dict per curation.
 
     "CLINGEN GENE DISEASE VALIDITY CURATIONS","","","","","","","","",""
@@ -141,14 +141,14 @@ def parse_clingen_gene_validity_csv(lines: Iterable[str]) -> List[Dict[str, str]
     return curations
 
 
-def get_clingen_disease_terms(lines: Iterable[str]) -> Dict[str, dict]:
+def get_clingen_disease_terms(lines: Iterable[str]) -> dict[str, dict]:
     """Collect ClinGen gene-disease validity curations into MONDO disease terms.
 
     Curations that do not support a gene-disease relation (disputed, refuted, no known relationship)
     are left out, so that they do not link the gene to the disease. A disease term keeps the
     per-gene curations, with mode of inheritance and classification, under "clingen_gene_validity".
     """
-    disease_terms: Dict[str, dict] = {}
+    disease_terms: dict[str, dict] = {}
     for curation in parse_clingen_gene_validity_csv(lines):
         if curation["classification"] in CLINGEN_NON_SUPPORTIVE_CLASSIFICATIONS:
             continue

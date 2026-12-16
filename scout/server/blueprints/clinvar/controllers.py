@@ -1,6 +1,5 @@
 import logging
 from datetime import datetime
-from typing import List, Tuple, Union
 
 from flask import flash
 from flask_login import current_user
@@ -32,7 +31,7 @@ LOG = logging.getLogger(__name__)
 UNDEFINED_HGVS = [None, "Do not specify"]
 
 
-def _get_var_tx_hgvs(case_obj: dict, variant_obj: dict) -> List[Tuple[str, str]]:
+def _get_var_tx_hgvs(case_obj: dict, variant_obj: dict) -> list[tuple[str, str]]:
     """Retrieve all transcripts / HGVS for a given variant."""
 
     build = get_case_genome_build(case_obj)
@@ -159,7 +158,7 @@ def _get_sv_var_form(variant_obj, case_obj):
 
 def _populate_variant_form(
     variant_obj: dict, case_obj: dict
-) -> Union[SNVariantForm, SVariantForm, CancerSNVariantForm]:
+) -> SNVariantForm | SVariantForm | CancerSNVariantForm:
     """Populate the Flaskform associated to a variant. This form will be used in the multistep ClinVar submission form."""
 
     form_getters = {
@@ -320,7 +319,7 @@ def _parse_classification(subm_item: dict, form: ImmutableMultiDict, submission_
         subm_item[submission_type]["comment"] = form.get("clinsig_comment")
 
 
-def _parse_citations(form: ImmutableMultiDict) -> List[dict]:
+def _parse_citations(form: ImmutableMultiDict) -> list[dict]:
     """Parse one or more citations entered by the user into the format expected by the ClinVar
     submission API, where "citation" is an array of {"db": ..., "id": ...} objects.
 
@@ -427,7 +426,7 @@ def _parse_condition_set(subm_item: dict, form: ImmutableMultiDict):
     """Associate one or more phenotype conditions to a variant of a ClinVar submission."""
     subm_item["conditionSet"] = {"condition": []}
     selected_db = form.get("condition_type")
-    selected_conditions: List[str] = form.getlist("conditions")
+    selected_conditions: list[str] = form.getlist("conditions")
     for cond in selected_conditions:
         subm_item["conditionSet"]["condition"].append({"db": selected_db, "id": cond})
     if form.get("multiple_condition_explanation"):
