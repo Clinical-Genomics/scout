@@ -22,6 +22,7 @@ Scout: what was decided, why, and what follows from it. They complement the
 | [0011](0011-single-startup-config.md) | Load one Python startup configuration file | Accepted |
 | [0013](0013-tab-navigation.md) | Links from hub pages open in a new tab, menus navigate in the same tab | Accepted |
 | [0014](0014-classification-export-cli.md) | Classification exports: `scout export classification <kind> --type <variant type>` | Accepted |
+| [0015](0015-cnv-classification-in-acmg-collection.md) | CNV classification (Riggs et al. 2020) stored as ACMG evaluations | Accepted |
 
 Records 0001–0007 were written retrospectively from issues, pull requests and the code. Where the
 original reasoning was not written down, the record says so.

@@ -17,6 +17,7 @@ from scout.constants.acmg import ACMG_MAP
 from scout.parse.variant.ids import parse_variant_id
 from scout.server.extensions.variant_library_extension import locus_identifier
 from scout.server.utils import get_case_genome_build
+from scout.utils.cnv_acmg import is_cnv_classification_type
 from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
 from scout.utils.variant_genes import add_hgnc_transcript_info, get_most_severe_gene
 
@@ -241,6 +242,8 @@ class AcmgExport:
 
     def _add_evaluation(self, loci: dict[str, dict], evaluation: dict) -> str | None:
         """Add an evaluation to its variant locus, or return why it is not exported."""
+        if is_cnv_classification_type(evaluation.get("classification_type")):
+            return "CNV classification (Riggs et al. 2020), not ACMG small variant criteria"
         if evaluation.get("classification") not in CLASSIFICATIONS:
             return "no ACMG classification"
         if not isinstance(evaluation.get("created_at"), datetime.datetime):
