@@ -103,6 +103,20 @@ def test_get_str_mc_allele_follows_the_counted_allele(genotype_call, expected_mc
     assert allele == expected_allele
 
 
+@pytest.mark.parametrize("sample", [{"genotype_call": None}, {}])
+def test_get_str_mc_allele_handles_missing_genotype_call(sample):
+    """Samples of non-STR variants, such as cancer SVs, may have no or a null genotype call."""
+    # GIVEN a variant with a sample lacking a genotype call
+    variant = {"alternative": "<DEL>", "samples": [sample]}
+
+    # WHEN getting the repeat count and its allele
+    mc, allele = get_str_mc_allele(variant)
+
+    # THEN no count is found, and nothing is raised
+    assert mc is None
+    assert allele is None
+
+
 def test_sort_compounds_for_sv_uses_compound_variant_rank_score():
     compounds = [
         {"variant": "lower-rank", "rank_score": 5, "combined_score": 100},

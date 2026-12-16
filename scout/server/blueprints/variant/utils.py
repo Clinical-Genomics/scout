@@ -757,7 +757,7 @@ def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
     ref_samples = []
 
     for sample in variant_obj["samples"]:
-        alleles = re.split(r"[/|]", sample.get("genotype_call", ""))
+        alleles = re.split(r"[/|]", sample.get("genotype_call") or "")
         called = [allele for allele in alleles if allele.isdigit()]
         # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
         if any(allele != "0" for allele in called):
