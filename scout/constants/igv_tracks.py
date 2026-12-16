@@ -187,7 +187,8 @@ PEXT_MEAN_37 = dict(PEXT_MEAN_WIG_SETTINGS, url=HG19PEXT_MEAN_URL)
 PEXT_MEAN_38 = dict(PEXT_MEAN_WIG_SETTINGS, url=HG38PEXT_MEAN_URL)
 
 # gnomAD regional missense constraint: regions of a transcript with their missense observed/expected
-# ratio, coloured by the O/E cut-offs Chen et al. calibrated for ACMG PP2/BP1 (bioRxiv 2024.04.11.588920).
+# ratio, coloured by the O/E cut-offs Wang et al. (2026) calibrated for ACMG PP2/BP1
+# (bioRxiv 10.1101/2024.04.11.588920).
 # GRCh38 holds the gnomAD v4.1.1 missense constraint regions, GRCh37 the older gnomAD v2.1.1 regions.
 # Built and hosted in the Clinical-Genomics/reference-files repository.
 MISSENSE_CONSTRAINT_TRACK_NAME = "gnomAD missense constraint"
