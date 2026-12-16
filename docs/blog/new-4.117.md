@@ -2,7 +2,7 @@
 
 *Posted: Dec 2026*
 
-❄️ Scout 4.117 is here! ❄️ This release makes variant pages and variant lists faster, adds new evidence for variant interpretation such as ClinGen gene-disease validity and gnomAD pext, and brings TRGT waterfall plots to the STR reviewer.
+❄️ Scout 4.117 is here! ❄️ This release makes variant pages and variant lists faster, adds new evidence for variant interpretation such as ClinGen gene-disease validity, gnomAD pext and missense constraint, supports CNV classification following ACMG/ClinGen, and brings TRGT waterfall plots to the STR reviewer.
 
 ### Highlights
 
@@ -10,6 +10,10 @@
 
 * **gnomAD pext in the IGV browser.** A new **gnomAD pext mean** track is shown by default. pext, the [proportion expressed across transcripts](https://gnomad.broadinstitute.org/help/pext), is the share of a gene's expression that comes from transcripts including a given position. Scout shows the mean over GTEx tissues for coding regions, the same values as on the gene pages in the [gnomAD browser](https://gnomad.broadinstitute.org/news/2024-11-gnomad-v4-pext/). A region with low pext is rarely part of the expressed transcripts. A loss-of-function variant there is less likely to be damaging, and could point to a transcript annotation error. The track is read from the UCSC Genome Browser downloads: GTEx v7 for GRCh37 and GTEx v10 (gnomAD v4.1) for GRCh38.
   *Already have IGV track settings saved?* New tracks are not added to them, so tick **gnomAD pext mean** under the IGV track settings on the variant page to see it.
+
+* **Missense constraint and UniProt domains in the IGV browser.** Two more tracks support missense variant interpretation. They are not shown by default: tick them under the IGV track settings on the variant page. The **gnomAD missense constraint** track shows regions of a transcript coloured by their missense observed/expected (O/E) ratio, using the cut-offs the gnomAD authors calibrated for ACMG PP2 and BP1: dark red for PP2 moderate (O/E ≤ 0.36), orange for PP2 supporting (≤ 0.59), grey for no evidence, light blue for BP1 supporting (> 0.97) and blue for BP1 moderate (> 1.23). Click a region for its gene, transcript, observed and expected counts, and coverage. GRCh38 uses gnomAD v4.1.1. GRCh37 uses the older v2.1.1 regions with the same colours, which is an approximation. A region without constraint is no evidence against pathogenicity in genes for recessive or adult-onset disease. The **UniProt domains** track shows protein domains mapped to the genome by UCSC, and together with constraint it helps tell whether a variant lies in a constrained functional domain (ACMG PM1).
+
+* **CNV classification.** Copy number losses and gains can be classified following the ACMG/ClinGen technical standards ([Riggs et al. 2020](https://doi.org/10.1038/s41436-019-0686-8)) from a **Classify CNV** button on the SV variant page, with hints on overlapping genes and ClinGen dosage sensitive genes and regions. The result is stored as an ACMG evaluation and sets the variant's ACMG classification. SV and MEI variants lists show badges for ACMG and CNV classifications of the same variant in other cases, like the SNV list. The ACMG and CNV classification forms also show a live, copyable summary of the classification and selected criteria, e.g. `Pathogenic (PVS1, PS2_Moderate, PS3, PP3)`.
 
 * **ClinGen gene-disease validity.** ClinGen curations are loaded as MONDO disease terms, and shown with mode of inheritance and classification on the variant and disease pages.
 
@@ -36,6 +40,7 @@
 
 * To offer the Variant Library buttons, set `VARIANT_LIBRARY_URL` in the Scout config and switch on the admin institute setting "Link variants to Variant Library".
 
+* The gnomAD missense constraint tracks are read from the [Clinical-Genomics reference-files](https://github.com/Clinical-Genomics/reference-files/tree/master/rare-disease/region/missense_constraint) repository, and the UniProt domains track from the UCSC Genome Browser downloads. Both are off by default, and users who already have IGV track settings saved need to tick them.
 * Update the indexes after installing, to add new indexes for ACMG and ClinGen-CGC-VIGG classifications:
   ```
   scout index --update
