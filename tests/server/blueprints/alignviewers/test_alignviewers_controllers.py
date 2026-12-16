@@ -5,9 +5,15 @@ from flask_login import current_user
 
 from scout.constants import HUMAN_REFERENCE
 from scout.constants.igv_tracks import (
+    HG19MISSENSE_CONSTRAINT_URL,
     HG19PEXT_MEAN_URL,
+    HG19UNIPROT_DOMAINS_URL,
+    HG38MISSENSE_CONSTRAINT_URL,
     HG38PEXT_MEAN_URL,
+    HG38UNIPROT_DOMAINS_URL,
+    MISSENSE_CONSTRAINT_TRACK_NAME,
     PEXT_MEAN_TRACK_NAME,
+    UNIPROT_DOMAINS_TRACK_NAME,
 )
 from scout.server.blueprints.alignviewers import controllers
 from scout.server.extensions import config_igv_tracks, store
@@ -321,3 +327,41 @@ def test_set_common_tracks_pext_mean_default(app):
 
             # AND its file can be fetched by the IGV browser
             assert controllers.authorize_common_tracks(url)
+
+
+def test_set_common_tracks_missense_constraint_and_domains(app):
+    """Test that users can select the gnomAD missense constraint and UniProt domain tracks"""
+
+    track_urls = {
+        "37": {
+            MISSENSE_CONSTRAINT_TRACK_NAME: HG19MISSENSE_CONSTRAINT_URL,
+            UNIPROT_DOMAINS_TRACK_NAME: HG19UNIPROT_DOMAINS_URL,
+        },
+        "38": {
+            MISSENSE_CONSTRAINT_TRACK_NAME: HG38MISSENSE_CONSTRAINT_URL,
+            UNIPROT_DOMAINS_TRACK_NAME: HG38UNIPROT_DOMAINS_URL,
+        },
+    }
+
+    with app.test_client() as client:
+        # GIVEN a logged in user who has selected the two tracks
+        client.get(url_for("auto_login"))
+        store.user_collection.update_one(
+            {"email": current_user.email},
+            {"$set": {"igv_tracks": [MISSENSE_CONSTRAINT_TRACK_NAME, UNIPROT_DOMAINS_TRACK_NAME]}},
+        )
+
+        for build, urls in track_urls.items():
+            # WHEN adding common tracks
+            display_obj = {}
+            controllers.set_common_tracks(display_obj, build)
+
+            # THEN both tracks of the build are shown, as bigBed annotation tracks
+            shown = {track["name"]: track for track in display_obj["custom_tracks"]}
+            assert set(shown) == set(urls)
+            for name, url in urls.items():
+                assert shown[name]["url"] == url
+                assert shown[name]["format"] == "bigbed"
+
+                # AND their files can be fetched by the IGV browser
+                assert controllers.authorize_common_tracks(url)
