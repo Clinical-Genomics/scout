@@ -745,6 +745,31 @@ def get_str_mc(variant_obj: dict) -> int | None:
     return get_str_mc_allele(variant_obj)[0]
 
 
+def split_samples_by_str_call(samples: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Split samples into those with a called alt allele, and those with only reference calls.
+
+    Args:
+        samples: Variant samples, with genotype calls such as "0/1", "0/.", or "./."
+
+    Returns:
+        The alt samples and the reference-only samples. Samples without a called allele are in
+        neither.
+    """
+    alt_samples = []
+    ref_samples = []
+
+    for sample in samples:
+        alleles = re.split(r"[/|]", sample.get("genotype_call") or "")
+        called = [allele for allele in alleles if allele.isdigit()]
+        # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
+        if any(allele != "0" for allele in called):
+            alt_samples.append(sample)
+        elif called:
+            ref_samples.append(sample)
+
+    return alt_samples, ref_samples
+
+
 def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
     """Return the called STR repeat count and the allele (REF or ALT sequence) it counts.
 
@@ -753,17 +778,7 @@ def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
     '<STR25>'. Otherwise, if any sample has only reference alleles called (e.g. "0/0", or "0/."
     on a decomposed row), return the reference repeat count, with the reference allele.
     """
-    alt_samples = []
-    ref_samples = []
-
-    for sample in variant_obj["samples"]:
-        alleles = re.split(r"[/|]", sample.get("genotype_call") or "")
-        called = [allele for allele in alleles if allele.isdigit()]
-        # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
-        if any(allele != "0" for allele in called):
-            alt_samples.append(sample)
-        elif called:
-            ref_samples.append(sample)
+    alt_samples, ref_samples = split_samples_by_str_call(variant_obj["samples"])
 
     alternative = variant_obj.get("alternative")
     if alt_samples:
