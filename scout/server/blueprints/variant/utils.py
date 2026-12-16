@@ -1,6 +1,5 @@
 import logging
 import re
-from typing import Dict, List, Optional, Tuple
 
 from scout.adapter import MongoAdapter
 from scout.constants import (
@@ -21,7 +20,7 @@ from scout.utils.variant_genes import add_hgnc_transcript_info, get_most_severe_
 LOG = logging.getLogger(__name__)
 
 
-def sort_compounds(compounds: List[dict], variant_category: Optional[str]) -> List[dict]:
+def sort_compounds(compounds: list[dict], variant_category: str | None) -> list[dict]:
     """Sort a variant's compound SNVs for display.
 
     For SVs, rank SNVs by their own rank score, highest first. SNVs with the same rank score,
@@ -40,7 +39,7 @@ def sort_compounds(compounds: List[dict], variant_category: Optional[str]) -> Li
     return sorted(compounds, key=lambda compound: -compound["combined_score"])
 
 
-def add_panel_specific_gene_info(panel_info: List[dict]) -> dict:
+def add_panel_specific_gene_info(panel_info: list[dict]) -> dict:
     """Adds manually curated information from a gene panel to a gene
 
     The panel info is a list of dictionaries since there can be multiple infos about a panel.
@@ -97,7 +96,7 @@ def add_panel_specific_gene_info(panel_info: List[dict]) -> dict:
     return panel_specific
 
 
-def update_representative_gene(variant_obj: dict, variant_genes: List[dict]):
+def update_representative_gene(variant_obj: dict, variant_genes: list[dict]):
     """Set the gene with most severe consequence as being representative
     Used for display purposes.
 
@@ -132,7 +131,7 @@ def update_transcripts_information(
     variant_gene: dict,
     hgnc_gene: dict,
     variant_obj: dict,
-    genome_build: Optional[str] = None,
+    genome_build: str | None = None,
 ):
     """Collect tx info from the hgnc gene and panels and update variant transcripts
 
@@ -211,7 +210,7 @@ def update_variant_case_panels(case_obj: dict, variant_obj: dict):
             variant_obj["case_panels"].append(latest_panel)
 
 
-def get_extra_info(gene_panels: list) -> Dict[int, dict]:
+def get_extra_info(gene_panels: list) -> dict[int, dict]:
     """Parse out extra information from gene panels."""
     extra_info = {}
 
@@ -237,8 +236,8 @@ def seed_genes_with_only_hgnc_id(variant_obj: dict):
 def add_gene_info(
     store: MongoAdapter,
     variant_obj: dict,
-    gene_panels: Optional[List[dict]] = None,
-    genome_build: Optional[str] = None,
+    gene_panels: list[dict] | None = None,
+    genome_build: str | None = None,
 ):
     """Adds information to variant genes from hgnc genes and selected gene panels.
 
@@ -368,7 +367,7 @@ def predictions(genes):
     return data
 
 
-def frequencies(variant_obj: dict) -> list[Tuple]:
+def frequencies(variant_obj: dict) -> list[tuple]:
     """Convert raw annotations to a more visual format with frequencies.
 
     Args:
@@ -615,7 +614,7 @@ def end_position(variant_obj):
     return variant_obj["position"] + (num_bases - 1)
 
 
-def default_panels(store: MongoAdapter, case_obj: dict) -> List[dict]:
+def default_panels(store: MongoAdapter, case_obj: dict) -> list[dict]:
     """Return the panels that are decided to be default for a case.
 
     Check what panels that are default, fetch those and return them in a list.
@@ -671,7 +670,7 @@ def clinsig_human(variant_obj: dict, clnsig_key: str) -> dict:
         yield clinsig_obj
 
 
-def get_callers(variant_obj: dict) -> List[Tuple]:
+def get_callers(variant_obj: dict) -> list[tuple]:
     """Return info about callers.
 
     Given a scout.models.Variant compliant variant obj dict,
@@ -689,7 +688,7 @@ def get_callers(variant_obj: dict) -> List[Tuple]:
     return list(calls)
 
 
-def get_filters(variant_obj: dict) -> List[Dict[str, str]]:
+def get_filters(variant_obj: dict) -> list[dict[str, str]]:
     """Return a list with richer format descriptions about filter status,
     if available. Fall back to display the filter status in a "danger" badge
     if it is not known from the VARIANT_FILTERS constant.
@@ -700,7 +699,7 @@ def get_filters(variant_obj: dict) -> List[Dict[str, str]]:
     """
     variant_filters = variant_obj.get("filters", [])
 
-    filters: List[Dict[str, str]] = []
+    filters: list[dict[str, str]] = []
 
     for f in variant_filters:
         if isinstance(f, str):
@@ -720,13 +719,13 @@ def get_filters(variant_obj: dict) -> List[Dict[str, str]]:
     return filters
 
 
-def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) -> None:
+def associate_variant_genes_with_case_panels(case_obj: dict, variant_obj: dict) -> None:
     """Add associated gene panels to each gene in variant object"""
 
-    geneid_gene: Dict[int, dict] = {
+    geneid_gene: dict[int, dict] = {
         gene["hgnc_id"]: gene for gene in variant_obj.get("genes", [])
     }  # This has max 30 elements for SVs
-    geneids: List[int] = variant_obj.get("hgnc_ids", [])  # This can be a long list, n > 30 for SVs
+    geneids: list[int] = variant_obj.get("hgnc_ids", [])  # This can be a long list, n > 30 for SVs
 
     for hgnc_id in geneids:
         matching_panels = []
@@ -741,12 +740,12 @@ def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) 
     variant_obj["genes"] = list(geneid_gene.values())
 
 
-def get_str_mc(variant_obj: dict) -> Optional[int]:
+def get_str_mc(variant_obj: dict) -> int | None:
     """Return the called STR repeat count, preserving reference and missing calls."""
     return get_str_mc_allele(variant_obj)[0]
 
 
-def get_str_mc_allele(variant_obj: dict) -> Tuple[Optional[int], Optional[str]]:
+def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
     """Return the called STR repeat count and the allele (REF or ALT sequence) it counts.
 
     If any sample has an alt call, return the largest alt repeat count among them (as Stranger
@@ -792,7 +791,7 @@ def get_variant_genome_build(variant_obj: dict, case_obj: dict) -> str:
 
 
 def populate_dismiss_variant_choices(
-    institute_obj: dict, variant_obj: Optional[dict] = None
+    institute_obj: dict, variant_obj: dict | None = None
 ) -> dict[int, dict]:
     """Return variant dismiss options configured for an institute.
     If the institute defines a non-empty `variant_dismiss_tags` list,

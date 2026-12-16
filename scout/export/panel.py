@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import List
 
 from scout.adapter.mongo.base import MongoAdapter
 from scout.constants import CHROMOSOME_INTEGERS, CHROMOSOMES
@@ -124,7 +123,7 @@ def set_export_fields(panels: list[str]) -> list[tuple]:
     return EXPORT_PANEL_FIELDS[:2]
 
 
-def export_gene_panels(adapter: MongoAdapter, panels: List[str], version: float = None):
+def export_gene_panels(adapter: MongoAdapter, panels: list[str], version: float = None):
     """Export the genes of a gene panel
 
     Takes a list of gene panel names and return the lines of the gene panels.

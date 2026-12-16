@@ -1,5 +1,3 @@
-from typing import Optional, Tuple
-
 from bson import json_util
 from flask import Blueprint, Response, abort, url_for
 from flask_login import current_user
@@ -21,9 +19,9 @@ def case(institute_id, case_name):
 
 def _lookup_variant(
     variant_id: str,
-    institute_id: Optional[str] = None,
-    case_name: Optional[str] = None,
-) -> Optional[Tuple[dict, dict, dict]]:
+    institute_id: str | None = None,
+    case_name: str | None = None,
+) -> tuple[dict, dict, dict] | None:
     """Lookup variant using variant document id. Return institute, case, and variant obj dicts.
 
     The institute and case lookup adds a bit of security, checking if user is admin or
@@ -49,8 +47,8 @@ def _lookup_variant(
 @api_bp.route("/<institute_id>/<case_name>/<variant_id>")
 @api_bp.route("/variant/<variant_id>")
 def variant(
-    variant_id: str, institute_id: Optional[str] = None, case_name: Optional[str] = None
-) -> Optional[Response]:
+    variant_id: str, institute_id: str | None = None, case_name: str | None = None
+) -> Response | None:
     """Display a specific SNV variant."""
 
     _, _, variant_obj = _lookup_variant(variant_id, institute_id, case_name)
@@ -60,9 +58,7 @@ def variant(
 
 @api_bp.route("/<institute_id>/<case_name>/<variant_id>/pin")
 @api_bp.route("/<variant_id>/pin")
-def pin_variant(
-    variant_id: str, institute_id: Optional[str] = None, case_name: Optional[str] = None
-):
+def pin_variant(variant_id: str, institute_id: str | None = None, case_name: str | None = None):
     """Pin an existing variant"""
 
     institute_obj, case_obj, variant_obj = _lookup_variant(variant_id, institute_id, case_name)
@@ -87,9 +83,7 @@ def pin_variant(
 
 @api_bp.route("/<institute_id>/<case_name>/<variant_id>/unpin")
 @api_bp.route("/<variant_id>/unpin")
-def unpin_variant(
-    variant_id: str, institute_id: Optional[str] = None, case_name: Optional[str] = None
-):
+def unpin_variant(variant_id: str, institute_id: str | None = None, case_name: str | None = None):
     """Un-pin an existing, pinned variant"""
 
     institute_obj, case_obj, variant_obj = _lookup_variant(variant_id, institute_id, case_name)

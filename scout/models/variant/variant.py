@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-from typing import Optional
 
 variant = dict(
     # document_id is a md5 string created by institute_genelist_caseid_variantid:
@@ -54,7 +53,7 @@ variant = dict(
     position=int,  # required
     rank_score=float,  # required
     rank_score_results=list,  # List if dictionaries
-    rank_score_other=Optional[dict],
+    rank_score_other=dict,  # optional
     reference=str,  # required
     samtools=str,  # choices=VARIANT_CALL, default='Not Used'
     samples=list,  # list of dictionaries that are <gt_calls>

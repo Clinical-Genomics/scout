@@ -1,6 +1,6 @@
 import logging
+from collections.abc import Iterable
 from datetime import datetime
-from typing import Iterable, Optional
 
 from click import progressbar
 
@@ -16,8 +16,8 @@ LOG = logging.getLogger(__name__)
 
 def load_hpo_terms(
     adapter: MongoAdapter,
-    hpo_lines: Optional[Iterable] = None,
-    hpo_gene_lines: Optional[Iterable] = None,
+    hpo_lines: Iterable | None = None,
+    hpo_gene_lines: Iterable | None = None,
     alias_genes: dict = None,
 ):
     """Load the hpo terms into the database."""

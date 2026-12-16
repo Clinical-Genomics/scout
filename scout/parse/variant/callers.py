@@ -1,5 +1,4 @@
 import logging
-from typing import Optional
 
 import cyvcf2
 
@@ -36,7 +35,7 @@ def parse_callers(variant: cyvcf2.Variant, category: str = "snv") -> dict:
     callers = {caller["id"]: None for caller in relevant_callers}
     callers_keys = set(callers.keys())
 
-    def get_callers_from_found_in(info_found_in: str, filter_status: Optional[str]) -> dict:
+    def get_callers_from_found_in(info_found_in: str, filter_status: str | None) -> dict:
         """If a FOUND_IN tag (comma separated) is found, callers listed will be marked Pass.
         In case of a FILTER status, also set the caller status for a single caller to 'Filtered - status'.
         If more than one caller, and FILTER status, we cant really tell which said what, and all will be
@@ -62,7 +61,7 @@ def parse_callers(variant: cyvcf2.Variant, category: str = "snv") -> dict:
     if info_found_in:
         return get_callers_from_found_in(info_found_in, variant.FILTER)
 
-    def get_callers_from_svdb_origin(svdb_origin: str, filter_status: Optional[str]) -> dict:
+    def get_callers_from_svdb_origin(svdb_origin: str, filter_status: str | None) -> dict:
         """If a svdb_origin tag (pipe separated) is found, callers listed will be marked Pass.
         In case of a FILTER status, also set the caller status for a single caller to 'Filtered - status'.
         """
@@ -85,7 +84,7 @@ def parse_callers(variant: cyvcf2.Variant, category: str = "snv") -> dict:
     if svdb_origin:
         return get_callers_from_svdb_origin(svdb_origin, variant.FILTER)
 
-    def get_callers_from_set(info_set: str, filter_status: Optional[str]) -> dict:
+    def get_callers_from_set(info_set: str, filter_status: str | None) -> dict:
         """
         If the FILTER status is not PASS (e.g. None - cyvcf2 FILTER is None if VCF file column FILTER is "PASS"),
         in all of these cases, if a single caller is found, the "Pass" status is replaced with variant filter
@@ -127,7 +126,7 @@ def parse_callers(variant: cyvcf2.Variant, category: str = "snv") -> dict:
     if info_set:
         return get_callers_from_set(info_set, variant.FILTER)
 
-    def get_callers_gatk_snv_fallback(filter_status: Optional[str]):
+    def get_callers_gatk_snv_fallback(filter_status: str | None):
         """As a final fallback, to accommodate a version range of MIP where no SNV caller was set for GATK,
         if this is an SNV variant, and no other call was found, set as if it was a GATK call with Pass or filter status.
         """

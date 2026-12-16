@@ -2,7 +2,6 @@
 
 import logging
 from pathlib import Path
-from typing import Dict
 
 import click
 
@@ -14,7 +13,7 @@ LOG = logging.getLogger(__name__)
 
 def print_omim(out_dir: Path, api_key: str) -> None:
     """writes OMIM files to a directory"""
-    mim_files: Dict = fetch_mim_files(api_key, mim2genes=True, genemap2=True)
+    mim_files: dict = fetch_mim_files(api_key, mim2genes=True, genemap2=True)
     file_name: str = "genemap2.txt"
     file_path: Path = out_dir / file_name
     LOG.info("Print genemap genes to %s", file_path)

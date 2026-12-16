@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Dict
 
 from click import progressbar
 
@@ -17,7 +16,7 @@ from scout.utils.scout_requests import (
 LOG = logging.getLogger(__name__)
 
 
-def set_missing_gene_coordinates(gene_data: dict, cytoband_coords: Dict[str, dict]):
+def set_missing_gene_coordinates(gene_data: dict, cytoband_coords: dict[str, dict]):
     """Attempt at collecting gene coordinates from cytoband for genes missing Ensembl ID."""
 
     if gene_data.get("ensembl_gene_id") not in [
@@ -99,7 +98,7 @@ def load_hgnc_genes(
     nr_genes = len(genes)
     LOG.info(f"Building info for {nr_genes} genes")
 
-    cytoband_coords: Dict[str, dict] = adapter.cytoband_to_coordinates(build=build)
+    cytoband_coords: dict[str, dict] = adapter.cytoband_to_coordinates(build=build)
 
     with progressbar(genes.values(), label="Building genes", length=nr_genes) as bar:
         for gene_data in bar:

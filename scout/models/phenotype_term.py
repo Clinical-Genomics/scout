@@ -1,5 +1,4 @@
 import logging
-from typing import List, Optional
 
 from pydantic import BaseModel, model_validator
 
@@ -14,14 +13,14 @@ class HpoTerm(BaseModel):
     """
 
     hpo_id: str  # id field in the hpo.obo file
-    hpo_number: Optional[int] = (
+    hpo_number: int | None = (
         None  # id field in the hpo.obo file, stripped of the 'HP:' part and the zeroes
     )
     description: str  # name field in the hpo.obo file
-    ancestors: List = []
-    all_ancestors: List = []
-    children: List = []
-    genes: List = []  # List with integers that are hgnc_ids
+    ancestors: list = []
+    all_ancestors: list = []
+    children: list = []
+    genes: list = []  # List with integers that are hgnc_ids
 
     @model_validator(mode="after")
     def set_hpo_number(self) -> "HpoTerm":

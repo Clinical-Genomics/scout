@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Optional
 
 import requests
 from flask import (
@@ -116,8 +115,8 @@ def remote_static():
 def sashimi_igv(
     institute_id: str,
     case_name: str,
-    variant_id: Optional[str] = None,
-    omics_variant_id: Optional[str] = None,
+    variant_id: str | None = None,
+    omics_variant_id: str | None = None,
 ):
     """Visualize splice junctions on igv.js sashimi-like viewer for one or more individuals of a case.
     wiki: https://github.com/igvteam/igv.js/wiki/Splice-Junctions
@@ -153,12 +152,12 @@ def sashimi_igv(
 def igv(
     institute_id: str,
     case_name: str,
-    variant_id: Optional[str] = None,
-    omics_variant_id: Optional[str] = None,
-    chrom: Optional[str] = None,
-    end_chrom: Optional[str] = None,
-    start: Optional[int] = None,
-    stop: Optional[int] = None,
+    variant_id: str | None = None,
+    omics_variant_id: str | None = None,
+    chrom: str | None = None,
+    end_chrom: str | None = None,
+    start: int | None = None,
+    stop: int | None = None,
 ) -> Response:
     """Visualize BAM alignments using igv.js (https://github.com/igvteam/igv.js)."""
     _, case_obj = institute_and_case(
