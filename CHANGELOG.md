@@ -4,6 +4,16 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
+## [unreleased]
+### Added
+- Backend for pinning and commenting "findings", pinnable items that are not variant documents (e.g. SMN and Paraphase dark region results). Pinned findings are embedded in the case under `pinned_findings`, separate from `suspects`, and their events use the new `finding` event category. The finding type is an open string, so new types need no change to storage or events (#6772)
+- Registry of finding types in `scout.utils.findings`, with types for SMN copy number and Paraphase dark regions. Findings are pinned at case level, like variants: SMN copy number is one finding for the case, with the values of each sample. A type describes how to read a finding from the case data, so a pin can be checked against the data, and shown as changed or missing after a case reload (#6772)
+- Documented pinned findings in the case user guide, and the decision in ADR 0011 (#6772)
+- Pin SMN copy number results and Paraphase dark regions from the dark regions page, comment on pinned findings, and see them in a "Findings pinned" panel on the case page and in a "Pinned Findings" section of the case report (#6772)
+- Findings can have a subtype, a list of HGNC ids and a position, which are not part of their id. SMN and Paraphase findings get the HGNC ids of their genes when pinned, and the case search "Pinned gene" also finds cases with a pinned finding of the gene. The Paraphase snapshot keeps whether each sample was affected (#6772)
+### Fixed
+- Dark regions page: a Paraphase region with an unknown status value no longer raises an error, and the reason shown for a region status always comes from the individual that gave the status, not from a less severe one. The case level status is now decided by the same function as for pinned findings (#5285)
+
 ## [4.117.1]
 ### Fixed
 - Deploying the documentation to GitHub Pages from the release workflow, which needs the `github-pages` environment on the job (#6838)
@@ -29,11 +39,6 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - SV and MEI variants lists show badges for ACMG and CNV classifications of the same variant in other cases, like the SNV variants list (#6784)
 - Optional IGV tracks for missense interpretation: gnomAD missense constraint regions (v4.1.1 on GRCh38, v2.1.1 on GRCh37), coloured by the O/E cut-offs calibrated for ACMG PP2/BP1, and UniProt protein domains (#6835)
 - ACMG and CNV classification forms show a copyable summary of the classification and the selected criteria, updated live, e.g. `Pathogenic (PVS1, PS2_Moderate, PS3, PP3)` or `Likely Pathogenic, score 0.90 (2H 0.15, 3B 0.45, 4C 0.30)` (#6784)
-- Backend for pinning and commenting "findings", pinnable items that are not variant documents (e.g. SMN and Paraphase dark region results). Pinned findings are embedded in the case under `pinned_findings`, separate from `suspects`, and their events use the new `finding` event category. The finding type is an open string, so new types need no change to storage or events (#6772)
-- Registry of finding types in `scout.utils.findings`, with types for SMN copy number and Paraphase dark regions. Findings are pinned at case level, like variants: SMN copy number is one finding for the case, with the values of each sample. A type describes how to read a finding from the case data, so a pin can be checked against the data, and shown as changed or missing after a case reload (#6772)
-- Documented pinned findings in the case user guide, and the decision in ADR 0011 (#6772)
-- Pin SMN copy number results and Paraphase dark regions from the dark regions page, comment on pinned findings, and see them in a "Findings pinned" panel on the case page and in a "Pinned Findings" section of the case report (#6772)
-- Findings can have a subtype, a list of HGNC ids and a position, which are not part of their id. SMN and Paraphase findings get the HGNC ids of their genes when pinned, and the case search "Pinned gene" also finds cases with a pinned finding of the gene. The Paraphase snapshot keeps whether each sample was affected (#6772)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -68,7 +73,6 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
 - Tests calling OMIM and the liftover service over the network are now mocked (#6731)
-- Dark regions page: a Paraphase region with an unknown status value no longer raises an error, and the reason shown for a region status always comes from the individual that gave the status, not from a less severe one. The case level status is now decided by the same function as for pinned findings (#5285)
 - Fix substring matching when parsing filterIn caller annotations. Match caller names exactly to prevent unintended callers from being marked as filtered (#6741)
 - Preserve disease-associated transcripts when updating gene panels from uploaded text files (#6746)
 - Show a short variant name in the Sanger order dialog and email, instead of the full STR repeat sequences, and the position and correct variant link for STRs in the email (#6753)
