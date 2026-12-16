@@ -3,7 +3,7 @@
 
 import datetime
 import logging
-from typing import Dict, Iterable, Iterator, List, Optional, Tuple
+from collections.abc import Iterable, Iterator
 
 from pymongo import ASCENDING, DESCENDING
 
@@ -26,8 +26,8 @@ class InstituteVariantHandler:
     """
 
     def _latest_variant_events(
-        self, institute_ids: List[str], verbs: List[str]
-    ) -> Dict[Tuple[str, str], dict]:
+        self, institute_ids: list[str], verbs: list[str]
+    ) -> dict[tuple[str, str], dict]:
         """Return the latest variant event per case and variant_id for some verbs.
 
         Args:
@@ -64,7 +64,7 @@ class InstituteVariantHandler:
             for event in self.event_collection.aggregate(pipeline)
         }
 
-    def _cases_by_id(self, case_ids: Iterable[str]) -> Dict[str, dict]:
+    def _cases_by_id(self, case_ids: Iterable[str]) -> dict[str, dict]:
         """Return cases with the fields displayed on the institute variant pages, by case _id."""
         return {
             case_obj["_id"]: case_obj
@@ -74,8 +74,8 @@ class InstituteVariantHandler:
         }
 
     def _attach_events(
-        self, records: Dict[str, dict], events: Dict[Tuple[str, str], dict]
-    ) -> Dict[str, dict]:
+        self, records: dict[str, dict], events: dict[tuple[str, str], dict]
+    ) -> dict[str, dict]:
         """Add the event date and user to each record, keyed on the variant's case and variant_id."""
         id_docs = self.variant_collection.find(
             {"_id": {"$in": list(records)}}, projection={"case_id": 1, "variant_id": 1}
@@ -86,7 +86,7 @@ class InstituteVariantHandler:
                 records[id_doc["_id"]]["event"] = event
         return records
 
-    def institute_causative_records(self, institute_ids: List[str]) -> Dict[str, dict]:
+    def institute_causative_records(self, institute_ids: list[str]) -> dict[str, dict]:
         """Return the current causative and partial causative variants for institutes.
 
         Cases are those with causative events registered for the institutes. The case causatives
@@ -112,7 +112,7 @@ class InstituteVariantHandler:
                 }
         return self._attach_events(records, events)
 
-    def institute_verified_records(self, institute_ids: List[str]) -> Dict[str, dict]:
+    def institute_verified_records(self, institute_ids: list[str]) -> dict[str, dict]:
         """Return variants with a verification status set, for institutes.
 
         Args:
@@ -150,11 +150,11 @@ class InstituteVariantHandler:
     def institute_causatives(
         self,
         institute_obj: dict,
-        limit_genes: Optional[List[int]] = None,
-        case_id: Optional[str] = None,
-        build: Optional[str] = None,
-        category: Optional[List[str]] = None,
-        within_days: Optional[int] = None,
+        limit_genes: list[int] | None = None,
+        case_id: str | None = None,
+        build: str | None = None,
+        category: list[str] | None = None,
+        within_days: int | None = None,
     ) -> Iterator[dict]:
         """Yield the causative variants of an institute, with their case as case_obj.
 
@@ -192,13 +192,13 @@ class InstituteVariantHandler:
 
     def get_causatives(
         self,
-        document_id: Optional[str] = None,
-        institute_id: Optional[str] = None,
-        case_id: Optional[str] = None,
-        build: Optional[str] = None,
-        category: Optional[List[str]] = None,
-        within_days: Optional[int] = None,
-    ) -> List[dict]:
+        document_id: str | None = None,
+        institute_id: str | None = None,
+        case_id: str | None = None,
+        build: str | None = None,
+        category: list[str] | None = None,
+        within_days: int | None = None,
+    ) -> list[dict]:
         """Return causative variants, with their full case as case_obj, for the CLI export.
 
         Args:
@@ -223,7 +223,7 @@ class InstituteVariantHandler:
                 causatives.append(variant_obj)
         return causatives
 
-    def verified(self, institute_id: str) -> List[dict]:
+    def verified(self, institute_id: str) -> list[dict]:
         """Return true and false positive variants of an institute, sorted by case _id.
 
         Args:
