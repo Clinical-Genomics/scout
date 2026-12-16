@@ -6,7 +6,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
 ### Fixed
-- Cancer SV variants page failing when a sample has a null genotype call (#6840)
+- Cancer SV variants page failing when a sample has a null genotype call (#6841)
 
 ## [4.117.1]
 ### Fixed
