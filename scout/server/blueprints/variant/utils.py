@@ -746,7 +746,7 @@ def get_str_mc(variant_obj: dict) -> Optional[int]:
     return get_str_mc_allele(variant_obj)[0]
 
 
-def get_str_mc_allele(variant_obj: dict) -> tuple[Optional[int], Optional[str]]:
+def get_str_mc_allele(variant_obj: dict) -> Tuple[Optional[int], Optional[str]]:
     """Return the called STR repeat count and the allele (REF or ALT sequence) it counts.
 
     If any sample has an alt call, return the largest alt repeat count among them (as Stranger
