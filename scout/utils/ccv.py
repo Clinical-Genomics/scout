@@ -1,5 +1,4 @@
 # coding=UTF-8
-from typing import Optional
 
 from scout.constants.ccv import CCV_COMPLETE_MAP, CCV_POTENTIAL_CONFLICTS
 
@@ -75,7 +74,7 @@ def get_ccv_points(ccv_terms: set) -> int:
     return points
 
 
-def get_ccv(ccv_terms: set) -> Optional[str]:
+def get_ccv(ccv_terms: set) -> str | None:
     """Use the algorithm described in Clingen-CGC-VIGG classification paper (Horak 2022)
 
     If no terms return None
@@ -113,7 +112,7 @@ def get_ccv(ccv_terms: set) -> Optional[str]:
     return prediction
 
 
-def get_ccv_temperature(ccv_terms: set) -> Optional[dict]:
+def get_ccv_temperature(ccv_terms: set) -> dict | None:
     """
     Use the algorithm described in Clingen-CGC-VIGG classification paper (Horak 2022)
 

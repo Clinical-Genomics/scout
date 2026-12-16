@@ -1,7 +1,6 @@
 """Code for parsing disease terms from OMIM, ORPHA and ClinGen data"""
 
 import logging
-from typing import Dict, List, Optional
 
 from scout.parse.clingen import get_clingen_disease_terms
 from scout.parse.hpo_mappings import parse_hpo_annotations
@@ -21,33 +20,33 @@ LOG = logging.getLogger(__name__)
 
 
 def get_all_disease_terms(
-    orpha_to_hpo_lines: List,
-    orpha_to_genes_lines: List,
-    orpha_inheritance_lines: List,
-    hpo_annotation_lines: List,
-    genemap_lines: List,
-    clingen_disease_lines: Optional[List] = None,
-) -> Dict:
+    orpha_to_hpo_lines: list,
+    orpha_to_genes_lines: list,
+    orpha_inheritance_lines: list,
+    hpo_annotation_lines: list,
+    genemap_lines: list,
+    clingen_disease_lines: list | None = None,
+) -> dict:
     """Collect OMIM, ORPHA and ClinGen (MONDO) disease terms with gene, HPO and inheritance info."""
     #: Collect ORPHA terms including gene and disease annotations from Orphadata
-    orpha_disease_terms: Dict[str, dict] = get_orpha_disease_terms(
+    orpha_disease_terms: dict[str, dict] = get_orpha_disease_terms(
         orpha_to_hpo_lines=orpha_to_hpo_lines,
         orpha_to_genes_lines=orpha_to_genes_lines,
         orpha_inheritance_lines=orpha_inheritance_lines,
     )
 
     #: Collect OMIM and ORPHA disease terms including gene and hpo annotations
-    omim_disease_terms: Dict[str, dict] = get_omim_disease_terms(
+    omim_disease_terms: dict[str, dict] = get_omim_disease_terms(
         genemap_lines=genemap_lines, hpo_annotation_lines=hpo_annotation_lines
     )
 
     #: Collect MONDO terms from ClinGen gene-disease validity curations
-    clingen_disease_terms: Dict[str, dict] = get_clingen_mondo_disease_terms(
+    clingen_disease_terms: dict[str, dict] = get_clingen_mondo_disease_terms(
         clingen_disease_lines=clingen_disease_lines
     )
 
     #: Combine disease information and return disease_terms to load
-    all_disease_terms: Dict = parse_disease_terms(
+    all_disease_terms: dict = parse_disease_terms(
         omim_disease_terms=omim_disease_terms,
         orpha_disease_terms=orpha_disease_terms,
         clingen_disease_terms=clingen_disease_terms,
@@ -57,10 +56,10 @@ def get_all_disease_terms(
 
 
 def parse_disease_terms(
-    omim_disease_terms: Dict[str, dict],
-    orpha_disease_terms: Dict[str, dict],
-    clingen_disease_terms: Optional[Dict[str, dict]] = None,
-) -> Dict[str, dict]:
+    omim_disease_terms: dict[str, dict],
+    orpha_disease_terms: dict[str, dict],
+    clingen_disease_terms: dict[str, dict] | None = None,
+) -> dict[str, dict]:
     """Pool disease terms and linked HPO terms and genes from OMIM, ORPHAdata and ClinGen files.
 
     ClinGen terms are MONDO ids, which do not overlap with the OMIM and ORPHA ids, so they are added as they are.
@@ -99,12 +98,12 @@ def parse_disease_terms(
 
 
 def consolidate_gene_and_hpo_annotation(
-    hpo_annotations: Dict[str, dict], gene_annotations: Dict[str, dict]
-) -> Dict[str, dict]:
+    hpo_annotations: dict[str, dict], gene_annotations: dict[str, dict]
+) -> dict[str, dict]:
     """Annotate disease terms with both gene and hpo information"""
 
     LOG.info("Consolidating gene and HPO information for disease terms")
-    disease_terms: Dict = gene_annotations.copy()
+    disease_terms: dict = gene_annotations.copy()
     # If missing, add disease properties to be updated from other files
     for disease_id, disease_content in disease_terms.items():
         if "hpo_terms" not in disease_content:
@@ -136,15 +135,15 @@ def consolidate_gene_and_hpo_annotation(
     return disease_terms
 
 
-def get_omim_disease_terms(genemap_lines: List = None, hpo_annotation_lines: List = None) -> Dict:
-    genemap_disease: Dict = get_mim_disease(genemap_lines=genemap_lines)
+def get_omim_disease_terms(genemap_lines: list = None, hpo_annotation_lines: list = None) -> dict:
+    genemap_disease: dict = get_mim_disease(genemap_lines=genemap_lines)
     #: Fetch hpo information if missing
     if not hpo_annotation_lines:
-        hpo_annotation_lines: List = fetch_hpo_disease_annotation()
-    omim_hpo_annotations: Dict = parse_hpo_annotations(hpo_annotation_lines)
+        hpo_annotation_lines: list = fetch_hpo_disease_annotation()
+    omim_hpo_annotations: dict = parse_hpo_annotations(hpo_annotation_lines)
 
     # Combine information
-    omim_disease_terms: Dict = consolidate_gene_and_hpo_annotation(
+    omim_disease_terms: dict = consolidate_gene_and_hpo_annotation(
         hpo_annotations=omim_hpo_annotations, gene_annotations=genemap_disease
     )
 
@@ -152,41 +151,41 @@ def get_omim_disease_terms(genemap_lines: List = None, hpo_annotation_lines: Lis
 
 
 def get_orpha_disease_terms(
-    orpha_to_genes_lines: List = None,
-    orpha_to_hpo_lines: List = None,
-    orpha_inheritance_lines: List = None,
-) -> Dict:
+    orpha_to_genes_lines: list = None,
+    orpha_to_hpo_lines: list = None,
+    orpha_inheritance_lines: list = None,
+) -> dict:
     """Extract disease-gene and disease-hpo information from ORPHA downloads and combine in disease_terms"""
 
     #: Fetch information from Orphadata if missing
     if not orpha_to_genes_lines or not orpha_to_hpo_lines or not orpha_inheritance_lines:
-        orpha_files: Dict = fetch_orpha_files()
+        orpha_files: dict = fetch_orpha_files()
         if not orpha_to_hpo_lines:
-            orpha_to_hpo_lines: List = orpha_files["orphadata_en_product4"]
+            orpha_to_hpo_lines: list = orpha_files["orphadata_en_product4"]
         if not orpha_to_genes_lines:
-            orpha_to_genes_lines: List = orpha_files["orphadata_en_product6"]
+            orpha_to_genes_lines: list = orpha_files["orphadata_en_product6"]
         if not orpha_inheritance_lines:
-            orpha_inheritance_lines: List = orpha_files["en_product9_ages"]
+            orpha_inheritance_lines: list = orpha_files["en_product9_ages"]
 
     #: Extract information of genes and hpo relations of orphacodes
-    orpha_disease: Dict = get_orpha_to_genes_information(lines=orpha_to_genes_lines)
-    orpha_inheritance: Dict = get_orpha_inheritance_information(lines=orpha_inheritance_lines)
-    orpha_hpo_annotations: Dict = get_orpha_to_hpo_information(lines=orpha_to_hpo_lines)
+    orpha_disease: dict = get_orpha_to_genes_information(lines=orpha_to_genes_lines)
+    orpha_inheritance: dict = get_orpha_inheritance_information(lines=orpha_inheritance_lines)
+    orpha_hpo_annotations: dict = get_orpha_to_hpo_information(lines=orpha_to_hpo_lines)
 
     #: Add inheritance to disease
-    orpha_disease: Dict = add_inheritance_information(
+    orpha_disease: dict = add_inheritance_information(
         orpha_disease=orpha_disease, orpha_inheritance=orpha_inheritance
     )
 
     #: Combine information
-    orpha_disease_terms: Dict = consolidate_gene_and_hpo_annotation(
+    orpha_disease_terms: dict = consolidate_gene_and_hpo_annotation(
         gene_annotations=orpha_disease, hpo_annotations=orpha_hpo_annotations
     )
 
     return orpha_disease_terms
 
 
-def get_clingen_mondo_disease_terms(clingen_disease_lines: Optional[List] = None) -> Dict:
+def get_clingen_mondo_disease_terms(clingen_disease_lines: list | None = None) -> dict:
     """Return MONDO disease terms from ClinGen gene-disease validity curations, downloading them if missing."""
     if not clingen_disease_lines:
         LOG.info("Fetching ClinGen gene-disease validity curations from the remote URL.")
@@ -194,7 +193,7 @@ def get_clingen_mondo_disease_terms(clingen_disease_lines: Optional[List] = None
     return get_clingen_disease_terms(lines=clingen_disease_lines)
 
 
-def add_inheritance_information(orpha_disease: Dict, orpha_inheritance: Dict) -> Dict:
+def add_inheritance_information(orpha_disease: dict, orpha_inheritance: dict) -> dict:
     """Adds inheritance information to orpha_disease"""
 
     LOG.info("Adding inheritance to ORPHA disease terms")

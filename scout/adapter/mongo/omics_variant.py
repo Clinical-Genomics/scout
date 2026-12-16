@@ -1,6 +1,6 @@
 import logging
 import os
-from typing import Dict, Iterable, List, Optional
+from collections.abc import Iterable
 
 from pymongo import ASCENDING, DESCENDING
 
@@ -131,7 +131,7 @@ class OmicsVariantHandler:
                 hgnc_gene["inheritance"] = hgnc_gene.get("inheritance_models")
             omics_model["genes"] = [hgnc_gene]
 
-    def load_omics_variants(self, case_obj: dict, file_type: str, build: Optional[str] = "37"):
+    def load_omics_variants(self, case_obj: dict, file_type: str, build: str | None = "37"):
         """Load OMICS variants for a case"""
 
         case_panels = case_obj.get("panels", [])
@@ -179,7 +179,7 @@ class OmicsVariantHandler:
 
         LOG.info("%s variants inserted", nr_inserted)
 
-    def omics_variant(self, variant_id: str, projection: Optional[Dict] = None):
+    def omics_variant(self, variant_id: str, projection: dict | None = None):
         """Return omics variant"""
 
         return self.omics_variant_collection.find_one({"omics_variant_id": variant_id}, projection)
@@ -187,12 +187,12 @@ class OmicsVariantHandler:
     def omics_variants(
         self,
         case_id: str,
-        query: Optional[dict] = None,
-        category: Optional[str] = "outlier",
-        nr_of_variants: Optional[int] = 50,
-        skip: Optional[int] = 0,
-        projection: Optional[Dict] = None,
-        build: Optional[str] = "37",
+        query: dict | None = None,
+        category: str | None = "outlier",
+        nr_of_variants: int | None = 50,
+        skip: int | None = 0,
+        projection: dict | None = None,
+        build: str | None = "37",
     ):
         """Return omics variants for a case, of a particular type (clinical, research) and category (outlier, ...)."""
 
@@ -222,8 +222,8 @@ class OmicsVariantHandler:
         self,
         case_id: str,
         query: dict,
-        category: Optional[str] = "outlier",
-        build: Optional[str] = "37",
+        category: str | None = "outlier",
+        build: str | None = "37",
     ) -> int:
         """Returns the number of OMICs variants returned for a given query."""
 
@@ -231,8 +231,8 @@ class OmicsVariantHandler:
         return self.omics_variant_collection.count_documents(query)
 
     def get_omics_variants_hgnc_overlapping(
-        self, hgnc_ids: List[int], variant_type: str, limit_samples: List[str], variant_obj: dict
-    ) -> Iterable[Dict]:
+        self, hgnc_ids: list[int], variant_type: str, limit_samples: list[str], variant_obj: dict
+    ) -> Iterable[dict]:
         """Return WTS outliers matching the genes of the DNA variant in question."""
         query = {
             "$and": [

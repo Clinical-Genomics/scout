@@ -1,12 +1,11 @@
 import logging
-from typing import List
 
 from scout.utils.md5 import generate_md5_key
 
 LOG = logging.getLogger(__name__)
 
 
-def parse_compounds(compound_info: str, case_id: str, variant_type: str) -> List[dict]:
+def parse_compounds(compound_info: str, case_id: str, variant_type: str) -> list[dict]:
     """Get a list with compounds objects(dicts) for this variant.
 
     Scout IDs do not have "chr" prefixed chromosome names, hence we lstrip that from

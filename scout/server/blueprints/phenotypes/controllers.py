@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 
-from typing import Optional
 
 from scout.adapter import MongoAdapter
 from scout.constants import HPO_LINK_URL
@@ -8,9 +7,9 @@ from scout.constants import HPO_LINK_URL
 
 def hpo_terms(
     store: MongoAdapter,
-    query: Optional[str] = None,
-    limit: Optional[str] = None,
-    page: Optional[str] = None,
+    query: str | None = None,
+    limit: str | None = None,
+    page: str | None = None,
 ) -> dict:
     """Retrieves a list of HPO terms from scout database
 

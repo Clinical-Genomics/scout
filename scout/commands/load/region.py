@@ -1,7 +1,6 @@
 #!/usr/bin/env python
 # encoding: utf-8
 import logging
-from typing import Optional
 
 import click
 from flask.cli import with_appcontext
@@ -24,11 +23,11 @@ LOG = logging.getLogger(__name__)
 @with_appcontext
 def region(
     case_id: str,
-    hgnc_id: Optional[int] = None,
-    chromosome: Optional[str] = None,
-    start: Optional[int] = None,
-    end: Optional[int] = None,
-    force: Optional[bool] = None,
+    hgnc_id: int | None = None,
+    chromosome: str | None = None,
+    start: int | None = None,
+    end: int | None = None,
+    force: bool | None = None,
 ):
     """Load all variants in a region to a existing case"""
     adapter = store

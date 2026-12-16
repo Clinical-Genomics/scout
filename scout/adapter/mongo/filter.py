@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Optional
 
 from bson.objectid import ObjectId
 from flask import flash, url_for
@@ -102,14 +101,14 @@ class FilterHandler(object):
 
         FILTER_SEARCH = {"_id": ObjectId(audit_id), "verb": "filter_audit"}
 
-        audit_event: Optional[dict] = self.event_collection.find_one(FILTER_SEARCH)
+        audit_event: dict | None = self.event_collection.find_one(FILTER_SEARCH)
         if audit_event is None:
             return
         if audit_event.get("user_id") != user_obj["email"]:
             flash("You can't un-audit a filter audited by another user.", "warning")
             return
-        institute_obj: Optional[dict] = self.institute(institute_id=audit_event.get("institute"))
-        case_obj: Optional[dict] = self.case(case_id=audit_event.get("case"))
+        institute_obj: dict | None = self.institute(institute_id=audit_event.get("institute"))
+        case_obj: dict | None = self.case(case_id=audit_event.get("case"))
         if None in [institute_obj, case_obj]:
             LOG.error(
                 f"An error occurred un-auditing filter: institute or case missing for audit event {audit_id}."

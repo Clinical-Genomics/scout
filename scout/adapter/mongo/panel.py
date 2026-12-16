@@ -4,7 +4,6 @@ import datetime as dt
 import logging
 import math
 from copy import deepcopy
-from typing import Dict, List, Optional, Union
 
 import pymongo
 from bson import ObjectId
@@ -199,9 +198,7 @@ class PanelHandler:
         LOG.debug("Panel saved")
         return result.inserted_id
 
-    def panel(
-        self, panel_id: Union[str, ObjectId], projection: Optional[Dict] = None
-    ) -> Optional[Dict]:
+    def panel(self, panel_id: str | ObjectId, projection: dict | None = None) -> dict | None:
         """Fetch a gene panel by '_id'.
 
         Returns a panel object or None if panel not found.
@@ -230,8 +227,8 @@ class PanelHandler:
         return res
 
     def gene_panel(
-        self, panel_id: str, version: Optional[str] = None, projection: Optional[Dict] = None
-    ) -> Optional[Dict]:
+        self, panel_id: str, version: str | None = None, projection: dict | None = None
+    ) -> dict | None:
         """Fetch gene panel.
 
         Returns the latest version if no version specified, or None if no panel matches query.
@@ -273,7 +270,7 @@ class PanelHandler:
 
         return self.panel_collection.find(query)
 
-    def gene_panels_dict(self, panel_names: List[str]) -> Dict[str, Dict]:
+    def gene_panels_dict(self, panel_names: list[str]) -> dict[str, dict]:
         """
         Return gene panel objects, by names list, as a dict keyed by panel name.
         """
@@ -340,10 +337,10 @@ class PanelHandler:
 
     def panel_to_genes(
         self,
-        panel_id: Union[str, ObjectId, None] = None,
-        panel_name: str = Optional[None],
+        panel_id: str | ObjectId | None = None,
+        panel_name: str | None = None,
         gene_format: str = "symbol",
-    ) -> List[str]:
+    ) -> list[str]:
         """Return all hgnc_ids for a given gene panel
 
         Use panel_id to fetch specific version of a panel, or panel_name for the latest version.
@@ -454,7 +451,7 @@ class PanelHandler:
         )
         return updated_panel
 
-    def gene_updates(self, panel_gene: dict, pending_update: Optional[dict]) -> Optional[dict]:
+    def gene_updates(self, panel_gene: dict, pending_update: dict | None) -> dict | None:
         """Check for pending gene updates, including an updated HGNC symbol.
 
         Compares the gene symbol in the panel with the corresponding gene in the

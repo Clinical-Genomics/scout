@@ -1,7 +1,6 @@
 import logging
 import re
 from datetime import datetime, timedelta
-from typing import List, Optional, Set, Union
 
 from scout.constants import (
     CLINSIG_MAP,
@@ -29,11 +28,11 @@ LOG = logging.getLogger(__name__)
 class QueryHandler(object):
     def build_case_query(
         self,
-        case_ids: Optional[List[str]],
-        institute_id: Optional[List[str]],
-        status: Optional[List[str]],
-        older_than: Optional[int],
-        analysis_type: Optional[List[str]],
+        case_ids: list[str] | None,
+        institute_id: list[str] | None,
+        status: list[str] | None,
+        older_than: int | None,
+        analysis_type: list[str] | None,
     ) -> dict:
         """Build case query based on case id, status and analysis date."""
         case_query = {}
@@ -54,9 +53,9 @@ class QueryHandler(object):
     def delete_variants_query(
         self,
         case_id: str,
-        variants_to_keep: List[str] | None = None,
-        min_rank_threshold: Optional[int] = None,
-        remove_ctg: List[str] | None = None,
+        variants_to_keep: list[str] | None = None,
+        min_rank_threshold: int | None = None,
+        remove_ctg: list[str] | None = None,
     ) -> dict:
         """Build a query to delete variants from a case.
 
@@ -80,7 +79,7 @@ class QueryHandler(object):
         return query
 
     def build_simple_id_query(
-        self, simple_id: str, variant_type: list, institute_ids: Optional[list]
+        self, simple_id: str, variant_type: list, institute_ids: list | None
     ) -> dict:
         """Build a query to find a variant by its simple id."""
 
@@ -102,9 +101,9 @@ class QueryHandler(object):
 
     def build_variant_query(
         self,
-        query: Optional[dict] = None,
-        institute_ids: Optional[list] = [],
-        category: Optional[Union[str, list]] = "snv",
+        query: dict | None = None,
+        institute_ids: list | None = [],
+        category: str | list | None = "snv",
         variant_type: list = ["clinical"],
     ):
         """Build a mongo query across multiple cases.
@@ -223,7 +222,7 @@ class QueryHandler(object):
     def build_query(
         self,
         case_id: str,
-        query: Optional[dict] = None,
+        query: dict | None = None,
         category: str = "snv",
         build: str = "37",
     ) -> dict:

@@ -1,9 +1,7 @@
-from typing import List
-
 from scout.server.extensions import store
 
 
-def institute_mme_cases(institute_id: str) -> List[dict]:
+def institute_mme_cases(institute_id: str) -> list[dict]:
     """Retrieves all cases for a given institute with an active MatchMaker Exchange submission."""
     institute_mme_events = store.institute_events_by_verb(
         category="case", institute_id=institute_id, verb="mme_add"
