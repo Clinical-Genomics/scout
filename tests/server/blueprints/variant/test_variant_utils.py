@@ -78,15 +78,15 @@ def test_get_str_mc_returns_largest_count_among_samples():
 
 
 @pytest.mark.parametrize(
-    "genotype_call, expected_allele",
+    "genotype_call, expected_mc, expected_allele",
     [
-        ("0/0", "CCCGCGGCTGCAGCC"),
-        ("0/.", "CCCGCGGCTGCAGCC"),
-        ("0/1", "CCCGCGGCTGCAGCCGCTGCGG"),
-        ("./.", "CCCGCGGCTGCAGCCGCTGCGG"),
+        ("0/0", 5, "CCCGCGGCTGCAGCC"),
+        ("0/.", 5, "CCCGCGGCTGCAGCC"),
+        ("0/1", 7, "CCCGCGGCTGCAGCCGCTGCGG"),
+        ("./.", None, "CCCGCGGCTGCAGCCGCTGCGG"),
     ],
 )
-def test_get_str_mc_allele_follows_the_counted_allele(genotype_call, expected_allele):
+def test_get_str_mc_allele_follows_the_counted_allele(genotype_call, expected_mc, expected_allele):
     """The allele shown with the repeat count is REF when the count is a reference count."""
     # GIVEN a TRGT-like STR with REF and ALT sequences, and both repeat counts for the sample
     variant = {
@@ -96,9 +96,10 @@ def test_get_str_mc_allele_follows_the_counted_allele(genotype_call, expected_al
     }
 
     # WHEN getting the repeat count and its allele
-    _, allele = get_str_mc_allele(variant)
+    mc, allele = get_str_mc_allele(variant)
 
-    # THEN the allele is the one the count was taken from
+    # THEN the count is the called one, and the allele is the one the count was taken from
+    assert mc == expected_mc
     assert allele == expected_allele
 
 
