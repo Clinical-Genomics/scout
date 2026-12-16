@@ -1,7 +1,7 @@
 import json
 import logging
 from io import StringIO
-from typing import Any, Optional, Tuple
+from typing import Any, Optional
 
 import requests
 from flask import flash
@@ -33,7 +33,7 @@ class ClinVarApi:
         }
         return header
 
-    def submit_json(self, json_data: dict, api_key: Optional[str] = None) -> tuple:
+    def submit_json(self, json_data: dict, api_key: str | None = None) -> tuple:
         """Submit a ClinVar submission object using the official ClinVar API
 
         Args:
@@ -65,7 +65,7 @@ class ClinVarApi:
         actions_resp: requests.models.Response = requests.get(actions_url, headers=header)
         return actions_resp.json()
 
-    def get_clinvar_scv_accession(self, url: str) -> Optional[str]:
+    def get_clinvar_scv_accession(self, url: str) -> str | None:
         """Downloads a submission summary from the given URL into a temporary file and parses this file to retrieve a SCV accession, if available."""
         # Send a GET request to download the file
         response = requests.get(url)
@@ -86,7 +86,7 @@ class ClinVarApi:
                 return
             return submission_data["identifiers"]["clinvarAccession"]
 
-    def delete_clinvar_submission(self, submission_id: str, api_key=None) -> Tuple[int, dict]:
+    def delete_clinvar_submission(self, submission_id: str, api_key=None) -> tuple[int, dict]:
         """Remove a successfully processed submission from ClinVar."""
 
         try:

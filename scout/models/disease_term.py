@@ -1,5 +1,3 @@
-from typing import List, Optional
-
 from pydantic import BaseModel, field_validator
 
 
@@ -8,11 +6,11 @@ class ClinGenGeneValidity(BaseModel):
 
     hgnc_id: int
     hgnc_symbol: str
-    inheritance: Optional[str] = None  # ClinGen mode of inheritance, e.g. AD, AR, XL, SD, MT, UD
+    inheritance: str | None = None  # ClinGen mode of inheritance, e.g. AD, AR, XL, SD, MT, UD
     classification: str  # example: Definitive
-    online_report: Optional[str] = None
-    date: Optional[str] = None
-    gcep: Optional[str] = None  # Gene Curation Expert Panel
+    online_report: str | None = None
+    date: str | None = None
+    gcep: str | None = None  # Gene Curation Expert Panel
 
 
 class DiseaseTerm(BaseModel):
@@ -26,12 +24,12 @@ class DiseaseTerm(BaseModel):
     disease_nr: int  # example: 600233
     description: str
     source: str
-    genes: Optional[List[int]] = []  # List of HGNC IDs
-    inheritance: Optional[list] = []
-    hpo_terms: Optional[List[str]] = []  # List of HPO terms associated with the disease
-    clingen_gene_validity: Optional[List[ClinGenGeneValidity]] = []  # MONDO terms from ClinGen
+    genes: list[int] | None = []  # List of HGNC IDs
+    inheritance: list | None = []
+    hpo_terms: list[str] | None = []  # List of HPO terms associated with the disease
+    clingen_gene_validity: list[ClinGenGeneValidity] | None = []  # MONDO terms from ClinGen
 
     @field_validator("disease_nr", mode="before")
-    def set_disease_nr(cls, disease_nr: str) -> Optional[int]:
+    def set_disease_nr(cls, disease_nr: str) -> int | None:
         if disease_nr:
             return int(disease_nr)

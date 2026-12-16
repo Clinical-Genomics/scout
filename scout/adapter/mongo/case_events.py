@@ -1,7 +1,6 @@
 import logging
 from collections import Counter
 from os import getlogin
-from typing import Dict, List, Optional
 
 import pymongo
 
@@ -69,7 +68,7 @@ class CaseEventHandler(object):
     def _update_case_component(
         self,
         case_obj: dict,
-        user_obj: Optional[dict],
+        user_obj: dict | None,
         institute_obj: dict,
         link: str,
         verb: str,
@@ -227,8 +226,8 @@ class CaseEventHandler(object):
         return updated_case
 
     def tag_case(
-        self, institute: Dict, case: Dict, user: Dict, tags: List[str], link: str
-    ) -> Optional[dict]:
+        self, institute: dict, case: dict, user: dict, tags: list[str], link: str
+    ) -> dict | None:
         """Update the status tags of a case.
 
         This function will create an Event to log that a user have updated the
@@ -640,7 +639,7 @@ class CaseEventHandler(object):
         disease_id: str,
         affected_inds: list = [],
         remove: bool = False,
-    ) -> Optional[dict]:
+    ) -> dict | None:
         """Add or remove a diagnose to a case and eventually case individuals."""
 
         updated_diagnoses = []

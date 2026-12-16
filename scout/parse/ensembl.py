@@ -1,7 +1,7 @@
 """Code for parsing ensembl information"""
 
 import logging
-from typing import Any, Dict, List
+from typing import Any
 
 from scout.utils.ensembl_biomart_clients import CHROM_SEPARATOR
 
@@ -52,7 +52,7 @@ def parse_ensembl_line(line, header):
     return ensembl_info
 
 
-def parse_transcripts(transcript_lines: List[str]) -> Dict[str, dict]:
+def parse_transcripts(transcript_lines: list[str]) -> dict[str, dict]:
     """Parse and massage the transcript information
 
     There could be multiple lines with information about the same transcript.
@@ -227,7 +227,7 @@ def parse_ensembl_exons(lines):
         yield exon
 
 
-def update_gene_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dict[str, Any]:
+def update_gene_info(ensembl_info: dict[str, Any], word: str, value: str) -> dict[str, Any]:
     """Extract gene info from Ensembl formatted line"""
     if "gene" in word:
         if "id" in word:
@@ -239,7 +239,7 @@ def update_gene_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dic
     return ensembl_info
 
 
-def update_transcript_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dict[str, Any]:
+def update_transcript_info(ensembl_info: dict[str, Any], word: str, value: str) -> dict[str, Any]:
     """Extract transcript info from Ensembl formatted line"""
     if "transcript" in word:
         if "id" in word:
@@ -251,7 +251,7 @@ def update_transcript_info(ensembl_info: Dict[str, Any], word: str, value: str) 
     return ensembl_info
 
 
-def update_exon_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dict[str, Any]:
+def update_exon_info(ensembl_info: dict[str, Any], word: str, value: str) -> dict[str, Any]:
     """Extract exon info from Ensembl formatted line"""
     if "exon" in word:
         if "start" in word:
@@ -265,7 +265,7 @@ def update_exon_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dic
     return ensembl_info
 
 
-def update_utr_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dict[str, Any]:
+def update_utr_info(ensembl_info: dict[str, Any], word: str, value: str) -> dict[str, Any]:
     """Extract UTR info from Ensembl formatted line"""
     if "utr" in word:
         if "start" in word:
@@ -281,7 +281,7 @@ def update_utr_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dict
     return ensembl_info
 
 
-def update_refseq_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dict[str, Any]:
+def update_refseq_info(ensembl_info: dict[str, Any], word: str, value: str) -> dict[str, Any]:
     """Extract RefSeq info from Ensembl formatted line"""
     if "refseq" in word:
         if "mrna" in word:
@@ -295,7 +295,7 @@ def update_refseq_info(ensembl_info: Dict[str, Any], word: str, value: str) -> D
     return ensembl_info
 
 
-def update_mane_info(ensembl_info: Dict[str, Any], word: str, value: str) -> Dict[str, Any]:
+def update_mane_info(ensembl_info: dict[str, Any], word: str, value: str) -> dict[str, Any]:
     """Extract MANE Plus Clinical and MANE Select info from an Ensembl formatted line."""
     if "mane select" in word:
         ensembl_info["mane_select"] = value

@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Dict, List
+from typing import Any
 
 from scout.constants import REV_ACMG_MAP, REV_CCV_MAP
 
@@ -15,7 +15,7 @@ from scout.exceptions import IntegrityError
 
 
 def test_add_and_get_case(
-    adapter: MongoAdapter, case_obj: Dict[str, Any], institute_obj: Dict[str, Any]
+    adapter: MongoAdapter, case_obj: dict[str, Any], institute_obj: dict[str, Any]
 ) -> None:
     """Test adding, retrieving, and preventing duplicate cases."""
 
@@ -38,7 +38,7 @@ def test_add_and_get_case(
     assert adapter.case(case_id="non_existing") is None
 
 
-def test_accessible_cases(adapter: MongoAdapter, case_obj: Dict[str, Any]) -> None:
+def test_accessible_cases(adapter: MongoAdapter, case_obj: dict[str, Any]) -> None:
     """Test fetching only the cases owned by or shared with a set of institutes."""
 
     # GIVEN a case owned by one institute, one shared with it and one from another institute
@@ -64,7 +64,7 @@ def test_accessible_cases(adapter: MongoAdapter, case_obj: Dict[str, Any]) -> No
 
 
 def test_load_case_integrity(
-    adapter: MongoAdapter, institute_obj: Dict[str, Any], case_obj: Dict[str, Any]
+    adapter: MongoAdapter, institute_obj: dict[str, Any], case_obj: dict[str, Any]
 ) -> None:
     """Test load_case handles duplicate display names, changed individuals, and names."""
 
@@ -129,11 +129,11 @@ def test_populate_case_query(adapter: MongoAdapter):
 def test_case_queries(
     real_adapter: MongoAdapter,
     hpo_database: MongoAdapter,
-    test_hpo_terms: List[Dict[str, Any]],
-    case_obj: Dict[str, Any],
-    institute_obj: Dict[str, Any],
-    user_obj: Dict[str, Any],
-    variant_obj: Dict[str, Any],
+    test_hpo_terms: list[dict[str, Any]],
+    case_obj: dict[str, Any],
+    institute_obj: dict[str, Any],
+    user_obj: dict[str, Any],
+    variant_obj: dict[str, Any],
 ) -> None:
     """Consolidated tests for filtering cases by multiple fields, including similar-case query."""
     adapter = real_adapter
@@ -349,9 +349,9 @@ def test_case_queries(
 
 def test_update_case_rerun_status(
     adapter: MongoAdapter,
-    case_obj: Dict[str, Any],
-    institute_obj: Dict[str, Any],
-    user_obj: Dict[str, Any],
+    case_obj: dict[str, Any],
+    institute_obj: dict[str, Any],
+    user_obj: dict[str, Any],
 ) -> None:
     """Test archiving a case, requesting rerun, and resetting rerun status."""
 
@@ -390,7 +390,7 @@ def test_update_case_rerun_status(
 
 @pytest.mark.parametrize("initial_dynamic_list", [[], {}])
 def test_update_dynamic_gene_list(
-    gene_database: MongoAdapter, case_obj: Dict[str, Any], initial_dynamic_list
+    gene_database: MongoAdapter, case_obj: dict[str, Any], initial_dynamic_list
 ) -> None:
     """Updating dynamic_gene_list should work from both empty list and invalid dict."""
 
@@ -429,10 +429,10 @@ def test_update_dynamic_gene_list(
 )
 def test_variant_tags_after_reupload(
     adapter: MongoAdapter,
-    case_obj: Dict[str, Any],
-    variant_obj: Dict[str, Any],
-    user_obj: Dict[str, Any],
-    institute_obj: Dict[str, Any],
+    case_obj: dict[str, Any],
+    variant_obj: dict[str, Any],
+    user_obj: dict[str, Any],
+    institute_obj: dict[str, Any],
     update_func: str,
     tag_field: str,
     tag_value: Any,
@@ -504,10 +504,10 @@ def test_variant_tags_after_reupload(
 
 def test_keep_variant_comments_after_reupload(
     adapter: MongoAdapter,
-    case_obj: Dict[str, Any],
-    variant_obj: Dict[str, Any],
-    user_obj: Dict[str, Any],
-    institute_obj: Dict[str, Any],
+    case_obj: dict[str, Any],
+    variant_obj: dict[str, Any],
+    user_obj: dict[str, Any],
+    institute_obj: dict[str, Any],
 ) -> None:
     """Test that comments of old variants are preserved on new variants after re-upload."""
 
@@ -565,7 +565,7 @@ def test_keep_variant_comments_after_reupload(
     assert adapter.event_collection.count_documents({}) == 2
 
 
-def test_update_case_collaborators_individuals(adapter: Any, case_obj: Dict[str, Any]) -> None:
+def test_update_case_collaborators_individuals(adapter: Any, case_obj: dict[str, Any]) -> None:
     """Test updating case collaborators and individuals."""
     adapter.case_collection.insert_one(case_obj)
     assert adapter.case_collection.find_one()

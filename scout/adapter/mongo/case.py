@@ -6,7 +6,7 @@ import operator
 import re
 from collections import OrderedDict
 from copy import deepcopy
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import pymongo
 from bson import ObjectId
@@ -78,7 +78,7 @@ class CaseHandler(object):
 
     def _set_similar_phenotype_query(
         self,
-        query: Dict[str, Any],
+        query: dict[str, Any],
         query_field: str,
         query_value: str,
         institute_id: str,
@@ -121,7 +121,7 @@ class CaseHandler(object):
         )  # Sort them again by similarity
 
     def _set_genes_of_interest_query(
-        self, query: Dict[str, Any], query_field: str, query_value: str
+        self, query: dict[str, Any], query_field: str, query_value: str
     ):
         """Adds query parameters when search is aimed at retrieving cases with a certain pinned or causative gene
 
@@ -169,11 +169,11 @@ class CaseHandler(object):
             case_ids = list(dict.fromkeys(case_ids))
         self._update_case_id_query(query, case_ids)
 
-    def set_analysis_types_query(self, query: Dict[str, Any], query_value: str):
+    def set_analysis_types_query(self, query: dict[str, Any], query_value: str):
         """Set individual.analysis_type for case query."""
         query["individuals.analysis_type"] = {"$in": query_value.split(",")}
 
-    def _set_case_name_query(self, query: Dict[str, Any], query_value: str):
+    def _set_case_name_query(self, query: dict[str, Any], query_value: str):
         """Set case query to reg exp search in case and individual display names for parts of the name query."""
 
         case_name_regex = {"$regex": re.escape(query_value)}
@@ -185,7 +185,7 @@ class CaseHandler(object):
         ]
         self.update_case_query_or_options(query=query, or_options=or_options)
 
-    def _set_case_phenotype_query(self, query: Dict[str, Any], query_value: str):
+    def _set_case_phenotype_query(self, query: dict[str, Any], query_value: str):
         """Set case query based on phenotype terms.
 
         The user may have provided multiple query (HPO) terms.
@@ -198,7 +198,7 @@ class CaseHandler(object):
                 "$in": list(query_value.replace(" ", "").split(","))
             }
 
-    def _set_diagnosis_query(self, query: Dict[str, Any], query_value: str):
+    def _set_diagnosis_query(self, query: dict[str, Any], query_value: str):
         """Set diagnosis query based on query term.
         The user might have provided multiple query terms.
 
@@ -220,7 +220,7 @@ class CaseHandler(object):
 
             self.update_case_query_or_options(query=query, or_options=or_options)
 
-    def _set_synopsis_query(self, query: Dict[str, Any], query_value: str):
+    def _set_synopsis_query(self, query: dict[str, Any], query_value: str):
         """Set query to search in the free text synopsis for query_value."""
 
         if query_value != "":
@@ -228,7 +228,7 @@ class CaseHandler(object):
         else:
             query["synopsis"] = ""
 
-    def update_case_query_or_options(self, query: dict, or_options: List[dict]):
+    def update_case_query_or_options(self, query: dict, or_options: list[dict]):
         """Populates the available options in the query $and field"""
         if not or_options:
             return
@@ -371,9 +371,9 @@ class CaseHandler(object):
 
     def cases(
         self,
-        owner: Optional[str] = None,
-        collaborator: Optional[str] = None,
-        query: Optional[Dict[str, Any]] = None,
+        owner: str | None = None,
+        collaborator: str | None = None,
+        query: dict[str, Any] | None = None,
         skip_assigned: bool = False,
         has_causatives: bool = False,
         reruns: bool = False,
@@ -385,16 +385,16 @@ class CaseHandler(object):
         has_rna_data: bool = False,
         status: Any = None,
         phenotype_terms: bool = False,
-        group: Optional[ObjectId] = None,
+        group: ObjectId | None = None,
         pinned: bool = False,
         cohort: bool = False,
-        name_query: Optional[ImmutableMultiDict] = None,
+        name_query: ImmutableMultiDict | None = None,
         yield_query: bool = False,
-        within_days: Optional[int] = None,
-        assignee: Optional[str] = None,
+        within_days: int | None = None,
+        assignee: str | None = None,
         verification_pending: bool = None,
         has_clinvar_submission: bool = None,
-        projection: Optional[Dict[str, Any]] = None,
+        projection: dict[str, Any] | None = None,
     ) -> Any:
         """
             Fetches and filters cases from the database, applying multiple optional criteria.
@@ -682,7 +682,7 @@ class CaseHandler(object):
         return sanger_missing_cases
 
     def cases_by_status(
-        self, status: str, institute_id: Optional[str] = None, projection: Optional[Dict] = None
+        self, status: str, institute_id: str | None = None, projection: dict | None = None
     ):
         """retrieves all cases for an institute given their status."""
         query = {}
@@ -799,11 +799,11 @@ class CaseHandler(object):
 
     def case(
         self,
-        case_id: Optional[str] = None,
-        institute_id: Optional[str] = None,
-        display_name: Optional[str] = None,
-        projection: Optional[Dict] = None,
-    ) -> Dict:
+        case_id: str | None = None,
+        institute_id: str | None = None,
+        display_name: str | None = None,
+        projection: dict | None = None,
+    ) -> dict:
         """Fetches a single case from database
         Use either the _id or combination of institute_id and display_name.
         Projection is a pymongo projection dict.
@@ -823,8 +823,8 @@ class CaseHandler(object):
         return self.case_collection.find_one(filter=query, projection=projection)
 
     def accessible_cases(
-        self, case_ids: List[str], institute_ids: List[str], projection: Optional[Dict] = None
-    ) -> Dict[str, dict]:
+        self, case_ids: list[str], institute_ids: list[str], projection: dict | None = None
+    ) -> dict[str, dict]:
         """Fetch the cases among case_ids that are owned by or shared with any of institute_ids.
 
         Returns a dict keyed on case _id. Cases that don't exist or that the institutes can't
@@ -867,7 +867,7 @@ class CaseHandler(object):
 
     def check_existing_data(
         self, case_obj: dict, existing_case: dict, institute_obj: dict, update, keep_actions: bool
-    ) -> Optional[List[dict]]:
+    ) -> list[dict] | None:
         """Make sure data from a case to be loaded/re-uploaded conforms to any case data already saved in the database.
         If keep_actions is True, return any evaluated variants to be propagated to the updated case. The flag indicates that old evaluated variants should be kept when the case is updated.
         """
@@ -962,7 +962,7 @@ class CaseHandler(object):
 
             self.load_omics_variants(case_obj=case_obj, build=build, file_type=omics_file)
 
-    def get_load_type_categories(self, case_obj: dict) -> List[Tuple[str, str]]:
+    def get_load_type_categories(self, case_obj: dict) -> list[tuple[str, str]]:
         """Return an (ordered) list of tuples pairing variant type and category for loading.
 
         It is important for predictable variant collisions to retain the order specified in
@@ -1089,9 +1089,7 @@ class CaseHandler(object):
 
         return case_obj
 
-    def _get_variants_custom_images(
-        self, variant_category: str, case: dict
-    ) -> Optional[List[dict]]:
+    def _get_variants_custom_images(self, variant_category: str, case: dict) -> list[dict] | None:
         """Retrieve a list of images associated to a variant category.
         supports old cases with case_obj["custom_images"]["str"] key and new cases with key case_obj["custom_images"]["str_variants_images"] key
         """
@@ -1420,8 +1418,8 @@ class CaseHandler(object):
         return case_verif_variants
 
     def update_variant_actions(
-        self, case_obj: dict, old_eval_variants: List[dict]
-    ) -> Dict[str, List[str]]:
+        self, case_obj: dict, old_eval_variants: list[dict]
+    ) -> dict[str, list[str]]:
         """Update existing variants of a case according to the tagged status
             (manual_rank, dismiss_variant, mosaic_tags) of its previous variants
 

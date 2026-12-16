@@ -1,6 +1,5 @@
 import logging
 from datetime import datetime
-from typing import List
 
 import pymongo
 from bson import ObjectId
@@ -95,7 +94,7 @@ class EventHandler(CaseEventHandler, FindingEventHandler, VariantEventHandler):
         variant: dict = None,
         content: dict = None,
         panel: str = None,
-        individuals: List[dict] = [],
+        individuals: list[dict] = [],
         hpo_term: str = None,
         finding_id: str = None,
     ):

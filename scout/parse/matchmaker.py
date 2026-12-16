@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
 from datetime import datetime
-from typing import Union
 
 LOG = logging.getLogger(__name__)
 
@@ -159,7 +158,7 @@ def genomic_features(store, case_obj, sample_name, candidate_vars, genes_only):
     return g_features
 
 
-def parse_datetime(match_date: Union[str, int]) -> datetime:
+def parse_datetime(match_date: str | int) -> datetime:
     """Converts a date to a datetime. match_date could be either a millisecond timestamp (Patientmatcher < 4.5) or a string (Patientmatcher >= 4.5), including milliseconds or not."""
     try:
         date_datetime = datetime.fromtimestamp(match_date / 1000.0)

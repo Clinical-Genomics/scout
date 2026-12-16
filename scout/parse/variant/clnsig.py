@@ -1,5 +1,4 @@
 import logging
-from typing import Dict, List, Optional, Union
 
 import cyvcf2
 
@@ -8,7 +7,7 @@ from scout.constants.clnsig import ONC_CLNSIG
 LOG = logging.getLogger(__name__)
 
 
-def split_groups(value: str) -> List[str]:
+def split_groups(value: str) -> list[str]:
     """Removes leading underscores and splits a string into a list of items."""
     value = (
         value.replace("%2c_", ",")
@@ -20,7 +19,7 @@ def split_groups(value: str) -> List[str]:
     return [item.lstrip("_").replace(" ", "_") for item in value.split(",") if item]
 
 
-def parse_clnsig_onc(variant: cyvcf2.Variant) -> List[dict]:
+def parse_clnsig_onc(variant: cyvcf2.Variant) -> list[dict]:
     """Collect somatic oncogenicity ClinVar classifications for a variant, if available.
 
     Parses the ClinVar somatic oncogenicity INFO fields:
@@ -63,7 +62,7 @@ def parse_clnsig_onc(variant: cyvcf2.Variant) -> List[dict]:
     return onc_clnsig_accessions
 
 
-def parse_clnsig_low_penetrance(sig_groups: List[str]) -> List[str]:
+def parse_clnsig_low_penetrance(sig_groups: list[str]) -> list[str]:
     """If 'low_penetrance' is among the clnsig terms of an array, the term gets appended to the term immediately before in the array."""
     result = []
     for sig in sig_groups:
@@ -75,8 +74,8 @@ def parse_clnsig_low_penetrance(sig_groups: List[str]) -> List[str]:
 
 
 def parse_clnsig(
-    variant: cyvcf2.Variant, transcripts: Optional[dict] = None
-) -> List[Dict[str, Union[str, int]]]:
+    variant: cyvcf2.Variant, transcripts: dict | None = None
+) -> list[dict[str, str | int]]:
     """Get the clnsig information
 
     The clinvar format has changed several times and this function will try to parse all of them.
@@ -120,7 +119,7 @@ def parse_clnsig(
         if not sig_groups and transcripts_clnsig_set:
             sig_groups = list(transcripts_clnsig_set)
 
-        sig_groups: List[str] = parse_clnsig_low_penetrance(sig_groups)
+        sig_groups: list[str] = parse_clnsig_low_penetrance(sig_groups)
         if not sig_groups and transcripts_clnsig_set:
             sig_groups = transcripts_clnsig_set
 

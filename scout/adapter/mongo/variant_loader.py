@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 import logging
 import sys
+from collections.abc import Iterable
 from datetime import datetime
-from typing import Dict, Iterable, List, Optional
 
 import cyvcf2
 
@@ -324,7 +324,7 @@ class VariantLoader(object):
             )
         return result
 
-    def load_variant_bulk(self, variants: List[dict]) -> None:
+    def load_variant_bulk(self, variants: list[dict]) -> None:
         """Insert variants in bulk, falling back to individual upserts if bulk insertion fails due to duplicate keys or write errors."""
         if len(variants) == 0:
             return
@@ -351,16 +351,16 @@ class VariantLoader(object):
         individual_positions: dict,
         rank_threshold: int,
         institute_id: str,
-        build: Optional[str] = None,
-        rank_results_header: Optional[list] = None,
-        vep_header: Optional[list] = None,
+        build: str | None = None,
+        rank_results_header: list | None = None,
+        vep_header: list | None = None,
         category: str = "snv",
-        sample_info: Optional[dict] = None,
-        custom_images: Optional[dict] = None,
-        local_archive_info: Optional[dict] = None,
-        gene_to_panels: Optional[Dict[str, set]] = None,
-        hgncid_to_gene: Optional[Dict[int, dict]] = None,
-        genomic_intervals: Optional[Dict[str, IntervalTree]] = None,
+        sample_info: dict | None = None,
+        custom_images: dict | None = None,
+        local_archive_info: dict | None = None,
+        gene_to_panels: dict[str, set] | None = None,
+        hgncid_to_gene: dict[int, dict] | None = None,
+        genomic_intervals: dict[str, IntervalTree] | None = None,
     ) -> int:
         """This is the function that loops over the variants, parses them and builds the variant
         objects so they are ready to be inserted into the database.
@@ -569,7 +569,7 @@ class VariantLoader(object):
         variant: cyvcf2.Variant,
         category: str = "snv",
         build: str = "37",
-        causative_variants_cache: Optional[list] = None,
+        causative_variants_cache: list | None = None,
     ) -> bool:
         """Check if variant is on the list of causatives from other cases, also from other institutes.
         All variants that have been marked causative will be loaded, even if the other case does not exist anymore, or has been reclassified.
@@ -616,7 +616,7 @@ class VariantLoader(object):
         variant: cyvcf2.Variant,
         category: str = "snv",
         build: str = "37",
-        managed_variants_cache: Optional[list] = None,
+        managed_variants_cache: list | None = None,
     ) -> bool:
         """Check if variant is on the managed list.
         All variants on the list will be loaded regardless of the kind of relevance.
@@ -731,15 +731,15 @@ class VariantLoader(object):
     def load_variants(
         self,
         case_obj: dict,
-        variant_type: Optional[str] = "clinical",
-        category: Optional[str] = "snv",
-        rank_threshold: Optional[float] = None,
-        chrom: Optional[str] = None,
-        start: Optional[int] = None,
-        end: Optional[int] = None,
-        gene_obj: Optional[dict] = None,
-        custom_images: Optional[list] = None,
-        build: Optional[str] = None,
+        variant_type: str | None = "clinical",
+        category: str | None = "snv",
+        rank_threshold: float | None = None,
+        chrom: str | None = None,
+        start: int | None = None,
+        end: int | None = None,
+        gene_obj: dict | None = None,
+        custom_images: list | None = None,
+        build: str | None = None,
     ):
         """Load variants for a case into scout.
 

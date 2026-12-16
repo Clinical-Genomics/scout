@@ -1,7 +1,7 @@
 # coding=UTF-8
 """Point based classification of copy number variants (Riggs et al. 2020)."""
 
-from typing import Dict, Iterable, List, Optional, Tuple
+from collections.abc import Iterable
 
 from scout.constants.cnv_acmg import (
     CNV_ACMG_BENIGN_MAX,
@@ -17,12 +17,12 @@ from scout.constants.cnv_acmg import (
 )
 
 
-def is_cnv_classification_type(classification_type: Optional[str]) -> bool:
+def is_cnv_classification_type(classification_type: str | None) -> bool:
     """Return True if an evaluation classification type is one of the CNV rubrics."""
     return classification_type in CNV_ACMG_TYPES
 
 
-def known_cnv_classification_type(value: Optional[str]) -> Optional[str]:
+def known_cnv_classification_type(value: str | None) -> str | None:
     """Return the known CNV classification type equal to a user given value, or None.
 
     The returned string is the constant, never the user given value.
@@ -30,7 +30,7 @@ def known_cnv_classification_type(value: Optional[str]) -> Optional[str]:
     return next((cnv_type for cnv_type in CNV_ACMG_TYPES if cnv_type == value), None)
 
 
-def get_cnv_acmg_type(variant_obj: dict, requested_type: Optional[str] = None) -> str:
+def get_cnv_acmg_type(variant_obj: dict, requested_type: str | None = None) -> str:
     """Return the CNV rubric to use for a variant.
 
     An explicitly requested, valid type wins. Otherwise the variant sub category decides,
@@ -41,7 +41,7 @@ def get_cnv_acmg_type(variant_obj: dict, requested_type: Optional[str] = None) -
     return CNV_ACMG_SUB_CATEGORY_TYPE.get(variant_obj.get("sub_category"), CNV_LOSS)
 
 
-def get_cnv_criteria_flat(classification_type: str) -> Dict[str, dict]:
+def get_cnv_criteria_flat(classification_type: str) -> dict[str, dict]:
     """Return all criteria of a CNV rubric keyed by criterion code."""
     criteria = {}
     for section in CNV_ACMG_CRITERIA[classification_type].values():
@@ -49,7 +49,7 @@ def get_cnv_criteria_flat(classification_type: str) -> Dict[str, dict]:
     return criteria
 
 
-def parse_cnv_criterion(criterion: str) -> Tuple[str, Optional[float]]:
+def parse_cnv_criterion(criterion: str) -> tuple[str, float | None]:
     """Parse a criterion string in the format 'code' or 'code:points'.
 
     Returns:
@@ -64,8 +64,8 @@ def parse_cnv_criterion(criterion: str) -> Tuple[str, Optional[float]]:
 
 
 def get_cnv_criterion_points(
-    classification_type: str, code: str, points: Optional[float] = None
-) -> Optional[float]:
+    classification_type: str, code: str, points: float | None = None
+) -> float | None:
     """Return the points of one criterion, limited to its allowed range.
 
     Suggested points are used when none are given. Unknown criteria give None.
@@ -78,7 +78,7 @@ def get_cnv_criterion_points(
     return round(min(max(points, criterion["min"]), criterion["max"]), 2)
 
 
-def get_cnv_acmg_points(classification_type: str, criteria: Dict[str, Optional[float]]) -> float:
+def get_cnv_acmg_points(classification_type: str, criteria: dict[str, float | None]) -> float:
     """Sum the points of a set of criteria.
 
     Args:
@@ -113,7 +113,7 @@ def get_cnv_acmg_classification(points: float) -> str:
     return "uncertain_significance"
 
 
-def get_cnv_acmg(classification_type: str, criteria: Dict[str, Optional[float]]) -> Optional[str]:
+def get_cnv_acmg(classification_type: str, criteria: dict[str, float | None]) -> str | None:
     """Return the classification for a set of criteria, or None if there are no known criteria."""
     flat_criteria = get_cnv_criteria_flat(classification_type)
     if not any(code in flat_criteria for code in criteria):
@@ -121,7 +121,7 @@ def get_cnv_acmg(classification_type: str, criteria: Dict[str, Optional[float]])
     return get_cnv_acmg_classification(get_cnv_acmg_points(classification_type, criteria))
 
 
-def get_cnv_acmg_conflicts(classification_type: str, codes: Iterable[str]) -> List[str]:
+def get_cnv_acmg_conflicts(classification_type: str, codes: Iterable[str]) -> list[str]:
     """Return warnings for criteria that should not be combined."""
     codes = set(codes)
     conflicts = []
@@ -132,7 +132,7 @@ def get_cnv_acmg_conflicts(classification_type: str, codes: Iterable[str]) -> Li
     return conflicts
 
 
-def get_cnv_evaluation_criteria(evaluation_obj: dict) -> Dict[str, Optional[float]]:
+def get_cnv_evaluation_criteria(evaluation_obj: dict) -> dict[str, float | None]:
     """Return criterion code -> points from a stored CNV evaluation."""
     return {
         criterion["term"]: criterion.get("points")

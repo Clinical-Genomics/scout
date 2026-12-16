@@ -6,7 +6,6 @@ variants to its classification and variant pages.
 
 import logging
 import re
-from typing import Dict, Optional
 from urllib.parse import quote
 
 from scout.constants import CHROMOSOMES_38
@@ -22,7 +21,7 @@ ALLELE_PATTERN = re.compile(r"^[ACGT]{1,50}$")
 CATEGORIES = ("snv", "cancer")
 
 
-def variant_identifier(variant_obj: dict, genome_build: str) -> Optional[str]:
+def variant_identifier(variant_obj: dict, genome_build: str) -> str | None:
     """Return the Variant Library identifier (chr7-140753336-A-T) of a variant.
 
     Variant Library is GRCh38 only, so no identifier is returned for other builds, for
@@ -40,7 +39,7 @@ def variant_identifier(variant_obj: dict, genome_build: str) -> Optional[str]:
     return locus_identifier(variant_obj)
 
 
-def locus_identifier(variant_obj: dict) -> Optional[str]:
+def locus_identifier(variant_obj: dict) -> str | None:
     """Return the chr{chromosome}-{position}-{ref}-{alt} identifier of a small variant.
 
     The identifier has the same form in any genome build, with chr prefix and the mitochondrial
@@ -75,14 +74,14 @@ class VariantLibrary:
     """Links to Variant Library, from the variant pages of institutes that use it."""
 
     def __init__(self):
-        self.url: Optional[str] = None
+        self.url: str | None = None
 
     def init_app(self, app):
         """Setup Variant Library config."""
         LOG.info("Init Variant Library app")
         self.url = (app.config.get("VARIANT_LIBRARY_URL") or "").rstrip("/") or None
 
-    def identifier(self, variant_obj: dict, genome_build: str) -> Optional[str]:
+    def identifier(self, variant_obj: dict, genome_build: str) -> str | None:
         """Return the Variant Library identifier (chr7-140753336-A-T) of a variant.
 
         See variant_identifier.
@@ -91,7 +90,7 @@ class VariantLibrary:
 
     def links(
         self, variant_obj: dict, institute_obj: dict, genome_build: str
-    ) -> Optional[Dict[str, str]]:
+    ) -> dict[str, str] | None:
         """Return the classification and variant page links of a variant in Variant Library.
 
         Links are returned only when the extension is configured, the institute has the

@@ -21,8 +21,6 @@ TRACK_KEYS = [
 URL_PATTERN = re.compile("https?://")
 REFERENCE_URL_KEYS = ["fastaURL", "indexURL", "cytobandURL", "aliasURL"]
 
-from typing import List
-
 
 class AlignTrackHandler:
     """Class collecting external IGV tracks stored in the cloud"""
@@ -69,7 +67,7 @@ class AlignTrackHandler:
                     custom_ref[url_type] = self.set_local_track_path(custom_ref[url_type])
         return custom_references
 
-    def set_custom_tracks(self, track_dictionaries: List[dict]) -> dict:
+    def set_custom_tracks(self, track_dictionaries: list[dict]) -> dict:
         """Return a list of IGV tracks collected from the config settings
 
         Args:

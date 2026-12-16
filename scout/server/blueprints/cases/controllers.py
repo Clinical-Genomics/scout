@@ -3,7 +3,7 @@ import datetime
 import itertools
 import logging
 import os
-from typing import Any, Dict, List, Set
+from typing import Any
 
 import query_phenomizer
 import requests
@@ -178,8 +178,8 @@ def coverage_report_contents(base_url, institute_obj, case_obj):
 def _populate_case_groups(
     store: MongoAdapter,
     case_obj: dict,
-    case_groups: Dict[str, List[str]],
-    case_group_label: Dict[str, str],
+    case_groups: dict[str, list[str]],
+    case_group_label: dict[str, str],
 ):
     """Case groups allow display of information about user linked cases together on one case.
     Notably variantS lists show shared annotations and alignment views show all alignments
@@ -201,7 +201,7 @@ def _populate_case_groups(
             case_group_label[group] = store.case_group_label(group)
 
 
-def _get_partial_causatives(store: MongoAdapter, institute_obj: dict, case_obj: dict) -> List[Dict]:
+def _get_partial_causatives(store: MongoAdapter, institute_obj: dict, case_obj: dict) -> list[dict]:
     """Check for partial causatives and associated phenotypes.
     Return any partial causatives a case has, populated as causative objs.
     """
@@ -223,7 +223,7 @@ def _get_partial_causatives(store: MongoAdapter, institute_obj: dict, case_obj: 
     return partial_causatives
 
 
-def _set_rank_model_links(case_obj: Dict):
+def _set_rank_model_links(case_obj: dict):
     """Add Rank Model links to case if rank model versions are set.
 
     Appropriate configuration file prefix and postfix are concatenated to the version string.
@@ -253,7 +253,7 @@ def _set_rank_model_links(case_obj: Dict):
         )
 
 
-def _populate_case_individuals(case_obj: Dict):
+def _populate_case_individuals(case_obj: dict):
     """Populate case individuals for display
 
     Prepare the case to be displayed in the case view.
@@ -277,7 +277,7 @@ def _populate_case_individuals(case_obj: Dict):
         case_obj["individual_ids"].append(individual["individual_id"])
 
 
-def _get_events(store, institute_obj, case_obj) -> List:
+def _get_events(store, institute_obj, case_obj) -> list:
     """Prepare events for activity display."""
     events = list(store.events(institute_obj, case=case_obj))
     for event in events:
@@ -287,7 +287,7 @@ def _get_events(store, institute_obj, case_obj) -> List:
     return events
 
 
-def _add_event_variant_descriptions(store: MongoAdapter, case_obj: dict, events: List[dict]):
+def _add_event_variant_descriptions(store: MongoAdapter, case_obj: dict, events: list[dict]):
     """Add a brief, human readable variant description (gene and HGVS where available) to
     variant events, to show next to the genomic coordinates in the activity panel.
 
@@ -304,7 +304,7 @@ def _add_event_variant_descriptions(store: MongoAdapter, case_obj: dict, events:
             event["variant_description"] = pretty_variant(variant)
 
 
-def bionano_case(store, institute_obj, case_obj) -> Dict:
+def bionano_case(store, institute_obj, case_obj) -> dict:
     """Preprocess a case for tabular view, BioNano."""
 
     _populate_case_individuals(case_obj)
@@ -738,7 +738,7 @@ def add_bayesian_ccv_classification(variant_obj: dict):
 def case_report_variants(store: MongoAdapter, case_obj: dict, institute_obj: dict, data: dict):
     """Gather evaluated variants info to include in case report."""
 
-    evaluated_variants_by_type: Dict[str, list] = {vt: [] for vt in CASE_REPORT_VARIANT_TYPES}
+    evaluated_variants_by_type: dict[str, list] = {vt: [] for vt in CASE_REPORT_VARIANT_TYPES}
 
     # Collect causative, partial causative and suspected variants
     for eval_category, case_key in CASE_REPORT_VARIANT_TYPES.items():
@@ -913,7 +913,7 @@ def mt_excel_files(case_obj: dict, temp_excel_dir: str) -> int:
         sheet: Any,  # xlsxwriter.Workbook worksheet
         row: int,
         title: str,
-        stats_dict: Dict[str, Dict[str, Any]],
+        stats_dict: dict[str, dict[str, Any]],
         sample_id: str,
     ) -> int:
         """
@@ -945,9 +945,9 @@ def mt_excel_files(case_obj: dict, temp_excel_dir: str) -> int:
 
     # Check if coverage and MT copy number stats are available via chanjo2 or chanjo
     if case_obj.get("chanjo2_coverage"):
-        chanjo2_coverage_stats: Dict[str, dict] = chanjo2.mt_coverage_stats(case_obj=case_obj)
+        chanjo2_coverage_stats: dict[str, dict] = chanjo2.mt_coverage_stats(case_obj=case_obj)
     if case_obj.get("chanjo_coverage"):
-        chanjo_coverage_stats: Dict[str, dict] = chanjo_report.mt_coverage_stats(
+        chanjo_coverage_stats: dict[str, dict] = chanjo_report.mt_coverage_stats(
             individuals=samples
         )
 
@@ -1085,13 +1085,13 @@ def update_cancer_samples(
 
 def _all_hpo_gene_list_genes(
     store: MongoAdapter,
-    hpo_genes: Dict,
+    hpo_genes: dict,
     build: str,
     is_clinical: bool,
-    clinical_symbols: Set,
-    dynamic_gene_list: List,
-    hpo_gene_list: Set,
-) -> Set:
+    clinical_symbols: set,
+    dynamic_gene_list: list,
+    hpo_gene_list: set,
+) -> set:
     """Populate hpo_genes from dynamic gene list.
 
     Loop over dynamic phenotypes of a case, populating hpo_genes.

@@ -1,6 +1,5 @@
 import datetime
 import logging
-from typing import Optional
 
 from anytree import Node, RenderTree
 from anytree.exporter import DictExporter
@@ -12,7 +11,7 @@ from scout.utils.md5 import generate_md5_key
 LOG = logging.getLogger(__name__)
 
 
-def _subpanel_disease_checkbox_add(model_dict: dict, user_form: dict) -> Optional[dict]:
+def _subpanel_disease_checkbox_add(model_dict: dict, user_form: dict) -> dict | None:
     """Add a disease checkbox to a phenotype subpanel"""
 
     subpanel_id: str = user_form.get("disease_subpanel_id")

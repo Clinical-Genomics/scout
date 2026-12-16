@@ -8,7 +8,6 @@ import time
 import zipfile
 from functools import wraps
 from io import BytesIO
-from typing import Dict, Optional, Tuple
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 import pdfkit
@@ -119,7 +118,7 @@ def public_endpoint(function):
     return function
 
 
-def safe_redirect_back(request: LocalProxy, link: Optional[str] = None) -> Response:
+def safe_redirect_back(request: LocalProxy, link: str | None = None) -> Response:
     """Safely redirects the user back to the referring URL, if it originates from the same host.
     Otherwise, the user is redirected to a default '/'.
     """
@@ -142,8 +141,8 @@ def safe_redirect_back(request: LocalProxy, link: Optional[str] = None) -> Respo
 
 
 def variant_institute_and_case(
-    store, variant_obj: dict, institute_id: Optional[str], case_name: Optional[str]
-) -> Tuple[dict, dict]:
+    store, variant_obj: dict, institute_id: str | None, case_name: str | None
+) -> tuple[dict, dict]:
     """Fetch insitiute and case objects.
 
     Ensure that case_id on the variant matches that of any case given.
@@ -254,7 +253,7 @@ def is_token_expired(token: dict) -> bool:
     return token["expires_at"] <= time.time()
 
 
-def get_token_endpoint(discovery_url: str) -> Optional[str]:
+def get_token_endpoint(discovery_url: str) -> str | None:
     """Returns the token endpoint for an OIDC provider."""
 
     resp = requests.get(discovery_url)
@@ -266,7 +265,7 @@ def refresh_token() -> None:
     """
     Refresh the ID token if it's expired and a token is available in the session.
     """
-    token: Optional[dict] = session.get("token_response")
+    token: dict | None = session.get("token_response")
 
     if token is None:
         LOG.debug("No token found in session; skipping token refresh.")
@@ -389,7 +388,7 @@ def case_has_mt_alignments(case_obj: dict):
             return
 
 
-def case_has_rna_tracks(case_obj: Dict) -> bool:
+def case_has_rna_tracks(case_obj: dict) -> bool:
     """Returns True if one or more individuals of the case contain RNA-seq data
     Add this info to the case obj dict.
 
@@ -409,7 +408,7 @@ def case_has_rna_tracks(case_obj: Dict) -> bool:
     return False
 
 
-def _check_path_name(ind: Dict, path_name: str) -> bool:
+def _check_path_name(ind: dict, path_name: str) -> bool:
     """Returns True if path with name path_name is set on individual and exists on disk."""
 
     path = ind.get(path_name)

@@ -1,6 +1,5 @@
 import logging
 from collections import Counter
-from typing import Dict, List, Tuple
 
 import pymongo
 
@@ -46,7 +45,7 @@ EVENT_VARIANT_PROJECTION = {
 class VariantEventHandler(object):
     """Class to handle variant events for the mongo adapter"""
 
-    def event_variants(self, case_id: str, events: List[dict]) -> Dict[str, dict]:
+    def event_variants(self, case_id: str, events: list[dict]) -> dict[str, dict]:
         """Fetch the case variants referred to by a list of events, with only the fields
         needed to describe them briefly (e.g. gene and HGVS in the activity panel).
 
@@ -242,7 +241,7 @@ class VariantEventHandler(object):
 
     def sanger_ordered(
         self, institute_id: str = None, user_id: str = None, case_id: str = None
-    ) -> List[Dict[str, List]]:
+    ) -> list[dict[str, list]]:
         """Get all variants with validations ever ordered.
 
         Returns:
@@ -268,7 +267,7 @@ class VariantEventHandler(object):
 
     def validated(
         self, institute_id: str = None, user_id: str = None, case_id: str = None
-    ) -> List[Dict[str, List]]:
+    ) -> list[dict[str, list]]:
         """Get all variants that have been validated.
 
         Returns:
@@ -296,9 +295,9 @@ class VariantEventHandler(object):
         self,
         verb: str,
         query_variant: dict,
-        user_institutes: List[dict],
-        variant_fields: List[str],
-    ) -> Tuple[List[dict], Dict[Tuple[str, str], dict]]:
+        user_institutes: list[dict],
+        variant_fields: list[str],
+    ) -> tuple[list[dict], dict[tuple[str, str], dict]]:
         """Return the events with a verb for the same variant in the user's institutes, together
         with the variants those events refer to, keyed on (case_id, variant_id).
 
