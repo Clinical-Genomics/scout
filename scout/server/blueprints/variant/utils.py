@@ -745,6 +745,36 @@ def get_str_mc(variant_obj: dict) -> int | None:
     return get_str_mc_allele(variant_obj)[0]
 
 
+def get_alt_and_ref_called_samples(samples: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Separate samples by which kind of allele their genotype call contains.
+
+    A genotype call like "0/1" or "1|1" lists allele indices, where 0 is the reference allele and
+    any other number an alternative allele. Missing alleles (".") are ignored.
+
+    Args:
+        samples: Variant samples with a "genotype_call", e.g. "0/1", "0/0", "0/." or "./."
+
+    Returns:
+        A tuple of two lists:
+            - samples with at least one called alternative allele, e.g. "0/1", "1/." or "1/1"
+            - samples with only reference alleles called, e.g. "0/0" or "0/."
+        Samples with no called allele at all, e.g. "./." or no genotype call, are in neither list.
+    """
+    samples_with_alt_call = []
+    samples_with_ref_only_call = []
+
+    for sample in samples:
+        alleles = re.split(r"[/|]", sample.get("genotype_call") or "")
+        called = [allele for allele in alleles if allele.isdigit()]
+        # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
+        if any(allele != "0" for allele in called):
+            samples_with_alt_call.append(sample)
+        elif called:
+            samples_with_ref_only_call.append(sample)
+
+    return samples_with_alt_call, samples_with_ref_only_call
+
+
 def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
     """Return the called STR repeat count and the allele (REF or ALT sequence) it counts.
 
@@ -753,28 +783,26 @@ def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
     '<STR25>'. Otherwise, if any sample has only reference alleles called (e.g. "0/0", or "0/."
     on a decomposed row), return the reference repeat count, with the reference allele.
     """
-    alt_samples = []
-    ref_samples = []
-
-    for sample in variant_obj["samples"]:
-        alleles = re.split(r"[/|]", sample.get("genotype_call", ""))
-        called = [allele for allele in alleles if allele.isdigit()]
-        # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
-        if any(allele != "0" for allele in called):
-            alt_samples.append(sample)
-        elif called:
-            ref_samples.append(sample)
+    samples_with_alt_call, samples_with_ref_only_call = get_alt_and_ref_called_samples(
+        variant_obj["samples"]
+    )
 
     alternative = variant_obj.get("alternative")
-    if alt_samples:
-        alt_mcs = [sample["alt_mc"] for sample in alt_samples if sample.get("alt_mc") is not None]
+    if samples_with_alt_call:
+        alt_mcs = [
+            sample["alt_mc"] for sample in samples_with_alt_call if sample.get("alt_mc") is not None
+        ]
         if alt_mcs:
             return max(alt_mcs), alternative
         alt_num = re.search(r"\d+", alternative or "")
         return (int(alt_num.group()) if alt_num else None), alternative
 
-    if ref_samples:
-        ref_mcs = [sample["ref_mc"] for sample in ref_samples if sample.get("ref_mc") is not None]
+    if samples_with_ref_only_call:
+        ref_mcs = [
+            sample["ref_mc"]
+            for sample in samples_with_ref_only_call
+            if sample.get("ref_mc") is not None
+        ]
         ref_mc = max(ref_mcs) if ref_mcs else variant_obj.get("str_ref")
         if ref_mc is not None:
             return ref_mc, variant_obj.get("reference")

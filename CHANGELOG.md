@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
+## [unreleased]
+### Fixed
+- Cancer SV variants page failing when a sample has a null genotype call (#6841)
+
 ## [4.117.1]
 ### Fixed
 - Deploying the documentation to GitHub Pages from the release workflow, which needs the `github-pages` environment on the job (#6838)
