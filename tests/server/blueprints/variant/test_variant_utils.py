@@ -112,9 +112,9 @@ def test_get_str_mc_allele_handles_missing_genotype_call(sample):
     # WHEN getting the repeat count and its allele
     mc, allele = get_str_mc_allele(variant)
 
-    # THEN no count is found, and nothing is raised
+    # THEN no count is found, nothing is raised, and the allele is the ALT
     assert mc is None
-    assert allele is None
+    assert allele == "<DEL>"
 
 
 def test_sort_compounds_for_sv_uses_compound_variant_rank_score():
