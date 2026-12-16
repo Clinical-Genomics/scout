@@ -1,5 +1,4 @@
 import logging
-from typing import Dict, List
 
 import click
 from flask.cli import with_appcontext
@@ -160,7 +159,7 @@ def variants(
             adapter.update_case(case_obj=case_obj)
 
     def load_variant_files(
-        case_obj: dict, files: List[Dict], rank_threshold: int, force: bool
+        case_obj: dict, files: list[dict], rank_threshold: int, force: bool
     ) -> int:
         """Load variants from indicated VCF files. Keep count of files used for logging blank commands."""
         i = 0
@@ -210,7 +209,7 @@ def variants(
 
         return i
 
-    def load_omics_variant_files(case_obj: dict, omics_files: List[Dict]) -> int:
+    def load_omics_variant_files(case_obj: dict, omics_files: list[dict]) -> int:
         """Load variants from indicated VCF files. Keep count of files used for logging blank commands."""
         i = 0
         for file_type in omics_files:

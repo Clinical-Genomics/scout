@@ -1,5 +1,4 @@
 import logging
-from typing import List, Optional, Tuple
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from flask import (
@@ -60,7 +59,7 @@ def clinvar_submission_delete(institute_id, clinvar_id, submission_id):
     """Sends a request to ClinVar to delete a successfully processed submission."""
 
     # flash a message with current deletion status for a ClinVar submission
-    delete_res: Tuple[int, dict] = clinvar_api.delete_clinvar_submission(
+    delete_res: tuple[int, dict] = clinvar_api.delete_clinvar_submission(
         submission_id=clinvar_id, api_key=request.form.get("apiKey")
     )
     flash_color = "warning"
@@ -114,7 +113,7 @@ def clinvar_variant_save(institute_id: str, case_name: str, subm_type: str):
     return redirect(url_for("cases.case", institute_id=institute_id, case_name=case_name))
 
 
-def get_filter(request, field: str) -> Optional[str]:
+def get_filter(request, field: str) -> str | None:
     """Get a filter value from the request."""
     value = request.args.get(field)
     return value.strip() if value else None
@@ -125,7 +124,7 @@ def clinvar_germline_submissions(institute_id):
     """Handle germline ClinVar submissions."""
 
     institute_obj = institute_and_case(store, institute_id)
-    institute_clinvar_submitters: List[str] = institute_obj.get("clinvar_submitters", [])
+    institute_clinvar_submitters: list[str] = institute_obj.get("clinvar_submitters", [])
     per_page = 15
     page = request.values.get("page", 1, type=int)
     start = (page - 1) * per_page
@@ -178,7 +177,7 @@ def clinvar_onc_submissions(institute_id):
     """Handle clinVar submission objects and files"""
 
     institute_obj = institute_and_case(store, institute_id)
-    institute_clinvar_submitters: List[str] = institute_obj.get("clinvar_submitters", [])
+    institute_clinvar_submitters: list[str] = institute_obj.get("clinvar_submitters", [])
     per_page = 15
     page = request.values.get("page", 1, type=int)
     start = (page - 1) * per_page

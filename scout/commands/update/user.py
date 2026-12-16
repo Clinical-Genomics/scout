@@ -1,5 +1,4 @@
 import logging
-from typing import List, Optional, Tuple
 
 import click
 from flask.cli import with_appcontext
@@ -21,11 +20,11 @@ LOG = logging.getLogger(__name__)
 @with_appcontext
 def user(
     user_id: str,
-    update_role: Optional[str],
+    update_role: str | None,
     remove_admin: bool,
-    remove_role: Tuple[str, ...],
-    add_institute: Tuple[str, ...],
-    remove_institute: Tuple[str, ...],
+    remove_role: tuple[str, ...],
+    add_institute: tuple[str, ...],
+    remove_institute: tuple[str, ...],
 ) -> None:
     """Update roles and institutes for a user in the database."""
     adapter = store
@@ -52,12 +51,12 @@ def user(
 
 
 def process_roles(
-    current_roles: List[str],
-    add_role: Optional[str],
-    remove_roles: Tuple[str, ...],
+    current_roles: list[str],
+    add_role: str | None,
+    remove_roles: tuple[str, ...],
     remove_admin: bool,
     user_id: str,
-) -> List[str]:
+) -> list[str]:
     """Define the list of roles for a user in the database."""
     roles = set(current_roles)
 
@@ -84,12 +83,12 @@ def process_roles(
 
 
 def process_institutes(
-    current_institutes: List[str],
-    add_institutes: Tuple[str, ...],
-    remove_institutes: Tuple[str, ...],
+    current_institutes: list[str],
+    add_institutes: tuple[str, ...],
+    remove_institutes: tuple[str, ...],
     adapter: MongoAdapter,
     user_id: str,
-) -> List[str]:
+) -> list[str]:
     """Define the list of institutes for a user in the database."""
     institutes = set(current_institutes)
 

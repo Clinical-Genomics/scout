@@ -1,7 +1,5 @@
 from __future__ import unicode_literals
 
-from typing import List, Optional
-
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
@@ -44,11 +42,11 @@ class HgncTranscript(dict):
         start: int,
         end: int,
         is_primary: bool = False,
-        refseq_id: Optional[str] = None,
-        refseq_identifiers: List[str] = None,
+        refseq_id: str | None = None,
+        refseq_identifiers: list[str] = None,
         build: str = "37",
-        mane_select: Optional[str] = None,
-        mane_plus_clinical: Optional[str] = None,
+        mane_select: str | None = None,
+        mane_plus_clinical: str | None = None,
     ):
         super(HgncTranscript, self).__init__()
         self["ensembl_transcript_id"] = transcript_id
@@ -76,29 +74,29 @@ class HgncGene(BaseModel):
     start: int
     end: int
     length: int
-    description: Optional[str] = None
-    ensembl_id: Optional[str] = Field(None, alias="ensembl_gene_id")
-    aliases: Optional[List[str]] = Field(None, alias="previous_symbols")
-    entrez_id: Optional[int] = None
-    omim_id: Optional[int] = None
-    primary_transcripts: Optional[List[str]] = Field(None, alias="ref_seq")
-    ucsc_id: Optional[str] = None
-    uniprot_ids: Optional[List[str]] = None
-    vega_id: Optional[str] = None
-    inheritance_models: Optional[List[str]] = None
-    incomplete_penetrance: Optional[bool] = False
-    phenotypes: Optional[List[dict]] = None
-    pli_score: Optional[float] = None
-    constraint_lof_oe: Optional[float] = None
-    constraint_lof_oe_ci_lower: Optional[float] = None
-    constraint_lof_oe_ci_upper: Optional[float] = None
-    constraint_lof_z: Optional[float] = None
-    constraint_mis_oe: Optional[float] = None
-    constraint_mis_oe_ci_lower: Optional[float] = None
-    constraint_mis_oe_ci_upper: Optional[float] = None
-    constraint_mis_z: Optional[float] = None
-    haploinsufficiency: Optional[str] = None
-    triplosensitivity: Optional[str] = None
+    description: str | None = None
+    ensembl_id: str | None = Field(None, alias="ensembl_gene_id")
+    aliases: list[str] | None = Field(None, alias="previous_symbols")
+    entrez_id: int | None = None
+    omim_id: int | None = None
+    primary_transcripts: list[str] | None = Field(None, alias="ref_seq")
+    ucsc_id: str | None = None
+    uniprot_ids: list[str] | None = None
+    vega_id: str | None = None
+    inheritance_models: list[str] | None = None
+    incomplete_penetrance: bool | None = False
+    phenotypes: list[dict] | None = None
+    pli_score: float | None = None
+    constraint_lof_oe: float | None = None
+    constraint_lof_oe_ci_lower: float | None = None
+    constraint_lof_oe_ci_upper: float | None = None
+    constraint_lof_z: float | None = None
+    constraint_mis_oe: float | None = None
+    constraint_mis_oe_ci_lower: float | None = None
+    constraint_mis_oe_ci_upper: float | None = None
+    constraint_mis_z: float | None = None
+    haploinsufficiency: str | None = None
+    triplosensitivity: str | None = None
 
     @model_validator(mode="before")
     def set_gene_length(cls, values) -> "HgncGene":
@@ -111,7 +109,7 @@ class HgncGene(BaseModel):
 
     @field_validator("phenotypes", mode="before")
     @classmethod
-    def set_phenotypes_inheritance(cls, phenotypes) -> Optional[List[dict]]:
+    def set_phenotypes_inheritance(cls, phenotypes) -> list[dict] | None:
         """Convert field 'inheritance' of each phenotype in phenotypes from set to list."""
         for phenotype in phenotypes:
             phenotype["inheritance_models"] = list(phenotype.get("inheritance", {}))

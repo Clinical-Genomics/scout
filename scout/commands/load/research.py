@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
 from os import path
-from typing import Optional
 
 import click
 from flask.cli import with_appcontext
@@ -34,7 +33,7 @@ def upload_research_variants(
 
 
 def get_case_and_institute(
-    adapter: MongoAdapter, case_id: str, institute: Optional[str]
+    adapter: MongoAdapter, case_id: str, institute: str | None
 ) -> (str, str):
     """Fetch the case_id and institute_id
 

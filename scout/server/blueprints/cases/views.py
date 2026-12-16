@@ -5,10 +5,10 @@ import logging
 import os.path
 import shutil
 from ast import literal_eval
+from collections.abc import Generator
 from io import BytesIO
 from operator import itemgetter
 from tempfile import NamedTemporaryFile, mkdtemp
-from typing import Generator, Optional, Union
 
 from flask import (
     Blueprint,
@@ -81,9 +81,9 @@ def index():
 @cases_bp.route("/case/case_id/<case_id>")
 @templated("cases/case.html")
 def case(
-    case_name: Optional[str] = None,
-    institute_id: Optional[str] = None,
-    case_id: Optional[str] = None,
+    case_name: str | None = None,
+    institute_id: str | None = None,
+    case_id: str | None = None,
 ):
     """Display one case.
     Institute and display_name pairs uniquely specify a case.
@@ -1070,10 +1070,10 @@ def host_image_aux(institute_id, case_name, individual, image, key):
 
 
 @cases_bp.route("/<institute_id>/<case_name>/custom_images")
-def host_custom_image_aux(institute_id: str, case_name: str) -> Optional[Response]:
+def host_custom_image_aux(institute_id: str, case_name: str) -> Response | None:
     """Adds absolute path to a custom image path and returns the image."""
 
-    def custom_images_paths(d: Union[dict, list]) -> Generator:
+    def custom_images_paths(d: dict | list) -> Generator:
         """returns all paths saved under custom images for a case - both case images and variant images."""
         for v in d.values():
             if isinstance(v, dict):

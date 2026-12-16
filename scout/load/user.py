@@ -1,5 +1,4 @@
 import logging
-from typing import Optional
 
 import click
 
@@ -9,7 +8,7 @@ from scout.server.extensions import store
 LOG = logging.getLogger(__name__)
 
 
-def save_user(user_info: dict) -> Optional[dict]:
+def save_user(user_info: dict) -> dict | None:
     """Saves a new user document to the database, or raises an error if the operation fails."""
 
     user_obj: dict = build_user(user_info)

@@ -1,6 +1,5 @@
 import logging
 from datetime import datetime
-from typing import Dict
 
 from scout import __version__
 from scout.constants import CUSTOM_CASE_REPORTS, PHENOTYPE_GROUPS
@@ -11,7 +10,7 @@ from . import build_individual
 LOG = logging.getLogger(__name__)
 
 
-def build_phenotype(phenotype_id: str, adapter) -> Dict[str, str]:
+def build_phenotype(phenotype_id: str, adapter) -> dict[str, str]:
     """Build a small phenotype object
 
         Build a dictionary with phenotype_id and description

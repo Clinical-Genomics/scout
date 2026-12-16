@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any, Dict, Tuple
+from typing import Any
 
 from ped_parser import FamilyParser
 
@@ -190,7 +190,7 @@ def add_paraphrase_info(config_data: dict):
         ind["paraphrase"] = paraphrase_entry[ind_id]
 
 
-def set_somalier_sex_check_ind(ind: Dict[str, str], sex_check: Dict[str, Dict[str, str]]):
+def set_somalier_sex_check_ind(ind: dict[str, str], sex_check: dict[str, dict[str, str]]):
     """Check if Somalier has inferred the sex"""
 
     ind_id = ind["individual_id"]
@@ -203,7 +203,7 @@ def set_somalier_sex_check_ind(ind: Dict[str, str], sex_check: Dict[str, Dict[st
 
 
 def set_somalier_confirmed_parent(
-    analysis_inds: Dict[str, Any], ind: Dict[str, Any], ped_check: Dict[Tuple, Any]
+    analysis_inds: dict[str, Any], ind: dict[str, Any], ped_check: dict[tuple, Any]
 ):
     """Check if Somalier confirmed parental relations.
     First, check that we are looking at individual with parents.
@@ -233,9 +233,9 @@ def set_somalier_confirmed_parent(
 
 def set_somalier_sex_and_relatedness_checks(
     case_config: dict,
-    ped_check: Dict[Tuple, Any],
-    sex_check: Dict[str, Dict],
-    ancestry_info: Dict[str, Dict],
+    ped_check: dict[tuple, Any],
+    sex_check: dict[str, dict],
+    ancestry_info: dict[str, dict],
 ):
     """
     Update ancestry, sex and relatedness checks for individuals in case config based on parsed Somalier file content.

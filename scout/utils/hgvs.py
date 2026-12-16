@@ -1,5 +1,4 @@
 import logging
-from typing import Optional, Tuple
 from urllib.parse import unquote
 
 from scout.constants import PROTEIN_HGVS_CONSEQUENCES, REPRESENTATIVE_TRANSCRIPT_PRIORITY
@@ -32,7 +31,7 @@ def validate_hgvs(build: str, desc: str) -> bool:
     return validated
 
 
-def _transcript_priority(transcript: dict) -> Tuple[int, str]:
+def _transcript_priority(transcript: dict) -> tuple[int, str]:
     """Return the selection priority (lower is better) and the reason for a transcript."""
     return next(
         (
@@ -47,7 +46,7 @@ def _transcript_priority(transcript: dict) -> Tuple[int, str]:
     )
 
 
-def get_representative_transcript(gene: dict) -> Optional[dict]:
+def get_representative_transcript(gene: dict) -> dict | None:
     """Pick the transcript to represent a variant gene in brief displays, links and reports.
 
     Priority: gene panel disease associated, MANE Select, MANE Plus Clinical, HGNC primary,
@@ -67,7 +66,7 @@ def get_representative_transcript(gene: dict) -> Optional[dict]:
     return min(transcripts, key=lambda transcript: _transcript_priority(transcript)[0])
 
 
-def get_hgvs_reference(transcript: dict) -> Optional[str]:
+def get_hgvs_reference(transcript: dict) -> str | None:
     """Return the transcript accession that the transcript HGVS c. and p. are valid for.
 
     HGVS from VEP is computed on the annotated transcript. A MANE RefSeq accession is only used
@@ -82,7 +81,7 @@ def get_hgvs_reference(transcript: dict) -> Optional[str]:
     )
 
 
-def get_brief_hgvs(transcript: dict) -> Optional[str]:
+def get_brief_hgvs(transcript: dict) -> str | None:
     """Return the most informative brief HGVS for a transcript: protein change (p.) for protein
     altering consequences, otherwise coding (c.). Falls back to whichever one is available.
     """

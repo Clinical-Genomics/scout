@@ -20,7 +20,6 @@ Uses 'DV' to describe number of paired ends that supports the event and
 
 import logging
 import math
-from typing import Dict, List, Optional, Tuple, Union
 
 import cyvcf2
 
@@ -29,8 +28,8 @@ LOG = logging.getLogger(__name__)
 
 
 def parse_genotypes(
-    variant: cyvcf2.Variant, individuals: List[Dict], individual_positions: Dict
-) -> List[Dict]:
+    variant: cyvcf2.Variant, individuals: list[dict], individual_positions: dict
+) -> list[dict]:
     """Parse the genotype calls for a variant"""
     genotypes = []
     for ind in individuals:
@@ -172,7 +171,7 @@ def parse_genotype(variant: cyvcf2.Variant, ind: dict, pos: int) -> dict:
     return gt_call
 
 
-def get_phase_set(variant: cyvcf2.Variant, pos: int) -> Optional[int]:
+def get_phase_set(variant: cyvcf2.Variant, pos: int) -> int | None:
     """Get phase set from variant FORMAT. It should be a single value."""
     if "PS" in variant.FORMAT:
         try:
@@ -184,7 +183,7 @@ def get_phase_set(variant: cyvcf2.Variant, pos: int) -> Optional[int]:
             pass
 
 
-def get_mei_reads(variant: cyvcf2.Variant, pos: Dict[str, int]) -> Tuple[int, ...]:
+def get_mei_reads(variant: cyvcf2.Variant, pos: dict[str, int]) -> tuple[int, ...]:
     """Get MEI caller read details from FORMAT tags.
     Returns:
         tuple(int, int, int) spanning_ref, clip5p_alt, clip3p_alt
@@ -225,7 +224,7 @@ def get_mei_reads(variant: cyvcf2.Variant, pos: Dict[str, int]) -> Tuple[int, ..
     return (spanning_ref, clip5_alt, clip3_alt)
 
 
-def get_ffpm_info(variant: cyvcf2.Variant, pos: Dict[str, int]) -> Optional[int]:
+def get_ffpm_info(variant: cyvcf2.Variant, pos: dict[str, int]) -> int | None:
     """Get FUSION caller read details from FORMAT tags.
     Returns:
         tuple(int, int, int) supporting_reads, split_reads, ffpm
@@ -286,7 +285,7 @@ def get_paired_ends(variant: cyvcf2.Variant, pos: int) -> tuple:
     return (paired_end_ref, paired_end_alt)
 
 
-def get_copy_number(variant: cyvcf2.Variant, sample_index: int) -> Optional[float]:
+def get_copy_number(variant: cyvcf2.Variant, sample_index: int) -> float | None:
     """Return the copy number for a SV variant."""
 
     def is_nan_like(value) -> bool:
@@ -397,7 +396,7 @@ def get_ref_depth(
     if ref_depth != -1:
         return ref_depth
 
-    REF_ITEMS_LIST: List[tuple] = [
+    REF_ITEMS_LIST: list[tuple] = [
         (sd_ref,),
         (paired_end_ref, split_read_ref),
         (spanning_ref, flanking_ref, inrepeat_ref),
@@ -432,7 +431,7 @@ def get_alt_depth(
     if "VD" in variant.FORMAT:
         alt_depth = int(variant.format("VD")[pos][0])
 
-    ALT_ITEMS_LIST: List[tuple] = [
+    ALT_ITEMS_LIST: list[tuple] = [
         (sd_alt,),
         (paired_end_alt, split_read_alt),
         (clip5_alt, clip3_alt),
@@ -458,7 +457,7 @@ def get_str_so(variant, pos):
     return str_so
 
 
-def split_values(values: List[str]) -> List[str]:
+def split_values(values: list[str]) -> list[str]:
     """
     Expects that ref/alt values could be separated by "/" or ",".
 
@@ -480,7 +479,7 @@ def _genotype_call_symbol(allele: int) -> str:
     return GENOTYPE_MAP.get(allele, str(allele))
 
 
-def _extract_genotype_alleles(genotype: list) -> Tuple[List[int], Optional[bool]]:
+def _extract_genotype_alleles(genotype: list) -> tuple[list[int], bool | None]:
     """Extract alleles/phase from cyvcf2 genotype arrays.
 
     cyvcf2 commonly returns [a0, a1, phased] for diploid calls, but for mixed
@@ -493,8 +492,8 @@ def _extract_genotype_alleles(genotype: list) -> Tuple[List[int], Optional[bool]
     if not genotype:
         return ([-1], None)
 
-    alleles: List[int] = []
-    phased: Optional[bool] = None
+    alleles: list[int] = []
+    phased: bool | None = None
     for value in genotype:
 
         if isinstance(value, bool):
@@ -515,8 +514,8 @@ def _parse_format_entry(
     variant: cyvcf2.Variant,
     pos: int,
     format_entry_name: str,
-    number_format: Optional[Union[float, int, str]] = int,
-) -> Tuple[Union[float, int, str], ...]:
+    number_format: float | int | str | None = int,
+) -> tuple[float | int | str, ...]:
     """Parse genotype format entry for named integer values.
     Expects that ref/alt values could be separated by "/" or ",".
     Give individual position in VCF as pos and name of format entry to parse as format_entry_name.
@@ -555,8 +554,8 @@ def _parse_format_entry_single(
     variant: cyvcf2.Variant,
     pos: int,
     format_entry_name: str,
-    format_type: Optional[Union[float, int, str]] = int,
-) -> Tuple[Union[float, int, str], ...]:
+    format_type: float | int | str | None = int,
+) -> tuple[float | int | str, ...]:
     """Parse genotype format entry for named values of given type.
     Assume only one (alt) entry, as for VCF FORMAT Number==1.
     """
@@ -569,8 +568,8 @@ def _parse_format_entry_single(
 
 
 def parse_pathologic_struc(
-    pathologic_struc_entry: Optional[Union[str, int, tuple, list]],
-) -> Optional[List[int]]:
+    pathologic_struc_entry: str | int | tuple | list | None,
+) -> list[int] | None:
     """Parse a PathologicStruc INFO value to a list of motif indexes.
 
     Two formats are supported:
@@ -591,14 +590,14 @@ def parse_pathologic_struc(
     return [int(index) for index in pathologic_struc_entry if str(index).strip().isdigit()]
 
 
-def _get_pathologic_struc(variant: cyvcf2.Variant) -> Optional[List[int]]:
+def _get_pathologic_struc(variant: cyvcf2.Variant) -> list[int] | None:
     """Check for a PathologicStruc on the variant. If not present, return None.
     If present, return the indexes of the motifs counting towards pathologic size.
     """
     return parse_pathologic_struc(variant.INFO.get("PathologicStruc"))
 
 
-def _pair_called_alleles(gt_alleles: List[int], values: List[str]) -> List[Tuple[int, str]]:
+def _pair_called_alleles(gt_alleles: list[int], values: list[str]) -> list[tuple[int, str]]:
     """Pair per-allele values (e.g. repeat counts) with the called GT alleles.
 
     Missing alleles (-1, e.g. the `.` in a decomposed `./1`) are never paired with a value.

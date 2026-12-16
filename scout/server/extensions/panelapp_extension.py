@@ -1,6 +1,5 @@
 import logging
 import time
-from typing import List, Optional
 
 import requests
 
@@ -49,7 +48,7 @@ class PanelAppClient:
         """Returns available panel types, collected from processed panels"""
         return sorted(list(self.panel_types))
 
-    def get_panels(self, page: int, signed_off: bool = False) -> Optional[dict]:
+    def get_panels(self, page: int, signed_off: bool = False) -> dict | None:
         """Return a dictionary {panel_id: Panelapp.Panel} with all panels, signed off or not."""
 
         panels_url = f"{API_PANELS_URL}?page={page}"
@@ -67,7 +66,7 @@ class PanelAppClient:
             for type in panel.get("types", []):
                 self.panel_types.add(type["slug"])
 
-    def get_panel_ids(self, signed_off: bool) -> List[int]:
+    def get_panel_ids(self, signed_off: bool) -> list[int]:
         """Returns a list of panel ids contained in a json document with gene panels data."""
 
         def get_ids(json_panels):
@@ -90,7 +89,7 @@ class PanelAppClient:
 
         return self.panel_ids
 
-    def get_panel(self, panel_id: str) -> Optional[dict]:
+    def get_panel(self, panel_id: str) -> dict | None:
         """Retrieve a gene_panel. Apply filters on panel type, if available."""
         panel_url = f"{API_PANELS_URL}{panel_id}"
         resp = _get_with_retry_after(panel_url, headers={"Content-Type": "application/json"})

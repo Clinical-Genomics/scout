@@ -1,5 +1,4 @@
 import logging
-from typing import Dict, List, Set
 
 from flask import flash, redirect, request, url_for
 from flask_login import current_user
@@ -166,7 +165,7 @@ def get_general_case_info(
     case_counter = initialize_case_counter(case_counter_keys)
     pedigree = initialize_pedigree()
 
-    case_ids: Set[str] = set()
+    case_ids: set[str] = set()
     total_cases = 0
 
     # Process each case
@@ -186,12 +185,12 @@ def get_general_case_info(
     return general
 
 
-def initialize_case_counter(case_counter_keys) -> Dict[str, int]:
+def initialize_case_counter(case_counter_keys) -> dict[str, int]:
     """Initialize the case counter dictionary with the given keys set to zero."""
     return {key: 0 for key in case_counter_keys}
 
 
-def initialize_pedigree() -> Dict:
+def initialize_pedigree() -> dict:
     """Initialize the pedigree structure with counts set to zero."""
     return {
         1: {"title": "Single", "count": 0},
@@ -201,7 +200,7 @@ def initialize_pedigree() -> Dict:
     }
 
 
-def update_case_counters(case: dict, case_counter: Dict[str, int], case_counter_keys):
+def update_case_counters(case: dict, case_counter: dict[str, int], case_counter_keys):
     """Update case counter based on the case's attributes."""
     if case.get("phenotype_terms"):
         case_counter["phenotype"] += 1
@@ -218,7 +217,7 @@ def update_case_counters(case: dict, case_counter: Dict[str, int], case_counter_
                 case_counter[tag] += 1
 
 
-def update_pedigree(case: dict, pedigree: Dict):
+def update_pedigree(case: dict, pedigree: dict):
     """Update pedigree information based on the number of individuals in the case."""
     nr_individuals = len(case.get("individuals", []))
     if nr_individuals == 0:
@@ -234,7 +233,7 @@ def get_case_groups(
     total_cases: int,
     institute_id: str = None,
     name_query: ImmutableMultiDict = None,
-) -> List[dict]:
+) -> list[dict]:
     """Return the information about case groups"""
     # Create a group with all cases in the database
     cases = [{"status": "all", "count": total_cases, "percent": 1}]
@@ -272,7 +271,7 @@ def get_case_groups(
 
 def get_analysis_types(
     adapter: MongoAdapter, institute_id: str = None, name_query: ImmutableMultiDict = None
-) -> List[dict]:
+) -> list[dict]:
     """Group cases based on analysis type of the individuals."""
 
     subquery = {}

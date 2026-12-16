@@ -3,7 +3,6 @@ import logging
 import math
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Set
 
 from click import progressbar
 
@@ -27,7 +26,7 @@ def load_panelapp_panel(
 
     if not panel_id:
         LOG.info("Fetching all panel app panels")
-        panel_ids: List[str] = panelapp.get_panel_ids(signed_off=False)
+        panel_ids: list[str] = panelapp.get_panel_ids(signed_off=False)
 
     for panel_id in panel_ids:
         panel_info: dict = panelapp.get_panel(panel_id)
@@ -45,7 +44,7 @@ def load_panelapp_panel(
         adapter.load_panel(parsed_panel=parsed_panel, replace=True)
 
 
-def get_panels_map(infile_path: str) -> Dict[int, dict]:
+def get_panels_map(infile_path: str) -> dict[int, dict]:
     """Retrieves all downloaded PanelApp panels from a jsonl files and returns them as a dictionary with their IDs as keys."""
     with open(infile_path, "r", encoding="utf-8") as f:
         panels = [json.loads(line) for line in f if line.strip()]
@@ -57,10 +56,10 @@ def get_panels_map(infile_path: str) -> Dict[int, dict]:
 def get_panelapp_genes(
     adapter: MongoAdapter,
     institute: str,
-    panel_ids: List[str],
-    types_filter: List[str],
-    downloads_folder: Optional[str] = None,
-) -> Set[tuple]:
+    panel_ids: list[str],
+    types_filter: list[str],
+    downloads_folder: str | None = None,
+) -> set[tuple]:
     """Parse and collect genes from one or more panelApp panels."""
 
     genes = set()
@@ -99,11 +98,11 @@ def load_panelapp_green_panel(
     signed_off: bool,
     panel_id: str,
     panel_display_name: str,
-    downloads_folder: Optional[str] = None,
+    downloads_folder: str | None = None,
 ):
     """Load/Update the panel containing all Panelapp Green genes."""
 
-    def parse_types_filter(types_filter: str, available_types: List[str]) -> List[str]:
+    def parse_types_filter(types_filter: str, available_types: list[str]) -> list[str]:
         """Translate panel type input from users to panel type slugs."""
         if not types_filter:
             return PRESELECTED_PANELAPP_PANEL_TYPE_SLUGS
@@ -127,11 +126,11 @@ def load_panelapp_green_panel(
     panel_ids = panelapp.get_panel_ids(signed_off=signed_off)
     LOG.info(f"\n\nQuery returned {len(panel_ids)} panels\n")
     LOG.info("Panels have the following associated types:")
-    available_types: List[str] = panelapp.get_panel_types()
+    available_types: list[str] = panelapp.get_panel_types()
     for number, type in enumerate(available_types, 1):
         LOG.info(f"{number}: {type}")
     LOG.info("all: all types above")
-    preselected_options_idx: List[str] = [
+    preselected_options_idx: list[str] = [
         str(available_types.index(presel) + 1)
         for presel in PRESELECTED_PANELAPP_PANEL_TYPE_SLUGS
         if presel in available_types
@@ -139,14 +138,14 @@ def load_panelapp_green_panel(
     types_filter: str = input(
         f"Please provide a comma-separated list of types you'd like to use to build your panel (leave blank to use the following types:{', '.join(preselected_options_idx)}):  "
     )
-    types_filter: List[str] = parse_types_filter(
+    types_filter: list[str] = parse_types_filter(
         types_filter=types_filter, available_types=available_types
     )
     LOG.info(f"Collecting green genes from panels of type: {types_filter}")
     green_panel["description"] = (
         f"This panel contains green genes from {'signed off ' if signed_off else ''}panels of the following types: {', '.join(types_filter)}"
     )
-    genes: Set[tuple] = get_panelapp_genes(
+    genes: set[tuple] = get_panelapp_genes(
         adapter=adapter,
         institute=institute,
         panel_ids=panel_ids,

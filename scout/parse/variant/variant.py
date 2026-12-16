@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 from urllib.parse import unquote
 
 from cyvcf2 import Variant
@@ -291,16 +291,16 @@ def set_severity_predictions(parsed_variant: dict, variant: dict, parsed_transcr
         )
 
 
-def get_highest_score_in_transcripts(parsed_transcripts: List[dict], key: str) -> Optional[float]:
+def get_highest_score_in_transcripts(parsed_transcripts: list[dict], key: str) -> float | None:
     """Retrieve the highest predictor score values from parsed variant transcripts."""
-    tx_scores: List(float) = [tx.get(key) for tx in parsed_transcripts if tx.get(key) != None]
+    tx_scores: list(float) = [tx.get(key) for tx in parsed_transcripts if tx.get(key) != None]
     if tx_scores:
         return max(tx_scores)
 
 
-def get_highest_am_class_in_transcripts(parsed_transcripts: List[dict]) -> Optional[str]:
+def get_highest_am_class_in_transcripts(parsed_transcripts: list[dict]) -> str | None:
     """Retrieve the highest AlphaMissense class from parsed variant transcripts."""
-    tx_classes: List[str] = [
+    tx_classes: list[str] = [
         tx.get("am_class") for tx in parsed_transcripts if tx.get("am_class") is not None
     ]
     if tx_classes:
@@ -335,7 +335,7 @@ def get_and_set_variant_alternative(parsed_variant: dict, variant: Variant, cate
     return alt
 
 
-def set_mei_info(variant: Variant, parsed_variant: Dict[str, Any]):
+def set_mei_info(variant: Variant, parsed_variant: dict[str, Any]):
     """
     ################# Add MEI info ##################
     """
@@ -345,7 +345,7 @@ def set_mei_info(variant: Variant, parsed_variant: Dict[str, Any]):
         parsed_variant["mei_polarity"] = mei_info["polarity"]
 
 
-def parse_mei_info(mei_info: str) -> Optional[dict]:
+def parse_mei_info(mei_info: str) -> dict | None:
     """Parse variants MEINFO field into a mei info dict
 
     <ID=MEINFO,Number=4,Type=String,Description="Mobile element info of the form NAME,START,END,POLARITY">
@@ -382,7 +382,7 @@ def get_filters(variant):
     return ["PASS"]
 
 
-def get_samples(variant: Variant, individual_positions: dict, case: dict, category: str) -> List:
+def get_samples(variant: Variant, individual_positions: dict, case: dict, category: str) -> list:
     """Get samples
 
     Add GT calls to individuals.
@@ -390,7 +390,7 @@ def get_samples(variant: Variant, individual_positions: dict, case: dict, catego
     Do not add individuals if they are not wanted based on the analysis type,
     eg a WTS only individual for a DNA SNV variant.
     """
-    invalid_sample_types: List[str] = []
+    invalid_sample_types: list[str] = []
     if category in DNA_SAMPLE_VARIANT_CATEGORIES:
         invalid_sample_types = ["wts"]
 
@@ -434,7 +434,7 @@ def set_dbsnp_id(parsed_variant, variant_id):
         parsed_variant["dbsnp_id"] = variant_id
 
 
-def get_decoded_str(value: Any) -> Optional[str]:
+def get_decoded_str(value: Any) -> str | None:
     """Return an INFO value as a percent-decoded string, or None if missing.
 
     VCF 4.3 allows characters not permitted in INFO values (e.g. spaces, commas and semicolons)
@@ -447,7 +447,7 @@ def get_decoded_str(value: Any) -> Optional[str]:
     return unquote(value)
 
 
-def set_str_info(variant: Variant, parsed_variant: Dict[str, Any]):
+def set_str_info(variant: Variant, parsed_variant: dict[str, Any]):
     """
     ################ Add STR info if present ################
     """
@@ -504,7 +504,7 @@ def set_str_info(variant: Variant, parsed_variant: Dict[str, Any]):
     parsed_variant["str_swegen_std"] = call_safe(float, variant.INFO.get("SweGenStd"))
 
 
-def set_fusion_info(variant: Variant, parsed_variant: Dict[str, Any]):
+def set_fusion_info(variant: Variant, parsed_variant: dict[str, Any]):
     """Add Fusion information if present."""
 
     def replace_nan(value: str, nan_value: str = "nan", replace_by: Any = "") -> str:
@@ -513,7 +513,7 @@ def set_fusion_info(variant: Variant, parsed_variant: Dict[str, Any]):
         else:
             return value
 
-    def set_found_db(found_db_info: Optional[str]) -> Optional[List[str]]:
+    def set_found_db(found_db_info: str | None) -> list[str] | None:
         """Set the found_db value according to the value found in the VCF."""
         if found_db_info not in [None, "[]", ""]:
             return found_db_info.split(",")
@@ -547,8 +547,8 @@ def set_fusion_info(variant: Variant, parsed_variant: Dict[str, Any]):
 
 
 def add_gene_and_transcript_info_for_fusions(
-    parsed_variant: Dict[str, Any],
-) -> List[Optional[Dict]]:
+    parsed_variant: dict[str, Any],
+) -> list[dict | None]:
     """Add gene and transcript info for fusions. Return list of parsed
     transcripts for later use in parsing.
         Args:
@@ -598,7 +598,7 @@ def add_gene_and_transcript_info_for_fusions(
     return parsed_transcripts
 
 
-def set_str_source(parsed_variant: Dict[str, Any], variant: Variant):
+def set_str_source(parsed_variant: dict[str, Any], variant: Variant):
     """Set source in parsed_variant"""
     # Catalog annotations added by stranger may be percent-encoded (stranger#124)
     str_source_display = get_decoded_str(variant.INFO.get("SourceDisplay"))

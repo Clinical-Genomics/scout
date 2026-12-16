@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Optional
 
 from scout.adapter.mongo import MongoAdapter
 from scout.constants import ORDERED_FILE_TYPE_MAP
@@ -37,11 +36,11 @@ def check_panels(adapter, panels, default_panels=None):
 def load_region(
     adapter: MongoAdapter,
     case_id: str,
-    hgnc_id: Optional[int] = None,
-    chrom: Optional[str] = None,
-    start: Optional[int] = None,
-    end: Optional[int] = None,
-    force: Optional[bool] = None,
+    hgnc_id: int | None = None,
+    chrom: str | None = None,
+    start: int | None = None,
+    end: int | None = None,
+    force: bool | None = None,
 ) -> None:
     """Load all variants in a region defined by a HGNC id or chromosomal coordinates."""
     case_obj = adapter.case(case_id=case_id)

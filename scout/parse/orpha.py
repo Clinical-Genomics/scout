@@ -1,7 +1,7 @@
 """Code for parsing ORPHA formatted files"""
 
 import logging
-from typing import Any, Dict, List
+from typing import Any
 from xml.etree.ElementTree import Element
 
 from defusedxml.ElementTree import fromstring
@@ -11,14 +11,14 @@ from scout.constants import DISEASE_INHERITANCE_TERMS_MAPPER
 LOG = logging.getLogger(__name__)
 
 
-def parse_orpha_downloads(lines: List) -> Element:
+def parse_orpha_downloads(lines: list) -> Element:
     """Combine lines of xml file to an element tree"""
 
     tree: Element = fromstring("\n".join([str(line) for line in lines]))
     return tree
 
 
-def get_orpha_to_genes_information(lines: List[str]) -> Dict[str, dict]:
+def get_orpha_to_genes_information(lines: list[str]) -> dict[str, dict]:
     """Get a dictionary with diseases, ORPHA:nr as keys and gene information as values"""
     LOG.info("Parsing Orphadata en_product6")
 
@@ -60,7 +60,7 @@ def get_orpha_to_genes_information(lines: List[str]) -> Dict[str, dict]:
     return orpha_diseases_found
 
 
-def get_orpha_to_hpo_information(lines: List[str]) -> Dict[str, Any]:
+def get_orpha_to_hpo_information(lines: list[str]) -> dict[str, Any]:
     """Get a dictionary with diseases, ORPHA:nr as keys and related hpo terms as values"""
     LOG.info("Parsing Orphadata en_product4")
 
@@ -92,7 +92,7 @@ def get_orpha_to_hpo_information(lines: List[str]) -> Dict[str, Any]:
     return orpha_diseases_found
 
 
-def get_orpha_inheritance_information(lines: List[str]) -> Dict[str, dict]:
+def get_orpha_inheritance_information(lines: list[str]) -> dict[str, dict]:
     """Get a dictionary with diseases, ORPHA:nr as keys and inheritance information as values"""
     LOG.info("Parsing Orphadata en_product9")
 

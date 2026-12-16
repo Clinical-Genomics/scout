@@ -1,7 +1,7 @@
-from typing import Dict, Iterable, List
+from collections.abc import Iterable
 
 
-def parse_omics_tsv(lines: Iterable[str]) -> List[Dict[str, str]]:
+def parse_omics_tsv(lines: Iterable[str]) -> list[dict[str, str]]:
     """Parse a DROP Outrider or Fraser, or MethBat TSV file."""
     omics_infos = []
     header = []

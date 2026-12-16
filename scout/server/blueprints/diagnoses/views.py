@@ -1,5 +1,3 @@
-from typing import Union
-
 from flask import Blueprint, jsonify, request
 
 from scout.constants import HPO_LINK_URL
@@ -38,7 +36,7 @@ def count_diagnoses():
 @public_endpoint
 def api_diagnoses():
     """Return JSON data about diseases in the database."""
-    query: Union[str, None] = request.args.get("query") or None
-    source: Union[str, None] = request.args.get("source") or None
+    query: str | None = request.args.get("query") or None
+    source: str | None = request.args.get("source") or None
     data: dict = controllers.disease_terms(store, query=query, source=source)
     return jsonify(data)

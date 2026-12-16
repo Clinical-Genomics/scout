@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Optional
 
 from flask import (
     Blueprint,
@@ -54,8 +53,8 @@ def login() -> Response:
     if controllers.user_has_consented(user_consent=request.form.get("consent_checkbox")) is False:
         return redirect(url_for("public.index"))
 
-    user_id: Optional[str] = None
-    user_mail: Optional[str] = None
+    user_id: str | None = None
+    user_mail: str | None = None
 
     if current_app.config.get("LDAP_HOST", current_app.config.get("LDAP_SERVER")):
         user_id = controllers.ldap_login(
