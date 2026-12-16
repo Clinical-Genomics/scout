@@ -46,7 +46,7 @@ def _carrier_value_below(field: str, threshold: float) -> dict:
     }
 
 
-def quality_query(query: dict) -> Optional[dict]:
+def quality_query(query: dict) -> dict | None:
     """Build the variant quality part of an institute variants query.
 
     Variants lacking a value are treated as passing that threshold. With the "fail" selector,
@@ -58,7 +58,7 @@ def quality_query(query: dict) -> Optional[dict]:
     Returns:
         a mongo query clause, or None when no quality filter is set
     """
-    failing: List[dict] = []
+    failing: list[dict] = []
     if query.get("qual") is not None:
         failing.append({"quality": {"$lt": float(query["qual"])}})
     if query.get("gq") is not None:
