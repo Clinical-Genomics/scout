@@ -4,7 +4,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
-## [unreleased]
+## [4.117.2]
 ### Fixed
 - Cancer SV variants page failing when a sample has a null genotype call (#6841)
 
