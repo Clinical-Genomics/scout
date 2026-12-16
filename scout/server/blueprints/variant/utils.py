@@ -745,15 +745,20 @@ def get_str_mc(variant_obj: dict) -> int | None:
     return get_str_mc_allele(variant_obj)[0]
 
 
-def split_samples_by_str_call(samples: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Split samples into those with a called alt allele, and those with only reference calls.
+def split_alt_and_ref_called_samples(samples: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Separate samples by which kind of allele their genotype call contains.
+
+    A genotype call like "0/1" or "1|1" lists allele indices, where 0 is the reference allele and
+    any other number an alternative allele. Missing alleles (".") are ignored.
 
     Args:
-        samples: Variant samples, with genotype calls such as "0/1", "0/.", or "./."
+        samples: Variant samples with a "genotype_call", e.g. "0/1", "0/0", "0/." or "./."
 
     Returns:
-        The alt samples and the reference-only samples. Samples without a called allele are in
-        neither.
+        A tuple of two lists:
+            - samples with at least one called alternative allele, e.g. "0/1", "1/." or "1/1"
+            - samples with only reference alleles called, e.g. "0/0" or "0/."
+        Samples with no called allele at all, e.g. "./." or no genotype call, are in neither list.
     """
     alt_samples = []
     ref_samples = []
@@ -778,7 +783,7 @@ def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
     '<STR25>'. Otherwise, if any sample has only reference alleles called (e.g. "0/0", or "0/."
     on a decomposed row), return the reference repeat count, with the reference allele.
     """
-    alt_samples, ref_samples = split_samples_by_str_call(variant_obj["samples"])
+    alt_samples, ref_samples = split_alt_and_ref_called_samples(variant_obj["samples"])
 
     alternative = variant_obj.get("alternative")
     if alt_samples:
