@@ -9,6 +9,7 @@ from .institute import build_institute
 from .individual import build_individual
 from .panel import build_panel
 from .case import build_case
+from .finding import build_finding
 
 from .managed_variant import build_managed_variant
 

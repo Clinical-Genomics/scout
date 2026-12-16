@@ -2,6 +2,7 @@ import datetime
 
 from scout.server.blueprints.dark_regions.controllers import sma_case
 from scout.server.blueprints.dark_regions.helpers import SMN_HGNC_IDS, _get_paraphrase_regions
+from scout.utils.findings import resolve_finding
 
 
 def test_get_paraphrase(real_populated_database, app):
@@ -152,3 +153,17 @@ def test_sma_case_hpo_panel_uses_dynamic_gene_list(real_populated_database, app)
         for gene in region.get("genes_in_region", []):
             assert gene["hgnc_id"] == target_hgnc_id
     assert data["show_smn_section"] == (target_hgnc_id in SMN_HGNC_IDS)
+
+
+def test_region_status_is_the_same_on_the_page_and_for_findings(real_populated_database, app):
+    """The dark regions page and pinned findings must show the same status for a region.
+
+    They use one function for the case level status. This guards against them drifting apart.
+    """
+    case_obj = real_populated_database.case("internal_id")
+    regions = _get_paraphrase_regions(case_obj=case_obj)
+    assert regions
+
+    for region_name, region in regions.items():
+        finding = resolve_finding(case_obj, "paraphase", region_name)
+        assert finding["status"] == region.get("status"), region_name
