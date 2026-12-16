@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
+## [4.117.1]
+### Fixed
+- Deploying the documentation to GitHub Pages from the release workflow, which needs the `github-pages` environment on the job (#6760)
+
 ## [4.117]
 ### Added
 - Documentation page for setting up Scout at a new site, linking to the relevant docs and related repositories (#6735)
