@@ -3,7 +3,7 @@ import datetime
 import decimal
 import io
 import logging
-from typing import Dict, Iterator, List, Optional, Tuple
+from collections.abc import Iterator
 
 from flask import (
     Response,
@@ -130,7 +130,7 @@ def get_timeline_data(limit):
     return timeline_results
 
 
-def decorate_institute_variant(variant_obj: dict) -> Optional[dict]:
+def decorate_institute_variant(variant_obj: dict) -> dict | None:
     """Fetch data relative to causative/verified variants to be displayed in the institute pages."""
 
     set_case_analysis_type(variant_obj["case_obj"])
@@ -216,7 +216,7 @@ NON_QUERY_FIELDS = [
 
 def institute_variants_filter_form(
     store: MongoAdapter, institute_id: str, listing: str, args: MultiDict
-) -> Tuple[InstituteVariantsFilterForm, List[str]]:
+) -> tuple[InstituteVariantsFilterForm, list[str]]:
     """Build the causatives/verified filter form from request args.
 
     Args:
@@ -256,14 +256,14 @@ def _form_query(form: InstituteVariantsFilterForm) -> dict:
     return query
 
 
-def _case_name_matches(case_obj: dict, case_name: Optional[str]) -> bool:
+def _case_name_matches(case_obj: dict, case_name: str | None) -> bool:
     """Return True if a case display name contains a search string, ignoring case."""
     if not case_name:
         return True
     return case_name.strip().lower() in case_obj.get("display_name", "").lower()
 
 
-def _case_has_analysis_type(case_obj: dict, analysis_types: Optional[List[str]]) -> bool:
+def _case_has_analysis_type(case_obj: dict, analysis_types: list[str] | None) -> bool:
     """Return True if any individual of a case has one of the analysis types, as on the cases page."""
     if not analysis_types:
         return True
@@ -273,7 +273,7 @@ def _case_has_analysis_type(case_obj: dict, analysis_types: Optional[List[str]])
 
 
 def _event_in_date_range(
-    event: Optional[dict], date_from: Optional[datetime.date], date_to: Optional[datetime.date]
+    event: dict | None, date_from: datetime.date | None, date_to: datetime.date | None
 ) -> bool:
     """Return True if an event falls within an inclusive date range.
     Records without an event fall outside of any range that is set."""
@@ -285,7 +285,7 @@ def _event_in_date_range(
     return (not date_from or event_day >= date_from) and (not date_to or event_day <= date_to)
 
 
-def _sort_institute_variants(light_variants: List[dict], records: Dict[str, dict], sort: str):
+def _sort_institute_variants(light_variants: list[dict], records: dict[str, dict], sort: str):
     """Sort variants, holding only the fields needed for sorting, in place."""
 
     def event_date(variant: dict) -> datetime.datetime:
@@ -309,7 +309,7 @@ def _sort_institute_variants(light_variants: List[dict], records: Dict[str, dict
         light_variants.sort(key=event_date, reverse=True)
 
 
-def _verification_stats(light_variants: List[dict]) -> Tuple[int, int, int]:
+def _verification_stats(light_variants: list[dict]) -> tuple[int, int, int]:
     """Count true positives, false positives and other verification statuses."""
     true_pos = sum(1 for var in light_variants if var.get("validation") == "True positive")
     false_pos = sum(1 for var in light_variants if var.get("validation") == "False positive")
@@ -317,8 +317,8 @@ def _verification_stats(light_variants: List[dict]) -> Tuple[int, int, int]:
 
 
 def _filtered_institute_variants(
-    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: List[str]
-) -> Tuple[List[dict], Dict[str, dict], Optional[Tuple[int, int, int]]]:
+    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: list[str]
+) -> tuple[list[dict], dict[str, dict], tuple[int, int, int] | None]:
     """Return sorted, filtered variants with only the fields needed to sort and count them.
 
     Returns:
@@ -356,9 +356,9 @@ def _filtered_institute_variants(
 
 def _decorated_institute_variants(
     store: MongoAdapter,
-    variant_ids: List[str],
-    records: Dict[str, dict],
-) -> List[dict]:
+    variant_ids: list[str],
+    records: dict[str, dict],
+) -> list[dict]:
     """Fetch and decorate variants for display or export, keeping the order of variant_ids."""
     variants_by_id = {
         var["_id"]: var for var in store.variant_collection.find({"_id": {"$in": variant_ids}})
@@ -381,7 +381,7 @@ def institute_variants(
     store: MongoAdapter,
     listing: str,
     form: InstituteVariantsFilterForm,
-    institute_ids: List[str],
+    institute_ids: list[str],
     page: int = 1,
     per_page: int = INSTITUTE_VARIANTS_PER_PAGE,
 ) -> dict:
@@ -415,7 +415,7 @@ def institute_variants(
 
 
 def _iter_export_variants(
-    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: List[str]
+    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: list[str]
 ) -> Iterator[dict]:
     """Yield all filtered variants, decorated, in batches."""
     light_variants, records, _ = _filtered_institute_variants(store, listing, form, institute_ids)
@@ -425,14 +425,14 @@ def _iter_export_variants(
         yield from _decorated_institute_variants(store, batch, records)
 
 
-def _export_file_name(institute_ids: List[str], listing: str, extension: str) -> str:
+def _export_file_name(institute_ids: list[str], listing: str, extension: str) -> str:
     """Return a file name for an export of causative or verified variants."""
     today = datetime.datetime.now().strftime(DATE_DAY_FORMATTER)
     return f"{'_'.join(institute_ids)}_{today}_{listing}.{extension}"
 
 
 def export_institute_variants_managed(
-    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: List[str]
+    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: list[str]
 ) -> Response:
     """Return all filtered causative or verified variants as a managed variants infile."""
     variants = list(_iter_export_variants(store, listing, form, institute_ids))
