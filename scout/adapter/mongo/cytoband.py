@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Dict
 
 import pymongo
 
@@ -21,7 +20,7 @@ class CytobandHandler(object):
         result = self.cytoband_collection.insert_many(cytobands)
         LOG.debug(f"Number of inserted documents:{len(result.inserted_ids)}")
 
-    def cytoband_to_coordinates(self, build: str) -> Dict[str, dict]:
+    def cytoband_to_coordinates(self, build: str) -> dict[str, dict]:
         """Returns a dictionary with cytoband name as key and its coordinates as value."""
         cytobands = self.cytoband_collection.find({"build": build})
         return {

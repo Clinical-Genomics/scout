@@ -1,15 +1,15 @@
 import logging
-from typing import Dict, Iterator
+from collections.abc import Iterator
 
 import requests
 
 LOG = logging.getLogger(__name__)
 SCHUG_BASE = "https://schug.scilifelab.se"
 
-BUILDS: Dict[str, str] = {"37": "GRCh37", "38": "GRCh38"}
+BUILDS: dict[str, str] = {"37": "GRCh37", "38": "GRCh38"}
 CHROM_SEPARATOR = "[success]"
 
-SCHUG_RESOURCE_URL: Dict[str, str] = {
+SCHUG_RESOURCE_URL: dict[str, str] = {
     "genes": "/genes/ensembl_genes/?build=",
     "transcripts": "/transcripts/ensembl_transcripts/?build=",
     "exons": "/exons/ensembl_exons/?build=",

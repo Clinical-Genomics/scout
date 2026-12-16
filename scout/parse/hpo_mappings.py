@@ -1,5 +1,6 @@
 import logging
-from typing import Any, Dict, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 LOG = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ def parse_hpo_to_genes(lines):
         yield {"hpo_id": hpo_id, "hgnc_symbol": hgnc_symbol}
 
 
-def parse_hpo_annotations(hpo_annotation_lines: Iterable[str]) -> Dict[str, Any]:
+def parse_hpo_annotations(hpo_annotation_lines: Iterable[str]) -> dict[str, Any]:
     """Parse HPO annotation files.
     Returns HPO info, description and disease coding system
     """
@@ -55,7 +56,7 @@ def parse_hpo_annotations(hpo_annotation_lines: Iterable[str]) -> Dict[str, Any]
     return diseases
 
 
-def parse_hpo_annotation_line(hpo_annotation_line: str) -> Optional[Dict[str, Any]]:
+def parse_hpo_annotation_line(hpo_annotation_line: str) -> dict[str, Any] | None:
     """Parse HPO annotation file line"""
 
     hpo_annotation_line = hpo_annotation_line.rstrip().split("\t")

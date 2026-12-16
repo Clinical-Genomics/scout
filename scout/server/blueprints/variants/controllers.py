@@ -2,7 +2,8 @@ import decimal
 import io
 import logging
 import re
-from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
+from collections.abc import Iterable
+from typing import Any
 
 from flask import Response, flash, request, session, url_for
 from flask_login import current_user
@@ -46,6 +47,7 @@ from scout.server.blueprints.variant.utils import (
     get_callers,
     get_filters,
     get_str_mc,
+    get_str_mc_allele,
     populate_dismiss_variant_choices,
     predictions,
     sort_compounds,
@@ -131,7 +133,7 @@ def populate_force_show_unaffected_vars(institute_obj, form):
 
 def populate_persistent_filters_choices(
     institute_id: str, category: str, form: ImmutableMultiDict
-) -> List[dict]:
+) -> list[dict]:
     """Populate the options present in the form.filters on variants page, directly setting on the form.
     Also return a convenient list of filters for use in filter update macros.
     """
@@ -377,7 +379,7 @@ def sv_mei_variants(
     variants_query: Cursor,
     page: int = 1,
     per_page: int = 50,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Pre-process list of SV or MEI variants."""
     skip_count = per_page * max(page - 1, 0)
 
@@ -686,7 +688,7 @@ def update_compounds(store, variant_obj, case_dismissed_vars):
     return has_changed
 
 
-def save_missing_str_genes(store: MongoAdapter, variant_objs: List[dict], genome_build: str):
+def save_missing_str_genes(store: MongoAdapter, variant_objs: list[dict], genome_build: str):
     """Build and save genes for the STR variants of a page that only have hgnc_ids.
 
     STR variants loaded before Scout 4.105 got hgnc_ids but no genes. Their genes are built
@@ -726,7 +728,7 @@ def save_missing_str_genes(store: MongoAdapter, variant_objs: List[dict], genome
 
 def page_hgnc_genes(
     store: MongoAdapter, variant_objs: Iterable[dict], genome_build: str
-) -> Dict[int, dict]:
+) -> dict[int, dict]:
     """Fetch the current hgnc gene info for all genes of a page of variants, in one query.
 
     Returns:
@@ -741,7 +743,7 @@ def page_hgnc_genes(
     return store.hgnc_genes_by_id(hgnc_ids, build=genome_build, fields=CURRENT_GENE_FIELDS)
 
 
-def add_current_gene_info(variant_obj: dict, hgnc_genes: Dict[int, dict], genome_build: str):
+def add_current_gene_info(variant_obj: dict, hgnc_genes: dict[int, dict], genome_build: str):
     """Show the current gene symbol, phenotypes and incomplete penetrance on the variant genes.
 
     The values stored on the variant genes at load are overlaid with the current hgnc genes,
@@ -1087,8 +1089,8 @@ def parse_variant(
     get_compounds: bool = True,
     case_dismissed_vars: list = [],
     query_form: dict = None,
-    institutes: Optional[List[dict]] = None,
-    hgnc_genes: Optional[Dict[int, dict]] = None,
+    institutes: list[dict] | None = None,
+    hgnc_genes: dict[int, dict] | None = None,
 ):
     """Parse information about variants.
     - Adds information about compounds and genes
@@ -1168,8 +1170,8 @@ def parse_variant(
     if not "end_chrom" in variant_obj:
         variant_obj["end_chrom"] = variant_obj["chromosome"]
 
-    # common motif count for STR variants
-    variant_obj["str_mc"] = get_str_mc(variant_obj)
+    # common motif count for STR variants, and the allele it counts (REF for reference-only calls)
+    variant_obj["str_mc"], variant_obj["str_mc_allele"] = get_str_mc_allele(variant_obj)
 
     # variant level links shown on variants page
     variant_obj["cosmic_links"] = cosmic_links(variant_obj)
@@ -1271,7 +1273,7 @@ def gt_cell(variant: dict) -> str:
 
 
 def download_variants(
-    store: MongoAdapter, case_obj: dict, variant_objs: Cursor, category: Optional[str] = None
+    store: MongoAdapter, case_obj: dict, variant_objs: Cursor, category: str | None = None
 ) -> Response:
     """Download filtered variants for a case to a CSV file
 
@@ -1323,7 +1325,7 @@ def variant_export_lines_common(store: MongoAdapter, variant: dict, case_obj: di
     variant_line.append(change)
     variant_line.append("_".join([str(position), change]))
 
-    gene_list: List[dict] = variant.get("genes", [])
+    gene_list: list[dict] = variant.get("genes", [])
 
     if gene_list:
         gene_info = variant_export_genes_info(store, gene_list, case_obj.get("genome_build"))
@@ -1450,7 +1452,7 @@ def variant_export_lines_rare(variant: dict, case_obj: dict) -> list:
     return variant_line
 
 
-def variant_export_lines_sv(variant: dict) -> List[str]:
+def variant_export_lines_sv(variant: dict) -> list[str]:
     """Get SV-specific variant info to be exported."""
 
     chromosome = variant["chromosome"]
@@ -1471,7 +1473,7 @@ def variant_export_lines_sv(variant: dict) -> List[str]:
 
 def variant_export_lines(
     store: MongoAdapter, case_obj: dict, variants_query: Iterable, category: str
-) -> List[str]:
+) -> list[str]:
     """Get variants info to be exported to file, one list (line) per variant."""
 
     export_variants = []
@@ -1574,7 +1576,7 @@ def variant_export_genes_info(store, gene_list, genome_build="37"):
     return gene_info
 
 
-def variants_export_header(case_obj: dict, category: str) -> List[str]:
+def variants_export_header(case_obj: dict, category: str) -> list[str]:
     """Returns a header for the CSV file with the filtered variants to be exported."""
 
     match category:
@@ -1730,7 +1732,7 @@ def upload_panel(store, institute_id, case_name, stream):
     return hgnc_symbols
 
 
-def gene_panel_choices(store: MongoAdapter, institute_obj: dict, case_obj: dict) -> List[Tuple]:
+def gene_panel_choices(store: MongoAdapter, institute_obj: dict, case_obj: dict) -> list[tuple]:
     """Populates the multiselect containing all the gene panels to be used in variants filtering."""
 
     case_panels = []
@@ -2034,7 +2036,7 @@ def _populate_form_genes_from_file(
 
 def populate_variants_filters_form(
     store: MongoAdapter, institute_obj: dict, case_obj: dict, category: str, request_obj: LocalProxy
-) -> Union[StrFiltersForm, SvFiltersForm, CancerSvFiltersForm, MeiFiltersForm]:
+) -> StrFiltersForm | SvFiltersForm | CancerSvFiltersForm | MeiFiltersForm:
     """Populate a filters form for SVs, cancer SVs, MEIs and STRs pages."""
 
     user_obj = store.user(current_user.email)
@@ -2223,7 +2225,7 @@ def check_form_gene_symbols(
 
 
 def update_form_hgnc_symbols(
-    store: MongoAdapter, case_obj: Optional[dict], form: FlaskForm
+    store: MongoAdapter, case_obj: dict | None, form: FlaskForm
 ) -> FlaskForm:
     """Update variants filter form with HGNC symbols from HPO, and check if any non-clinical genes for the case were
     requested. If so, flash a warning to the user.

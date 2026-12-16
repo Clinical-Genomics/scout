@@ -7,7 +7,6 @@ and have yet not been marked causative in any existing case.
 
 import logging
 from datetime import datetime
-from typing import List, Optional
 
 from pydantic import AliasChoices, BaseModel, Field, field_validator, model_validator
 
@@ -43,32 +42,32 @@ class OmicsVariantLoader(BaseModel):
     # MethBat single dataset comparison profile TSVs
 
     # the CPG label is temp and will be split into HGNC id, type etc.
-    cpg_label: Optional[str] = None
-    region_type: Optional[str] = None
+    cpg_label: str | None = None
+    region_type: str | None = None
 
     # NoData, Uncategorized < Methylated, Unmethylated << AlleleSpecificMethylation
-    summary_label: Optional[str] = None
+    summary_label: str | None = None
 
     # InsufficientData, Uncategorized << HypoASM, HyperASM < HypoMethylated, HyperMethylated
-    compare_label: Optional[str] = None
-    background_category: Optional[str] = None
+    compare_label: str | None = None
+    background_category: str | None = None
 
-    category_pop_count: Optional[int] = None
-    category_pop_freq: Optional[float] = None
+    category_pop_count: int | None = None
+    category_pop_freq: float | None = None
 
-    mean_meth_delta: Optional[float] = None
-    mean_abs_meth_delta_zscore: Optional[float] = None
-    asm_fishers_pvalue: Optional[float] = None
+    mean_meth_delta: float | None = None
+    mean_abs_meth_delta_zscore: float | None = None
+    asm_fishers_pvalue: float | None = None
 
-    mean_combined_methyl: Optional[float] = None
-    mean_combined_methyl_zscore: Optional[float] = None
+    mean_combined_methyl: float | None = None
+    mean_combined_methyl_zscore: float | None = None
 
-    num_phased_cpgs: Optional[int] = None
-    num_partial_cpgs: Optional[int] = None
-    num_unphased_cpgs: Optional[int] = None
-    median_total_coverage: Optional[int] = None
-    median_hap1_coverage: Optional[int] = None
-    median_hap2_coverage: Optional[int] = None
+    num_phased_cpgs: int | None = None
+    num_partial_cpgs: int | None = None
+    num_unphased_cpgs: int | None = None
+    median_total_coverage: int | None = None
+    median_hap1_coverage: int | None = None
+    median_hap2_coverage: int | None = None
 
     # DROP Fraser and Outrider outlier TSVs
 
@@ -79,115 +78,109 @@ class OmicsVariantLoader(BaseModel):
     )
 
     # outlier variants must identify the gene they pertain to, primarily with an hgnc_id
-    hgnc_ids: Optional[List[int]] = Field(
-        alias="hgncId", serialization_alias="hgnc_ids", default=None
-    )
-    ensembl_gene_id: Optional[str] = Field(
+    hgnc_ids: list[int] | None = Field(alias="hgncId", serialization_alias="hgnc_ids", default=None)
+    ensembl_gene_id: str | None = Field(
         alias="geneID", serialization_alias="ensembl_gene_id", default=None
     )
 
-    hgnc_symbols: Optional[List[str]] = Field(
+    hgnc_symbols: list[str] | None = Field(
         alias=AliasChoices("hgncSymbol", "hgnc_symbol"), serialization_alias="hgnc_symbols"
     )
-    gene_name_orig: Optional[str] = Field(
+    gene_name_orig: str | None = Field(
         alias=AliasChoices("geneNameOrig", "gene_name_orig"),
         serialization_alias="gene_name_orig",
         default=None,
     )
 
-    gene_type: Optional[str] = Field(
+    gene_type: str | None = Field(
         alias=AliasChoices("gene_type", "geneType"), serialization_alias="gene_type", default=None
     )
 
     # coordinates if applicable
-    chromosome: Optional[str] = Field(
+    chromosome: str | None = Field(
         validation_alias=AliasChoices("seqnames", "chrom"), serialization_alias="chromosome"
     )
-    position: Optional[int] = Field(alias="start", serialization_alias="position")
-    end: Optional[int]
-    width: Optional[int] = None
-    strand: Optional[str] = None
+    position: int | None = Field(alias="start", serialization_alias="position")
+    end: int | None
+    width: int | None = None
+    strand: str | None = None
 
-    p_value: Optional[float] = Field(alias="pValue", serialization_alias="p_value", default=None)
+    p_value: float | None = Field(alias="pValue", serialization_alias="p_value", default=None)
 
     # Fraser specific
-    type: Optional[str] = None
-    psi_value: Optional[float] = Field(
-        alias="psiValue", serialization_alias="psi_value", default=None
-    )
-    delta_psi: Optional[float] = Field(
-        alias="deltaPsi", serialization_alias="delta_psi", default=None
-    )
-    counts: Optional[int] = None
-    total_counts: Optional[int] = Field(
+    type: str | None = None
+    psi_value: float | None = Field(alias="psiValue", serialization_alias="psi_value", default=None)
+    delta_psi: float | None = Field(alias="deltaPsi", serialization_alias="delta_psi", default=None)
+    counts: int | None = None
+    total_counts: int | None = Field(
         alias="totalCounts", serialization_alias="total_counts", default=None
     )
-    mean_counts: Optional[float] = Field(
+    mean_counts: float | None = Field(
         alias="meanCounts", serialization_alias="mean_counts", default=None
     )
-    mean_total_counts: Optional[float] = Field(
+    mean_total_counts: float | None = Field(
         alias="meanTotalCounts", serialization_alias="mean_total_counts", default=None
     )
-    nonsplit_counts: Optional[int] = Field(
+    nonsplit_counts: int | None = Field(
         alias="nonsplitCounts", serialization_alias="nonsplit_counts", default=None
     )
-    nonsplit_proportion: Optional[float] = Field(
+    nonsplit_proportion: float | None = Field(
         alias="nonsplitProportion", serialization_alias="nonsplit_proportion", default=None
     )
-    nonsplit_proportion_99quantile: Optional[float] = Field(
+    nonsplit_proportion_99quantile: float | None = Field(
         alias="nonsplitproportion99quantile",
         serialization_alias="nonsplit_proportion_99quantile",
         default=None,
     )
-    annotated_junction: Optional[str] = Field(
+    annotated_junction: str | None = Field(
         alias="annotatedJunction", serialization_alias="annotated_junction", default=None
     )
-    p_value_gene: Optional[float] = Field(
+    p_value_gene: float | None = Field(
         alias="pValueGene", serialization_alias="p_value_gene", default=None
     )
-    p_adjust_gene: Optional[float] = Field(
+    p_adjust_gene: float | None = Field(
         alias="padjustGene", serialization_alias="p_adjust_gene", default=None
     )
-    paired_end: Optional[str] = Field(
+    paired_end: str | None = Field(
         alias="pairedEnd", serialization_alias="paired_end", default=None
     )
-    is_external: Optional[bool] = Field(
+    is_external: bool | None = Field(
         alias="isExternal", serialization_alias="is_external", default=None
     )
-    potential_impact: Optional[str] = Field(
+    potential_impact: str | None = Field(
         alias="potentialImpact", serialization_alias="potential_impact", default=None
     )
-    causes_frameshift: Optional[str] = Field(
+    causes_frameshift: str | None = Field(
         alias="causesFrameshift", serialization_alias="causes_frameshift", default=None
     )
-    utr_overlap: Optional[str] = Field(
+    utr_overlap: str | None = Field(
         alias="utrOverlap", serialization_alias="utr_overlap", default=None
     )
 
     # Outrider specific
-    padjust: Optional[float] = None
-    zscore: Optional[float] = Field(alias="zScore", serialization_alias="zscore", default=None)
-    l2fc: Optional[float] = None
-    raw_counts: Optional[int] = Field(
+    padjust: float | None = None
+    zscore: float | None = Field(alias="zScore", serialization_alias="zscore", default=None)
+    l2fc: float | None = None
+    raw_counts: int | None = Field(
         alias="rawcounts", serialization_alias="raw_counts", default=None
     )
-    norm_counts: Optional[float] = Field(
+    norm_counts: float | None = Field(
         alias="normcounts", serialization_alias="norm_counts", default=None
     )
-    mean_corrected: Optional[float] = Field(
+    mean_corrected: float | None = Field(
         alias="meanCorrected", serialization_alias="mean_corrected", default=None
     )
-    theta: Optional[float] = None
-    aberrant: Optional[bool] = None
-    aberrant_by_sample: Optional[float] = Field(
+    theta: float | None = None
+    aberrant: bool | None = None
+    aberrant_by_sample: float | None = Field(
         alias="aberrantBySample", serialization_alias="aberrant_by_sample", default=None
     )
-    aberrant_by_gene: Optional[float] = Field(
+    aberrant_by_gene: float | None = Field(
         alias="aberrantByGene", serialization_alias="aberrant_by_gene", default=None
     )
-    padj_rank: Optional[float] = None
-    fdr_set: Optional[str] = Field(alias="FDR_set", serialization_alias="fdr_set", default=None)
-    fold_change: Optional[float] = Field(
+    padj_rank: float | None = None
+    fdr_set: str | None = Field(alias="FDR_set", serialization_alias="fdr_set", default=None)
+    fold_change: float | None = Field(
         alias="foldChange", serialization_alias="fold_change", default=None
     )
 

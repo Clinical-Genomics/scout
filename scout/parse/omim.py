@@ -1,7 +1,8 @@
 """Code for parsing OMIM formatted files"""
 
 import logging
-from typing import Any, Dict, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 from scout.constants import (
     DISEASE_INHERITANCE_TERMS_MAPPER,
@@ -355,7 +356,7 @@ def get_mim_genes(genemap_lines, mim2gene_lines):
     return hgnc_genes
 
 
-def get_mim_disease(genemap_lines: Iterable[str]) -> Dict[str, Any]:
+def get_mim_disease(genemap_lines: Iterable[str]) -> dict[str, Any]:
     """Get a dictionary with phenotypes
 
     Use the mim numbers for phenotypes as keys and phenotype information as

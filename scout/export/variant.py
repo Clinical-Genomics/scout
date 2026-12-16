@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
 import urllib.parse
-from typing import List
 
 from scout.adapter.mongo.base import MongoAdapter
 from scout.constants import CHROMOSOME_INTEGERS
@@ -12,7 +11,7 @@ from scout.models.managed_variant import ManagedVariant
 LOG = logging.getLogger(__name__)
 
 
-def _sort_variants_by_chromosome(variants: List[dict]) -> List[dict]:
+def _sort_variants_by_chromosome(variants: list[dict]) -> list[dict]:
     """Return a new list of managed variants sorted like Mongo sort(chromosome, position)."""
 
     def sort_key(var: dict):
@@ -164,7 +163,7 @@ def _get_sample_allele_depths(variant: dict, sample_id: str) -> tuple[bool, obje
     return False, "", ""
 
 
-def export_mt_variants(variants: List[dict], sample_id: str) -> List[str]:
+def export_mt_variants(variants: list[dict], sample_id: str) -> list[str]:
     """Export mitochondrial variants for a case to create a MT excel report.
     Exclude variants with no cler genotype
     """

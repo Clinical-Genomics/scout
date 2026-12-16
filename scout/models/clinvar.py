@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import List, Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -31,8 +31,8 @@ class Citation(BaseModel):
 
 class Classification(BaseModel):
     dateLastEvaluated: str
-    comment: Optional[str] = None
-    citation: Optional[List[Citation]] = None
+    comment: str | None = None
+    citation: list[Citation] | None = None
 
 
 class OncogenicityClassification(Classification):
@@ -52,7 +52,7 @@ class ObservedIn(BaseModel):
 
 class OncoObservedIn(ObservedIn):
     presenceOfSomaticVariantInNormalTissue: str
-    somaticVariantAlleleFraction: Optional[float] = None
+    somaticVariantAlleleFraction: float | None = None
 
 
 class Gene(BaseModel):
@@ -67,37 +67,37 @@ Chromosome = Enum(
 class Variant(BaseModel):
     """It's defined by either coordinates or HGVS."""
 
-    alternateAllele: Optional[str] = None
-    assembly: Optional[Literal["GRCh37", "GRCh38"]] = None
-    chromosome: Optional[Chromosome] = None
-    gene: Optional[List[Gene]] = None
-    hgvs: Optional[str] = None
-    start: Optional[int] = None
-    stop: Optional[int] = None
-    innerStart: Optional[int] = None
-    innerStop: Optional[int] = None
-    outerStart: Optional[int] = None
-    outerStop: Optional[int] = None
+    alternateAllele: str | None = None
+    assembly: Literal["GRCh37", "GRCh38"] | None = None
+    chromosome: Chromosome | None = None
+    gene: list[Gene] | None = None
+    hgvs: str | None = None
+    start: int | None = None
+    stop: int | None = None
+    innerStart: int | None = None
+    innerStop: int | None = None
+    outerStart: int | None = None
+    outerStop: int | None = None
 
 
 class VariantSet(BaseModel):
-    variant: List[Variant]
+    variant: list[Variant]
 
 
 class Condition(BaseModel):
-    db: Optional[str] = None
-    id: Optional[str] = None
-    name: Optional[str] = None
+    db: str | None = None
+    id: str | None = None
+    name: str | None = None
 
 
 class ConditionSet(BaseModel):
-    condition: List[Condition]
+    condition: list[Condition]
 
 
 class SubmissionItem(BaseModel):
     # Field necessary for the API submissions:
     recordStatus: str
-    submittedAssembly: Optional[Literal["GRCh37", "GRCh38"]] = None
+    submittedAssembly: Literal["GRCh37", "GRCh38"] | None = None
     variantSet: VariantSet
     conditionSet: ConditionSet
 
@@ -111,9 +111,9 @@ class SubmissionItem(BaseModel):
 class OncogenicitySubmissionItem(SubmissionItem):
     # Field necessary for the API submissions:
     oncogenicityClassification: OncogenicityClassification
-    observedIn: List[OncoObservedIn]
+    observedIn: list[OncoObservedIn]
 
 
 class GermlineSubmissionItem(SubmissionItem):
-    observedIn: List[ObservedIn]
+    observedIn: list[ObservedIn]
     germlineClassification: GermlineClassification

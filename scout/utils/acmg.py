@@ -1,6 +1,5 @@
 # coding=UTF-8
 
-from typing import List, Optional
 
 from scout.constants import ACMG_COMPLETE_MAP
 from scout.constants.acmg import ACMG_POTENTIAL_CONFLICTS
@@ -228,7 +227,7 @@ def get_acmg_criteria(acmg_terms: set) -> tuple:
     return (pvs_terms, ps_terms, pm_terms, pp_terms, ba_terms, bs_terms, bp_terms)
 
 
-def get_acmg(acmg_terms: set) -> Optional[str]:
+def get_acmg(acmg_terms: set) -> str | None:
     """Use the algorithm described in ACMG paper (Richards 2015) to get a ACMG classification
 
     Modifying strength of a term is possible by adding a string describing its new level: "PP1_Strong" or
@@ -315,7 +314,7 @@ def get_evaluation_terms_with_comments(evaluation_obj: dict) -> list:
     return acmg_terms
 
 
-def get_acmg_temperature(acmg_terms: set) -> Optional[dict]:
+def get_acmg_temperature(acmg_terms: set) -> dict | None:
     """
     Use the algorithm described in Tavtigian 2020 to classifiy variants.
 
@@ -399,7 +398,7 @@ def get_acmg_temperature(acmg_terms: set) -> Optional[dict]:
     }
 
 
-def get_acmg_conflicts(acmg_terms: List[str]) -> List[str]:
+def get_acmg_conflicts(acmg_terms: list[str]) -> list[str]:
     """Check for potential conflicting terms, return a list of references as strings."""
 
     conflicts = []

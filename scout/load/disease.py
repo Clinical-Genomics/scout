@@ -1,6 +1,6 @@
 import logging
+from collections.abc import Iterable
 from datetime import datetime
-from typing import Dict, Iterable, List, Optional
 
 from click import progressbar
 
@@ -14,13 +14,13 @@ LOG = logging.getLogger(__name__)
 
 def load_disease_terms(
     adapter: MongoAdapter,
-    genemap_lines: List[str],
-    genes: Optional[dict] = None,
-    hpo_annotation_lines: Optional[List] = None,
-    orpha_to_hpo_lines: Optional[List] = None,
-    orpha_to_genes_lines: Optional[List] = None,
-    orpha_inheritance_lines: Optional[List] = None,
-    clingen_disease_lines: Optional[List] = None,
+    genemap_lines: list[str],
+    genes: dict | None = None,
+    hpo_annotation_lines: list | None = None,
+    orpha_to_hpo_lines: list | None = None,
+    orpha_to_genes_lines: list | None = None,
+    orpha_inheritance_lines: list | None = None,
+    clingen_disease_lines: list | None = None,
 ):
     """Load the diseases into the database."""
     if not genemap_lines:
@@ -45,7 +45,7 @@ def load_disease_terms(
 
     LOG.info("building disease objects")
 
-    disease_objs: List[dict] = []
+    disease_objs: list[dict] = []
     for disease_id, disease_info in disease_terms.items():
         disease_objs.append(
             build_disease_term(
@@ -70,7 +70,7 @@ def load_disease_terms(
     LOG.info(f"Time to load diseases: {datetime.now() - start_time}")
 
 
-def _get_hpo_term_to_symbol(hpo_disease_lines: Iterable[str]) -> Dict:
+def _get_hpo_term_to_symbol(hpo_disease_lines: Iterable[str]) -> dict:
     """
     Parse out a mapping between HPO term id and hgnc symbol from
     the HPO phenotype to genes file.

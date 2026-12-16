@@ -1,5 +1,3 @@
-from typing import Dict
-
 import pytest
 
 from scout.parse.disease_terms import (
@@ -25,7 +23,7 @@ def test_get_all_disease_terms(
     orphadata and omim files"""
     #: GIVEN lines from the disease sourcefiles
     #: WHEN the disease are compiled
-    result: Dict[str, dict] = get_all_disease_terms(
+    result: dict[str, dict] = get_all_disease_terms(
         hpo_annotation_lines=hpo_phenotype_annotation_handle,
         genemap_lines=genemap_handle,
         orpha_to_genes_lines=orpha_to_genes_lines,
@@ -64,7 +62,7 @@ def test_parse_disease_terms_clingen(test_omim_disease_terms, test_orpha_disease
         }
     }
     #: WHEN the terms are combined
-    result: Dict[str, dict] = parse_disease_terms(
+    result: dict[str, dict] = parse_disease_terms(
         omim_disease_terms=test_omim_disease_terms,
         orpha_disease_terms=test_orpha_disease_terms,
         clingen_disease_terms=clingen_terms,
@@ -79,7 +77,7 @@ def test_parse_disease_terms(test_omim_disease_terms, test_orpha_disease_terms):
     """Tests the function combining orpha and omim disease_terms, verifying none of the contents are lost"""
     #: GIVEN a Dict of ORPHA and OMIM disease with gene and hpo information
     #: WHEN the terms are combined
-    result: Dict[str, dict] = parse_disease_terms(
+    result: dict[str, dict] = parse_disease_terms(
         omim_disease_terms=test_omim_disease_terms, orpha_disease_terms=test_orpha_disease_terms
     )
     #: THEN assert the information from both sources are retained

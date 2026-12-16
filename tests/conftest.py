@@ -2,8 +2,8 @@
 import datetime
 import logging
 import os
+from collections.abc import Iterable
 from pathlib import PosixPath
-from typing import Iterable, List
 
 import pymongo
 import pytest
@@ -1945,28 +1945,28 @@ def en_product9_ages_file(request) -> str:
 
 
 @pytest.fixture
-def orpha_to_genes_lines(request, orphadata_en_product6_file: str) -> List:
+def orpha_to_genes_lines(request, orphadata_en_product6_file: str) -> list:
     """Get the lines of the orphadata_en_product6_file, which contain orpha_to_genes info."""
     orpha_to_genes_lines = get_file_handle(orphadata_en_product6_file)
     return orpha_to_genes_lines
 
 
 @pytest.fixture
-def orpha_to_hpo_lines(request, orphadata_en_product4_file: str) -> List[str]:
+def orpha_to_hpo_lines(request, orphadata_en_product4_file: str) -> list[str]:
     """Get the lines of the orphadata_en_product4_file, which contain orpha_to_hpo info."""
     orpha_to_hpo_lines = get_file_handle(orphadata_en_product4_file)
     return orpha_to_hpo_lines
 
 
 @pytest.fixture
-def orpha_inheritance_lines(request, en_product9_ages_file: str) -> List[str]:
+def orpha_inheritance_lines(request, en_product9_ages_file: str) -> list[str]:
     """Get the lines of the en_product9_ages_file, which contain orpha_inheritance."""
     orpha_inheritance_lines = get_file_handle(en_product9_ages_file)
     return orpha_inheritance_lines
 
 
 @pytest.fixture
-def clingen_disease_lines(request) -> List[str]:
+def clingen_disease_lines(request) -> list[str]:
     """Get the lines of the reduced ClinGen gene-disease validity file."""
     return get_file_handle(clingen_disease_reduced_path)
 

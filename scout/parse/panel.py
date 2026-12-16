@@ -2,7 +2,6 @@
 
 import logging
 from datetime import datetime
-from typing import List
 
 from scout.constants import PANEL_GENE_INFO_MODELS, PANEL_GENE_INFO_TRANSCRIPTS
 from scout.utils.date import get_date
@@ -82,7 +81,7 @@ def get_hgnc_identifier(gene_info, id_type="hgnc_id"):
 def parse_gene(gene_info: dict) -> dict:
     """Parse a gene line with information from a panel file."""
 
-    def get_alias_keys_value(alias_keys: list[str]) -> List[str]:
+    def get_alias_keys_value(alias_keys: list[str]) -> list[str]:
         """Collect list of strings from the alias keys present in gene_info."""
         return [
             item.strip()

@@ -1,5 +1,3 @@
-from typing import Optional
-
 from pydantic import BaseModel
 
 
@@ -11,8 +9,8 @@ class Region(BaseModel):
     start: int
     end: int
 
-    source: Optional[str] = None
-    display_name: Optional[str] = None
+    source: str | None = None
+    display_name: str | None = None
 
 
 class IscaRegion(Region):
@@ -22,5 +20,5 @@ class IscaRegion(Region):
     isca_id: str
 
     source: str = "ClinGen ISCA"
-    haploinsufficiency: Optional[str] = None
-    triplosensitivity: Optional[str] = None
+    haploinsufficiency: str | None = None
+    triplosensitivity: str | None = None

@@ -4,7 +4,6 @@ import gzip
 import io
 import logging
 import urllib.request
-from typing import Dict, List
 from urllib.error import HTTPError
 
 import requests
@@ -319,7 +318,7 @@ def fetch_mim_files(api_key, mim2genes=False, mimtitles=False, morbidmap=False, 
     return mim_files
 
 
-def fetch_orpha_files() -> Dict:
+def fetch_orpha_files() -> dict:
     """Fetch the requested files from orphadata
     https://www.orphadata.com/data/xml/en_product{nr}.xml
     """
@@ -334,7 +333,7 @@ def fetch_orpha_files() -> Dict:
     return orpha_files
 
 
-def fetch_hgnc() -> List[str]:
+def fetch_hgnc() -> list[str]:
     """Fetch the hgnc genes names file from
     https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt
     """
@@ -345,7 +344,7 @@ def fetch_hgnc() -> List[str]:
     return fetch_resource(url)
 
 
-def fetch_constraint() -> List[str] | None:
+def fetch_constraint() -> list[str] | None:
     """Fetch the file with gnomAD constraint scores
 
     Returns:

@@ -1,6 +1,5 @@
 import logging
 from datetime import datetime
-from typing import List, Optional, Union
 
 from pymongo import ReturnDocument
 from pymongo.results import InsertOneResult
@@ -38,30 +37,30 @@ class InstituteHandler(object):
     def update_institute(
         self,
         internal_id: str,
-        sanger_recipient: Optional[str] = None,
-        sanger_recipients: Optional[List[str]] = None,
-        coverage_cutoff: Optional[int] = None,
-        frequency_cutoff: Optional[float] = None,
-        show_all_cases_status: Optional[List[str]] = None,
-        display_name: Optional[str] = None,
-        remove_sanger: Optional[str] = None,
-        phenotype_groups: Optional[List[str]] = None,
-        gene_panels: Optional[dict] = None,
-        gene_panels_matching: Optional[dict] = None,
-        group_abbreviations: Optional[List[str]] = None,
-        add_groups: Optional[bool] = None,
-        sharing_institutes: Optional[List[str]] = None,
-        cohorts: Optional[List[str]] = None,
-        loqusdb_ids: Optional[List[str]] = None,
-        alamut_key: Optional[str] = None,
-        alamut_institution: Optional[str] = None,
-        check_show_all_vars: Optional[str] = None,
-        clinvar_key: Optional[str] = None,
-        clinvar_submitters: Optional[List[str]] = None,
-        soft_filters: Optional[dict] = None,
-        variant_dismiss_tags: Optional[List[int]] = None,
-        variant_library: Optional[bool] = None,
-    ) -> Union[dict, str]:
+        sanger_recipient: str | None = None,
+        sanger_recipients: list[str] | None = None,
+        coverage_cutoff: int | None = None,
+        frequency_cutoff: float | None = None,
+        show_all_cases_status: list[str] | None = None,
+        display_name: str | None = None,
+        remove_sanger: str | None = None,
+        phenotype_groups: list[str] | None = None,
+        gene_panels: dict | None = None,
+        gene_panels_matching: dict | None = None,
+        group_abbreviations: list[str] | None = None,
+        add_groups: bool | None = None,
+        sharing_institutes: list[str] | None = None,
+        cohorts: list[str] | None = None,
+        loqusdb_ids: list[str] | None = None,
+        alamut_key: str | None = None,
+        alamut_institution: str | None = None,
+        check_show_all_vars: str | None = None,
+        clinvar_key: str | None = None,
+        clinvar_submitters: list[str] | None = None,
+        soft_filters: dict | None = None,
+        variant_dismiss_tags: list[int] | None = None,
+        variant_library: bool | None = None,
+    ) -> dict | str:
         """Update the information for an institute."""
 
         def get_phenotype_groups() -> dict:
@@ -160,7 +159,7 @@ class InstituteHandler(object):
 
         return institute_obj
 
-    def safe_genes_filter(self, institute_id: str) -> List[int]:
+    def safe_genes_filter(self, institute_id: str) -> list[int]:
         """Returns a list of "safe" HGNC IDs to filter variants with. These genes are retrieved from the institute.gene_panels_matching
         Can be used to limit secondary findings when retrieving other causatives or matching managed variants.
         """
