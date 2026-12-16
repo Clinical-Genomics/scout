@@ -36,6 +36,17 @@ HG19CLINVAR_SVS_URL = (
 HG19PEXT_MEAN_URL = "https://hgdownload.soe.ucsc.edu/gbdb/hg19/gnomAD/pext/mean_proportion.bw"
 HG38PEXT_MEAN_URL = "https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/exp_prop_mean.bw"
 
+REFERENCE_FILES_REGION_URL = "https://raw.githubusercontent.com/Clinical-Genomics/reference-files/refs/heads/master/rare-disease/region"
+HG19MISSENSE_CONSTRAINT_URL = (
+    f"{REFERENCE_FILES_REGION_URL}/grch37_gnomad_v2.1.1_regional_missense_constraint.bb"
+)
+HG38MISSENSE_CONSTRAINT_URL = (
+    f"{REFERENCE_FILES_REGION_URL}/grch38_gnomad_v4.1.1_missense_constraint_regions.bb"
+)
+
+HG19UNIPROT_DOMAINS_URL = "https://hgdownload.soe.ucsc.edu/gbdb/hg19/uniprot/unipDomain.bb"
+HG38UNIPROT_DOMAINS_URL = "https://hgdownload.soe.ucsc.edu/gbdb/hg38/uniprot/unipDomain.bb"
+
 # Human genome reference genome build 37. Always displayed
 HUMAN_REFERENCE_37 = {
     "name": "Human GRCh37/hg19",
@@ -175,6 +186,36 @@ PEXT_MEAN_WIG_SETTINGS = {
 PEXT_MEAN_37 = dict(PEXT_MEAN_WIG_SETTINGS, url=HG19PEXT_MEAN_URL)
 PEXT_MEAN_38 = dict(PEXT_MEAN_WIG_SETTINGS, url=HG38PEXT_MEAN_URL)
 
+# gnomAD regional missense constraint: regions of a transcript with their missense observed/expected
+# ratio, coloured by the O/E cut-offs Chen et al. calibrated for ACMG PP2/BP1 (bioRxiv 2024.04.11.588920).
+# GRCh38 holds the gnomAD v4.1.1 missense constraint regions, GRCh37 the older gnomAD v2.1.1 regions.
+# Built and hosted in the Clinical-Genomics/reference-files repository.
+MISSENSE_CONSTRAINT_TRACK_NAME = "gnomAD missense constraint"
+MISSENSE_CONSTRAINT_SETTINGS = {
+    "name": MISSENSE_CONSTRAINT_TRACK_NAME,
+    "type": "annotation",
+    "format": "bigbed",
+    "displayMode": "EXPANDED",
+    "visibilityWindow": 10000000,
+    "height": 40,
+}
+MISSENSE_CONSTRAINT_37 = dict(MISSENSE_CONSTRAINT_SETTINGS, url=HG19MISSENSE_CONSTRAINT_URL)
+MISSENSE_CONSTRAINT_38 = dict(MISSENSE_CONSTRAINT_SETTINGS, url=HG38MISSENSE_CONSTRAINT_URL)
+
+# UniProt protein domains mapped to the genome by UCSC. Only the domain subtrack, not motifs or regions.
+# Collapsed, since UCSC maps each domain once per isoform.
+UNIPROT_DOMAINS_TRACK_NAME = "UniProt domains"
+UNIPROT_DOMAINS_SETTINGS = {
+    "name": UNIPROT_DOMAINS_TRACK_NAME,
+    "type": "annotation",
+    "format": "bigbed",
+    "displayMode": "COLLAPSED",
+    "visibilityWindow": 10000000,
+    "height": 40,
+}
+UNIPROT_DOMAINS_37 = dict(UNIPROT_DOMAINS_SETTINGS, url=HG19UNIPROT_DOMAINS_URL)
+UNIPROT_DOMAINS_38 = dict(UNIPROT_DOMAINS_SETTINGS, url=HG38UNIPROT_DOMAINS_URL)
+
 CASE_SPECIFIC_TRACKS = {
     "paraphase_alignments": "Paraphase Alignment",
     "phase_blocks": "Phase Blocks",
@@ -193,11 +234,20 @@ USER_DEFAULT_TRACKS = ["Genes", "ClinVar", "ClinVar CNVs", PEXT_MEAN_TRACK_NAME]
 
 # Export selectable custom tracks into lists
 IGV_TRACKS = {
-    "37": [HUMAN_GENES_37, PEXT_MEAN_37, CLINVAR_SNV_37, CLINVAR_SV_37],
+    "37": [
+        HUMAN_GENES_37,
+        PEXT_MEAN_37,
+        MISSENSE_CONSTRAINT_37,
+        UNIPROT_DOMAINS_37,
+        CLINVAR_SNV_37,
+        CLINVAR_SV_37,
+    ],
     "38": [
         HUMAN_GENES_38,
         MANE_TRANSCRIPTS,
         PEXT_MEAN_38,
+        MISSENSE_CONSTRAINT_38,
+        UNIPROT_DOMAINS_38,
         CLINVAR_SNV_38,
         CLINVAR_SV_38,
         NMD_ESCAPE_MANE,

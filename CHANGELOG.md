@@ -23,6 +23,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - `scout export classification acmg` exports all ACMG classifications of small variants on GRCh38, or GRCh37 with `--build 37`, as one deterministic JSON document (`classified-variant/1`), for loading into a local variant library, without case or sample ids (#6813)
 - CNV classification of copy number losses and gains following the ACMG/ClinGen technical standards (Riggs et al. 2020), from a Classify CNV button on the SV variant page. Stored as ACMG evaluations, setting the variant's ACMG classification, with hints on overlapping genes and ClinGen dosage sensitive genes and regions (#6784)
 - SV and MEI variants lists show badges for ACMG and CNV classifications of the same variant in other cases, like the SNV variants list (#6784)
+- Optional IGV tracks for missense interpretation: gnomAD missense constraint regions (v4.1.1 on GRCh38, v2.1.1 on GRCh37), coloured by the O/E cut-offs calibrated for ACMG PP2/BP1, and UniProt protein domains
 - ACMG and CNV classification forms show a copyable summary of the classification and the selected criteria, updated live, e.g. `Pathogenic (PVS1, PS2_Moderate, PS3, PP3)` or `Likely Pathogenic, score 0.90 (2H 0.15, 3B 0.45, 4C 0.30)` (#6784)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)

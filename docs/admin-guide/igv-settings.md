@@ -14,6 +14,11 @@ Reference genome and genes track are collected from the [Broad Institute Amazon 
 
 The gnomAD pext track shows the [proportion expressed across transcripts][pext] in coding regions, as the mean over GTEx tissues: from GTEx v7 for GRCh37, and GTEx v10 (gnomAD v4.1) for GRCh38. Regions with low pext are rarely included in expressed transcripts, so loss-of-function variants there are less likely to be damaging. Users can turn the track off in their IGV track settings on the variant page.
 
+Two more tracks support the interpretation of missense variants. They are not shown by default; users can turn them on in their IGV track settings on the variant page:
+
+- **gnomAD missense constraint**: regions of a gene's transcript with their missense observed/expected (O/E) ratio. GRCh38 shows the [gnomAD v4.1.1 missense constraint regions][gnomad_mcr], GRCh37 the older gnomAD v2.1.1 regional missense constraint. Regions are coloured by the O/E cut-offs that the gnomAD authors calibrated against the ClinGen framework for ACMG PP2 and BP1: dark red for PP2 moderate (O/E ≤ 0.36), orange for PP2 supporting (O/E ≤ 0.59), grey for no evidence, light blue for BP1 supporting (O/E > 0.97) and blue for BP1 moderate (O/E > 1.23). The cut-offs were calibrated on the v4.1.1 regions, so the GRCh37 colours are an approximation. Click a region for its gene, transcript, observed and expected counts, and gnomAD coverage. Constraint is weaker in genes for recessive and adult-onset disease, so a region without constraint is not evidence against pathogenicity in those genes. The files are built from the gnomAD release tables and hosted in the [Clinical-Genomics reference-files][reference_files] repository.
+- **UniProt domains**: protein domains from UniProt, mapped to the genome by UCSC, without the motif and region annotations. Shown together with the constraint track, it helps tell whether a variant lies in a constrained functional domain (ACMG PM1).
+
 ### Custom reference tracks
 
 It is possible to add custom reference tracks to the IGV browser in Scout. This is done by adding a `CUSTOM_REFERENCE` dictionary to the Scout configuration file, with the following structure:
@@ -98,4 +103,6 @@ CUSTOM_IGV_TRACKS = [
 [amazon_s3]: https://s3.amazonaws.com/igv.broadinstitute.org
 [ucsc_downloads]: https://hgdownload.soe.ucsc.edu/downloads.html
 [igv_variant_track]: https://github.com/igvteam/igv.js/wiki/Variant-Track
+[gnomad_mcr]: https://www.biorxiv.org/content/10.1101/2024.04.11.588920
+[reference_files]: https://github.com/Clinical-Genomics/reference-files/tree/master/rare-disease/region/missense_constraint
 [pext]: https://gnomad.broadinstitute.org/help/pext
