@@ -147,7 +147,7 @@ class InstituteVariantHandler:
             }
         return records
 
-    def institute_variants_query(self, variant_ids: List[str], query: dict) -> dict:
+    def institute_variants_query(self, variant_ids: list[str], query: dict) -> dict:
         """Build a query for causative or verified variants, from the filters on their pages.
 
         Args:
