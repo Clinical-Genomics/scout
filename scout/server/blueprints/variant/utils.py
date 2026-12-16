@@ -741,12 +741,17 @@ def associate_variant_genes_with_case_panels(case_obj: dict, variant_obj: dict) 
 
 
 def get_str_mc(variant_obj: dict) -> int | None:
-    """Return the called STR repeat count, preserving reference and missing calls.
+    """Return the called STR repeat count, preserving reference and missing calls."""
+    return get_str_mc_allele(variant_obj)[0]
+
+
+def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
+    """Return the called STR repeat count and the allele (REF or ALT sequence) it counts.
 
     If any sample has an alt call, return the largest alt repeat count among them (as Stranger
     uses the most severe count for STR_STATUS), falling back to the number in an ALT like
     '<STR25>'. Otherwise, if any sample has only reference alleles called (e.g. "0/0", or "0/."
-    on a decomposed row), return the reference repeat count.
+    on a decomposed row), return the reference repeat count, with the reference allele.
     """
     alt_samples = []
     ref_samples = []
@@ -760,20 +765,21 @@ def get_str_mc(variant_obj: dict) -> int | None:
         elif called:
             ref_samples.append(sample)
 
+    alternative = variant_obj.get("alternative")
     if alt_samples:
         alt_mcs = [sample["alt_mc"] for sample in alt_samples if sample.get("alt_mc") is not None]
         if alt_mcs:
-            return max(alt_mcs)
-        alt_num = re.search(r"\d+", variant_obj["alternative"])
-        return int(alt_num.group()) if alt_num else None
+            return max(alt_mcs), alternative
+        alt_num = re.search(r"\d+", alternative or "")
+        return (int(alt_num.group()) if alt_num else None), alternative
 
     if ref_samples:
         ref_mcs = [sample["ref_mc"] for sample in ref_samples if sample.get("ref_mc") is not None]
-        if ref_mcs:
-            return max(ref_mcs)
-        return variant_obj.get("str_ref")
+        ref_mc = max(ref_mcs) if ref_mcs else variant_obj.get("str_ref")
+        if ref_mc is not None:
+            return ref_mc, variant_obj.get("reference")
 
-    return None
+    return None, alternative
 
 
 def get_variant_genome_build(variant_obj: dict, case_obj: dict) -> str:
