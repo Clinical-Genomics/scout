@@ -6,7 +6,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [4.117.1]
 ### Fixed
-- Deploying the documentation to GitHub Pages from the release workflow, which needs the `github-pages` environment on the job (#6760)
+- Deploying the documentation to GitHub Pages from the release workflow, which needs the `github-pages` environment on the job (#6838)
 
 ## [4.117]
 ### Added
