@@ -63,6 +63,7 @@ def test_align_handler_custom_wig_track_settings():
         "name": "gnomAD pext Muscle - Skeletal",
         "type": "wig",
         "format": "bigwig",
+        "sourceType": "file",
         "build": "38",
         "url": "https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/Muscle_Skeletal.bw",
         "min": 0,
@@ -70,6 +71,8 @@ def test_align_handler_custom_wig_track_settings():
         "autoscale": False,
         "color": "rgb(0, 90, 160)",
         "height": 40,
+        "displayMode": "EXPANDED",
+        "visibilityWindow": 300000,
     }
 
     # WHEN initializing the app
@@ -77,5 +80,14 @@ def test_align_handler_custom_wig_track_settings():
 
     # THEN the track keeps its height, scale and color settings
     custom_track = config_igv_tracks.tracks["38"][0]
-    for key in ["height", "min", "max", "autoscale", "color"]:
+    for key in [
+        "height",
+        "min",
+        "max",
+        "autoscale",
+        "color",
+        "sourceType",
+        "displayMode",
+        "visibilityWindow",
+    ]:
         assert custom_track[key] == track[key]
