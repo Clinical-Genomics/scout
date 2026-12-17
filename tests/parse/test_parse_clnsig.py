@@ -1,5 +1,15 @@
+import pytest
+from cyvcf2 import VCF
+
 from scout.parse.variant import parse_variant
-from scout.parse.variant.clnsig import is_pathogenic, parse_clnsig, parse_clnsig_onc
+from scout.parse.variant.clnsig import (
+    is_pathogenic,
+    parse_clnsig,
+    parse_clnsig_conflicts,
+    parse_clnsig_onc,
+)
+from scout.parse.variant.headers import parse_vep_header
+from scout.parse.variant.transcript import parse_transcripts
 
 
 def test_parse_clnsig_onc(cyvcf2_variant):
@@ -296,6 +306,91 @@ def test_is_pathogenic_VEP97_conflicting(one_vep97_annotated_variant):
     assert pathogenic is True
 
 
+def test_is_pathogenic_VEP97_conflicting_vep_header(
+    one_vep97_annotated_variant, vep_97_annotated_variant_clinical_file
+):
+    """Test the load rule on a VEP 97 conflicting variant without CLNSIGCONF, reading the CSQ fields."""
+    ## GIVEN the VEP header of the file
+    vep_header = parse_vep_header(VCF(vep_97_annotated_variant_clinical_file))
+
+    ## WHEN checking if the conflicting variant should be loaded
+    ## THEN it is, since there is no breakdown of the conflict to tell otherwise
+    assert is_pathogenic(one_vep97_annotated_variant, vep_header=vep_header) is True
+
+
+@pytest.mark.parametrize(
+    "clnsigconf, loaded",
+    [
+        ("Pathogenic(1)|Benign(2)", True),
+        ("Likely_pathogenic(1)|Uncertain_significance(2)", True),
+        ("Uncertain_significance(1)|Benign(2)|Likely_benign(2)", True),
+        ("Benign(1)|Likely_benign(2)", False),
+        (None, True),
+    ],
+)
+def test_is_pathogenic_info_conflicts(cyvcf2_variant, clnsigconf, loaded):
+    """Test that ClinVar conflicts load only when a submission is P, LP or VUS."""
+    ## GIVEN a variant with a conflicting ClinVar classification in INFO
+    cyvcf2_variant.INFO["CLNVID"] = "12345"
+    cyvcf2_variant.INFO["CLNSIG"] = "Conflicting_classifications_of_pathogenicity"
+    if clnsigconf:
+        cyvcf2_variant.INFO["CLNSIGCONF"] = clnsigconf
+
+    ## WHEN checking if the variant should be loaded
+    ## THEN it is loaded only for conflicts including P, LP or VUS, or without a breakdown
+    assert is_pathogenic(cyvcf2_variant) is loaded
+
+
+CLINVAR_CSQ_HEADER = [
+    "CONSEQUENCE",
+    "AM_CLASS",
+    "CLINVAR",
+    "CLINVAR_CLNSIG",
+    "CLINVAR_CLNVID",
+    "CLINVAR_CLNREVSTAT",
+    "CLINVAR_CLNSIGCONF",
+]
+
+
+@pytest.mark.parametrize(
+    "clinvar_fields, loaded",
+    [
+        ("12345|Pathogenic|12345|criteria_provided&_single_submitter|", True),
+        (
+            "12345|Conflicting_classifications_of_pathogenicity|12345|"
+            "criteria_provided&_conflicting_classifications|"
+            "Likely_pathogenic_(1)&Uncertain_significance_(2)",
+            True,
+        ),
+        (
+            "12345|Conflicting_classifications_of_pathogenicity|12345|"
+            "criteria_provided&_conflicting_classifications|Benign_(1)&Likely_benign_(2)",
+            False,
+        ),
+        ("12345|Likely_benign|12345|criteria_provided&_single_submitter|", False),
+        ("||||", False),
+    ],
+)
+def test_is_pathogenic_vep_csq(cyvcf2_variant, clinvar_fields, loaded):
+    """Test the load rule on VEP CSQ ClinVar fields, not on other CSQ fields such as AlphaMissense."""
+    ## GIVEN a variant with VEP ClinVar annotations and an AlphaMissense likely_pathogenic class
+    cyvcf2_variant.INFO["CSQ"] = f"missense_variant|likely_pathogenic|{clinvar_fields}"
+
+    ## WHEN checking if the variant should be loaded, with the VEP header
+    ## THEN only the ClinVar fields decide
+    assert is_pathogenic(cyvcf2_variant, vep_header=CLINVAR_CSQ_HEADER) is loaded
+
+
+def test_is_pathogenic_csq_without_vep_header(cyvcf2_variant):
+    """Test that without a VEP header, any CSQ mentioning pathogenic loads the variant, as before."""
+    ## GIVEN a variant with a CSQ mentioning pathogenic outside of ClinVar
+    cyvcf2_variant.INFO["CSQ"] = "missense_variant|likely_pathogenic|||||"
+
+    ## WHEN checking without a VEP header
+    ## THEN the variant is loaded, since the fields can't be told apart
+    assert is_pathogenic(cyvcf2_variant) is True
+
+
 def test_parse_clinsig_vep97(one_vep97_annotated_variant, real_populated_database, case_obj):
     """Test Clinsig parsing in a VEP97 formatted VCF"""
 
@@ -350,3 +445,94 @@ def test_parse_clinsig_vep113_existing_variation(one_vep113_existing_variation_v
 
     # At least one of the clinvar annotations should have a review status
     assert any([clnsig.get("revstat") for clnsig in variant["clnsig"]]), "no revstat found"
+
+
+def test_parse_clnsig_conflicts_info(cyvcf2_variant):
+    """Test parsing the classifications behind a ClinVar conflict from the CLNSIGCONF INFO field."""
+
+    ## GIVEN a variant with a conflicting ClinVar classification, annotated in INFO
+    cyvcf2_variant.INFO["CLNSIG"] = "Conflicting_classifications_of_pathogenicity|other"
+    cyvcf2_variant.INFO["CLNSIGCONF"] = "Uncertain_significance(1)|Benign(2)|Likely_benign(2)"
+
+    ## WHEN parsing the conflicts
+    conflicts = parse_clnsig_conflicts(cyvcf2_variant)
+
+    ## THEN each submitted classification is stored with its count, coded as clnsig values
+    assert conflicts == [
+        {"value": 0, "count": 1},
+        {"value": 2, "count": 2},
+        {"value": 3, "count": 2},
+    ]
+
+
+def test_parse_clnsig_conflicts_low_penetrance(cyvcf2_variant):
+    """Test that low penetrance classifications count towards their main classification."""
+
+    ## GIVEN a conflict with both pathogenic and pathogenic, low penetrance submissions
+    cyvcf2_variant.INFO["CLNSIGCONF"] = (
+        "Pathogenic(2)|Pathogenic%2C_low_penetrance(1)|Uncertain_significance(1)"
+    )
+
+    ## WHEN parsing the conflicts
+    conflicts = parse_clnsig_conflicts(cyvcf2_variant)
+
+    ## THEN the pathogenic submissions are summed
+    assert conflicts == [{"value": 5, "count": 3}, {"value": 0, "count": 1}]
+
+
+def test_parse_clnsig_conflicts_vep_csq(cyvcf2_variant):
+    """Test parsing CLNSIGCONF from a VEP --custom ClinVar annotation in the CSQ field."""
+
+    ## GIVEN a CSQ entry with ClinVar annotated by VEP, as from nf-core/raredisease.
+    ## VEP turns both "|" and "," of the ClinVar values into "&".
+    csq_header = (
+        "Consequence|CLINVAR|CLINVAR_CLNSIG|CLINVAR_CLNVID|CLINVAR_CLNREVSTAT|CLINVAR_CLNSIGCONF"
+    )
+    csq_entry = (
+        "missense_variant|12345|Conflicting_classifications_of_pathogenicity|12345|"
+        "criteria_provided&_conflicting_classifications|"
+        "Likely_pathogenic&_low_penetrance_(1)&Uncertain_significance_(1)&Benign_(2)"
+    )
+    header = [word.upper() for word in csq_header.split("|")]
+    raw_transcripts = [dict(zip(header, entry.split("|"))) for entry in csq_entry.split(",")]
+
+    ## WHEN parsing the transcripts and then the conflicts
+    transcripts = list(parse_transcripts(raw_transcripts))
+    conflicts = parse_clnsig_conflicts(variant=cyvcf2_variant, transcripts=transcripts)
+
+    ## THEN the classifications are parsed, also the one split up by VEP
+    assert conflicts == [
+        {"value": 4, "count": 1},
+        {"value": 0, "count": 1},
+        {"value": 2, "count": 2},
+    ]
+
+
+def test_parse_clnsig_conflicts_missing(cyvcf2_variant):
+    """Test that variants without CLNSIGCONF get no conflicts."""
+
+    ## GIVEN a variant with a ClinVar classification but no CLNSIGCONF
+    cyvcf2_variant.INFO["CLNSIG"] = "Pathogenic"
+
+    ## WHEN parsing the conflicts
+    ## THEN nothing is returned
+    assert parse_clnsig_conflicts(cyvcf2_variant) == []
+
+
+def test_parse_variant_clnsig_conflicts(cyvcf2_variant, case_obj):
+    """Test that parse_variant adds the ClinVar conflicts to the parsed variant."""
+
+    ## GIVEN a variant with a conflicting ClinVar classification
+    cyvcf2_variant.INFO["CLNVID"] = "12345"
+    cyvcf2_variant.INFO["CLNSIG"] = "Conflicting_classifications_of_pathogenicity"
+    cyvcf2_variant.INFO["CLNSIGCONF"] = "Pathogenic(1)|Uncertain_significance(3)"
+
+    ## WHEN parsing the variant
+    parsed_variant = parse_variant(cyvcf2_variant, case_obj)
+
+    ## THEN the conflicts are stored next to the clnsig
+    assert parsed_variant["clnsig"][0]["value"] == "conflicting_classifications_of_pathogenicity"
+    assert parsed_variant["clnsig_conflicts"] == [
+        {"value": 5, "count": 1},
+        {"value": 0, "count": 3},
+    ]

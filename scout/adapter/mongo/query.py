@@ -356,7 +356,7 @@ class QueryHandler(object):
                     CLNSIG_NULL,
                 ]
             else:
-                mongo_query["clnsig"] = clinsign_filter["clnsig"]
+                mongo_query.update(clinsign_filter)
 
         # if chromosome coordinates exist in query, add them as first element of the mongo_query['$and']
         if coordinate_query:
@@ -410,7 +410,13 @@ class QueryHandler(object):
             mongo_query["samples"] = affected_query
 
     def set_and_get_clinsig_query(self, query: dict, mongo_query: dict) -> dict:
-        """Add clinsig filter values to the mongo query object. if clinvar_tag esists in query then only results with ClinVar annotation are returned."""
+        """Add clinsig filter values to the mongo query object. if clinvar_tag esists in query then only results with ClinVar annotation are returned.
+
+        With clinsig_conflicts, variants with conflicting ClinVar classifications also match when
+        one of the submitted classifications (clnsig_conflicts) is among the selected ones.
+        This applies to including searches only, and not the trusted revstat option, since
+        conflicts never have a trusted review status.
+        """
 
         clnsig_query = {"clnsig": {}}
 
@@ -449,6 +455,25 @@ class QueryHandler(object):
             mongo_query["clnsig"] = EXISTS_NOT_NULL  # Used when query has secondary terms
             clnsig_query["clnsig"]["$exists"] = True
             clnsig_query["clnsig"]["$ne"] = None
+
+        if (
+            query.get("clinsig")
+            and query.get("clinsig_conflicts") is True
+            and not query.get("clinsig_exclude")
+        ):
+            # Also match ClinVar conflicts with a submitted classification among the selected ones
+            clnsig_query = {
+                "$or": [
+                    clnsig_query,
+                    {
+                        "clnsig_conflicts": {
+                            "$elemMatch": {
+                                "value": {"$in": [int(item) for item in query["clinsig"]]}
+                            }
+                        }
+                    },
+                ]
+            }
 
         return clnsig_query
 

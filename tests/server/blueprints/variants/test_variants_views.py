@@ -108,6 +108,38 @@ def test_variants(app, institute_obj, case_obj):
         assert resp.status_code == 200
 
 
+def test_variants_clnsig_conflicts(app, institute_obj, case_obj):
+    """Test that the variants list shows the classifications behind a ClinVar conflict."""
+
+    # GIVEN SNVs with a conflicting ClinVar classification and its CLNSIGCONF breakdown
+    store.variant_collection.update_many(
+        {"case_id": case_obj["_id"], "category": "snv"},
+        {
+            "$set": {
+                "clnsig": [{"value": 8, "accession": 12345, "revstat": "criteria_provided"}],
+                "clnsig_conflicts": [{"value": 5, "count": 1}, {"value": 0, "count": 3}],
+            }
+        },
+    )
+
+    with app.test_client() as client:
+        # GIVEN that the user could be logged in
+        resp = client.get(url_for("auto_login"))
+        assert resp.status_code == 200
+
+        # WHEN accessing the variants page
+        resp = client.get(
+            url_for(
+                "variants.variants",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+            )
+        )
+        # THEN the ClinVar popover lists the conflicting classifications in short form
+        assert resp.status_code == 200
+        assert "P (1), VUS (3)" in resp.data.decode()
+
+
 def test_bulk_reset_dismiss_variants(app, institute_obj, case_obj, mocker, mock_redirect):
     """Test sending a GET request to reset all dismissed variants for a case"""
 

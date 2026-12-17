@@ -193,6 +193,7 @@ class FiltersForm(VariantFiltersForm):
     symbol_file = FileField("Symbol File")
 
     clinvar_trusted_revstat = BooleanField("CLINSIG Confident")
+    clinsig_conflicts = BooleanField("Include conflicts")
     spliceai_score = BetterDecimalField(
         "SpliceAI",
         validators=[

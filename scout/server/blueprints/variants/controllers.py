@@ -955,6 +955,8 @@ def _compound_follow_filter_clnsig(
     There are some filter options that are rather unique, like the ClinVar one.
 
     If prioritise_clinvar is checked, variants are currently never dismissed on ClinSig alone.
+    With clinsig_conflicts, ClinVar conflicts with a submission among the selected
+    classifications are kept, as in the variants query.
 
     Returns boolean, true if the compound was hidden.
     """
@@ -981,6 +983,11 @@ def _compound_follow_filter_clnsig(
                 if clnsig_value in query_rank or (
                     isinstance(clnsig_value, str) and str_re.match(clnsig_value)
                 ):
+                    return False
+
+        if query_form.get("clinsig_conflicts") and not query_form.get("clinsig_exclude"):
+            for conflict in compound_var_obj.get("clnsig_conflicts") or []:
+                if conflict.get("value") in query_rank:
                     return False
 
         compound["is_dismissed"] = True

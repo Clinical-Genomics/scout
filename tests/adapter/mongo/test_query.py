@@ -392,6 +392,94 @@ def test_build_clinsig_filter_exclude_status(adapter):
     assert clisig_signif_exclude_query in mongo_query["$or"]
 
 
+def test_build_clinsig_conflicts(adapter):
+    """Test that "Include conflicts" also matches conflicts with a submission among the selected terms."""
+
+    # GIVEN a ClinVar significance query with conflicts included
+    query = {"clinsig": [4, 5], "clinsig_conflicts": True}
+
+    # WHEN building the query
+    mongo_query = adapter.build_query(case_id="cust000", query=query)
+
+    # THEN variants match on their clnsig or on a submitted classification of a conflict
+    clnsig_branch, conflicts_branch = mongo_query["$or"]
+    assert "clnsig" in clnsig_branch
+    assert conflicts_branch == {"clnsig_conflicts": {"$elemMatch": {"value": {"$in": [4, 5]}}}}
+    assert "clnsig" not in mongo_query
+
+
+def test_build_clinsig_conflicts_exclude(adapter):
+    """Test that "Include conflicts" is not used together with Exclude."""
+
+    # GIVEN an excluding ClinVar significance query with conflicts included
+    query = {"clinsig": [4, 5], "clinsig_conflicts": True, "clinsig_exclude": True}
+
+    # WHEN building the query
+    mongo_query = adapter.build_query(case_id="cust000", query=query)
+
+    # THEN conflicts are not part of the query
+    assert "clnsig_conflicts" not in str(mongo_query)
+
+
+def test_clinsig_conflicts_clinical_filter(real_variant_database, case_obj):
+    """Test that the clinical filter settings return ClinVar conflicts with a P/LP submission."""
+    adapter = real_variant_database
+
+    # GIVEN a low ranked variant outside the other criteria, conflicting in ClinVar with a LP submission
+    region_annotations = ["exonic", "splicing"]
+    conflict_variant = adapter.variant_collection.find_one(
+        {"case_id": case_obj["_id"], "category": "snv", "variant_type": "clinical"}
+    )
+    adapter.variant_collection.update_one(
+        {"_id": conflict_variant["_id"]},
+        {
+            "$set": {
+                "genes.$[].region_annotation": "intronic",
+                "clnsig": [{"value": 8, "accession": 12345, "revstat": "criteria_provided"}],
+                "clnsig_conflicts": [{"value": 4, "count": 1}, {"value": 0, "count": 2}],
+            }
+        },
+    )
+    # GIVEN another such variant, conflicting between VUS and benign
+    vus_variant = adapter.variant_collection.find_one(
+        {
+            "case_id": case_obj["_id"],
+            "category": "snv",
+            "variant_type": "clinical",
+            "_id": {"$ne": conflict_variant["_id"]},
+        }
+    )
+    adapter.variant_collection.update_one(
+        {"_id": vus_variant["_id"]},
+        {
+            "$set": {
+                "genes.$[].region_annotation": "intronic",
+                "clnsig": [{"value": 8, "accession": 23456, "revstat": "criteria_provided"}],
+                "clnsig_conflicts": [{"value": 0, "count": 1}, {"value": 2, "count": 2}],
+            }
+        },
+    )
+
+    # GIVEN the ClinVar part of the clinical filter, with a region criterion
+    query = {
+        "region_annotations": region_annotations,
+        "clinsig": [4, 5],
+        "clinsig_conflicts": True,
+        "clinvar_trusted_revstat": True,
+        "prioritise_clinvar": True,
+    }
+
+    # WHEN filtering the case variants
+    variant_ids = {
+        variant["_id"]
+        for variant in adapter.variants(case_id=case_obj["_id"], nr_of_variants=-1, query=query)
+    }
+
+    # THEN the conflict with a LP submission is returned, the VUS/benign conflict is not
+    assert conflict_variant["_id"] in variant_ids
+    assert vus_variant["_id"] not in variant_ids
+
+
 def test_build_clinsig_filter(real_variant_database):
     """Test building a variants query with ClinVar status."""
     adapter = real_variant_database

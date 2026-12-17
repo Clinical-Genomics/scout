@@ -16,6 +16,11 @@ At the bottom of the list you will find a button to load the next batch of varia
 
 It's also possible to filter the variants using a number of different criteria. Open the filters panel by clicking the "filter" icon in the top right. Here you can fill in form and click "Filter variants" to update the list. This is also the place where you switch gene lists.
 
+For ClinVar, variants with conflicting classifications show the classifications submitted and their number, e.g. "VUS (1), B (2), LB (2)".
+With "Include conflicts" checked next to ClinVar significance, conflicting variants also match when one of the submitted classifications is
+among the selected ones. The clinical filter uses this to include conflicts with a pathogenic or likely pathogenic submission.
+This needs the conflicting classifications (`CLNSIGCONF`) to be annotated when the case is loaded.
+
 ### Hotkeys available on all variantS pages
 
 Some variants hotkeys are sensitive to which row you are currently hovering over.

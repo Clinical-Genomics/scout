@@ -404,7 +404,7 @@ class VariantLoader(object):
                     or (rank_score > rank_threshold)
                     or "M" in variant.CHROM
                     or category in ["str"]
-                    or is_pathogenic(variant)
+                    or is_pathogenic(variant, vep_header=vep_header)
                     or self._is_managed(
                         variant=variant,
                         category=category,

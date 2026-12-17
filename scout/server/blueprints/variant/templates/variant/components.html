@@ -17,7 +17,13 @@
       <tbody>
         {% for clinsig in variant.clinsig_human %}
           <tr>
-            <td>{{ clinsig.human }} {% if clinsig.low_penetrance %}(low penetrance){% endif %}</td>
+            <td>{{ clinsig.human }} {% if clinsig.low_penetrance %}(low penetrance){% endif %}
+              {% if clinsig.conflicts %}
+                <div class="text-muted" data-bs-toggle="tooltip" title="Classifications submitted to ClinVar (number of submissions)">
+                  {% for conflict in clinsig.conflicts %}{{ conflict.human }} ({{ conflict.count }}){% if not loop.last %}, {% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </td>
             {% if clinsig.accession %}
               <td><a href="{{ clinsig.link }}" target="_blank">{{ clinsig.accession }}</a></td>
             {% else %}

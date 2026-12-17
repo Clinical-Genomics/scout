@@ -116,6 +116,28 @@ The combined rank score for a variant. For exact info see [test][rank_score_test
 - Value: `Float` (0-1)
 - Tools: [genmod][genmod]
 
+### ClinVar ###
+
+#### ClinVar classification ####
+
+The germline classification of the variant in [ClinVar][clinvar], with its review status and Variation ID.
+
+- Key: `CLNSIG`, `CLNREVSTAT` and `CLNVID` in the `INFO` field, or `CLINVAR_CLNSIG`, `CLINVAR_CLNREVSTAT`
+	and `CLINVAR_CLNVID` in the VEP `CSQ` field (VEP `--custom` annotation with a ClinVar VCF, short name `CLINVAR`)
+- Value: `String`, e.g. `CLNSIG=Conflicting_classifications_of_pathogenicity`
+- Tools: [VEP][vep], [vcfanno][vcfanno]
+
+#### ClinVar conflicting classifications ####
+
+For a variant with conflicting classifications in ClinVar, the classifications submitted and the number of
+submissions for each. These are shown next to the conflicting classification on the variant page,
+and in short form (e.g. "VUS (1), B (2), LB (2)") in the variants list.
+
+- Key: `CLNSIGCONF` in the `INFO` field, or `CLINVAR_CLNSIGCONF` in the VEP `CSQ` field
+- Value: `String`, e.g. `CLNSIGCONF=Uncertain_significance(1)|Benign(2)|Likely_benign(2)`, or in the `CSQ` field
+	`Uncertain_significance_(1)&Benign_(2)&Likely_benign_(2)`
+- Tools: [VEP][vep], [vcfanno][vcfanno]
+
 ### Conservation ###
 
 #### Gerp ####
@@ -176,6 +198,7 @@ What variants is this variant in Autosomal Recessive Compound with?
 [sift]: http://sift.jcvi.org
 [polyphen]: http://genetics.bwh.harvard.edu/pph2/dokuwiki/
 [spliceai]: https://github.com/Illumina/SpliceAI
+[clinvar]: https://www.ncbi.nlm.nih.gov/clinvar/
 [jaganathan2019]: https://doi.org/10.1016/j.cell.2018.12.015
 
 [rank_score_test]: https://github.com/Clinical-Genomics/scout/blob/master/tests/parse/test_parse_rank_score.py
