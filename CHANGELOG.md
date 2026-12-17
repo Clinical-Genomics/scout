@@ -7,10 +7,10 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ## [unreleased]
 ### Added
 - Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
-- Parse ClinVar conflicting classifications (`CLNSIGCONF`, from `INFO` or the VEP `CSQ` field) and show the submitted classifications with their counts on the variant page and in the variants list ClinVar popover (#TBD)
-- "Include conflicts" option for the ClinVar significance filter, matching ClinVar conflicts on their submitted classifications; on in the SNV clinical filter, to include conflicts with a P/LP submission (#TBD)
+- Parse ClinVar conflicting classifications (`CLNSIGCONF`, from `INFO` or the VEP `CSQ` field) and show the submitted classifications with their counts on the variant page and in the variants list ClinVar popover (#6847)
+- "Include conflicts" option for the ClinVar significance filter, matching ClinVar conflicts on their submitted classifications; on in the SNV clinical filter, to include conflicts with a P/LP submission (#6847)
 ### Changed
-- Variants with conflicting ClinVar classifications are loaded regardless of rank score only when a submission is P, LP or VUS, or when `CLNSIGCONF` is missing; VEP CSQ ClinVar fields are read by name, so that e.g. AlphaMissense `likely_pathogenic` no longer loads a variant below the rank threshold (#TBD)
+- Variants with conflicting ClinVar classifications are loaded regardless of rank score only when a submission is P, LP or VUS, or when `CLNSIGCONF` is missing; VEP CSQ ClinVar fields are read by name, so that e.g. AlphaMissense `likely_pathogenic` no longer loads a variant below the rank threshold (#6847)
 
 ## [4.117.2]
 ### Fixed
