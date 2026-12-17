@@ -97,6 +97,20 @@ CUSTOM_IGV_TRACKS = [
 ]
 ```
 
+Custom tracks can also set IGV display options such as `displayMode` and `visibilityWindow`, as well as `sourceType`. For example, annotation tracks can use `"displayMode": "EXPANDED"` and `"visibilityWindow": 300000` to show expanded features when zoomed in to 300 kb or closer. Add these keys to an individual track; Scout passes them through to the IGV browser:
+```
+{
+    "name": "Display name of track",
+    "type": "annotation",
+    "format": "bigbed",
+    "build": "38",
+    "url": "https://example.org/track.bb",
+    "sourceType": "file",
+    "displayMode": "EXPANDED",
+    "visibilityWindow": 300000,
+}
+```
+
 [bam]: https://software.broadinstitute.org/software/igv/BAM
 [cram]: https://software.broadinstitute.org/software/igv/FileFormats/CRAM
 [igv]: https://github.com/igvteam/igv.js

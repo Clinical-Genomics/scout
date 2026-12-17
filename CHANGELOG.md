@@ -17,6 +17,14 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Log the connected MongoDB database name rather than the configured name, which environment overrides may supersede (#6776)
 - Fix authentication hook tests failing when Flask registers mock views (#6800)
 
+## [unreleased]
+### Added
+- Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
+
+## [4.117.2]
+### Fixed
+- Cancer SV variants page failing when a sample has a null genotype call (#6841)
+
 ## [4.117.1]
 ### Fixed
 - Deploying the documentation to GitHub Pages from the release workflow, which needs the `github-pages` environment on the job (#6838)
