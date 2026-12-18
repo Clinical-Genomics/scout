@@ -334,7 +334,8 @@ def variant(
     set_edge_genes(store, case_obj, variant_obj)
 
     # common motif count for STR variants
-    variant_obj["str_mc"] = get_str_mc(variant_obj)
+    if variant_obj.get("category") == "str":
+        variant_obj["str_mc"] = get_str_mc(variant_obj)
 
     # Add general variant links
     variant_obj.update(get_variant_links(institute_obj, variant_obj, int(genome_build)))
