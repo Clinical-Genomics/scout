@@ -27,3 +27,20 @@ Variants are added to the database in the following way:
 - The remaining variants are stored in loqusdb
 
 Each time the user looks at a variant scout will ask locusdb how many times it has been seen across *all* cases from all institutes (obs.), how many times it has been seen in a homozygous state (homo.) and how many cases these numbers are based on (tot.).
+
+# Keyboard shortcuts
+
+Press `?` on any page to list the keyboard shortcuts available there, or choose **Keyboard shortcuts** in the main menu (☰).
+Shortcuts are inactive while you type in a text field.
+
+| Page | Key | Action |
+|------|-----|--------|
+| All pages | `?` | Show the keyboard shortcuts |
+| Cases | `/` | Search cases |
+| Case | `s` | Open the clinical SNVs and indels (somatic SNVs for cancer cases) |
+| Case, variant | `c` | Write a comment |
+| Variant | `a` | Classify the variant with ACMG criteria (CNV criteria for copy number variants) |
+| Variant | `l` | Classify the variant with ClinGen-CGC-VICC criteria (cancer cases) |
+| Variant | `i` | Open the variant in IGV |
+
+The variants lists have their own [shortcuts](variants.md#keyboard-shortcuts-on-the-variants-pages).

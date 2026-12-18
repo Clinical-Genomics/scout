@@ -16,16 +16,25 @@ At the bottom of the list you will find a button to load the next batch of varia
 
 It's also possible to filter the variants using a number of different criteria. Open the filters panel by clicking the "filter" icon in the top right. Here you can fill in form and click "Filter variants" to update the list. This is also the place where you switch gene lists.
 
-### Hotkeys available on all variantS pages
+### Keyboard shortcuts on the variants pages
 
-Some variants hotkeys are sensitive to which row you are currently hovering over.
-- `d` for checking **D**ismiss checkbox on current row
-- `v` for opening a **V**ariant on current row (open the variant, typically in a new `_blank` tab)
-Others give you quick access to a given function.
+Press `?` to list the shortcuts available on the current page. They are inactive while you type in a text field.
+
+Some shortcuts act on the row the mouse pointer is over:
+
+- `d` toggle the **D**ismiss checkbox on the row
+- `v` open the **V**ariant on the row
+- `i` preview the variant on the row in a floating window: an **I**GV view centered on the variant, next to its genotype calls, predictions (SNVs) and frequencies. Drag the window by its header, resize it from its lower right corner, and close it with `Esc`. Available on the SNV, cancer, SV, MEI and STR variants pages, for cases with alignment files.
+
+Others give quick access to a given function:
+
 - `c` **C**linical filter
 - `f` **F**ilter variants
-- `g` focus input on the **G**ene symbol field, un-collapsing filter if needed
-- `b` toggle dismiss **B**ar
+- `g` focus the **G**ene symbol field, opening the filters if needed
+- `b` toggle the dismiss **B**ar
+- `n` / `p` **N**ext / **P**revious page of variants
+
+See [keyboard shortcuts](using-scout.md#keyboard-shortcuts) for the shortcuts on other pages.
 
 ----------
 
