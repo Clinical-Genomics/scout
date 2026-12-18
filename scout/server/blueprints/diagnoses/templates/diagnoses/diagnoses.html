@@ -4,6 +4,11 @@
 {% block css %}
 {{ super() }}
   {{ db_table_external_stylesheets() }}
+  <style>
+    /* Text of the link folding away numerous genes or HPO terms, kept out of the table content */
+    .fold-toggle::before { content: attr(data-more); }
+    .fold-toggle[aria-expanded="true"]::before { content: attr(data-less); }
+  </style>
 {% endblock %}
 
 {% block top_nav %}

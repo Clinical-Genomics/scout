@@ -7,6 +7,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ## [unreleased]
 ### Added
 - Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
+### Changed
+- Numerous genes or HPO terms of a diagnosis on the Diagnoses page are folded away behind a "+N more" link (#6842)
 
 ## [4.117.2]
 ### Fixed
