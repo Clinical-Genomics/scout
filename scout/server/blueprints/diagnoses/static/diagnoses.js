@@ -137,8 +137,8 @@ function createFoldToggle(containerElement, nrFolded) {
     toggle.setAttribute("role", "button")
     toggle.setAttribute("aria-expanded", "false")
     toggle.setAttribute("aria-label", `Show or hide ${nrFolded} more`)
-    toggle.setAttribute("data-more", `+${nrFolded} more`)
-    toggle.setAttribute("data-less", "show less")
+    toggle.dataset.more = `+${nrFolded} more`
+    toggle.dataset.less = "show less"
     toggle.className = "fold-toggle small text-nowrap"
     toggle.addEventListener("click", event => {
         event.preventDefault()
