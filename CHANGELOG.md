@@ -11,6 +11,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - "Include conflicts" option for the ClinVar significance filter, matching ClinVar conflicts on their submitted classifications; on in the SNV clinical filter, to include conflicts with a P/LP submission (#6847)
 ### Changed
 - Variants with conflicting ClinVar classifications are loaded regardless of rank score only when a submission is P, LP or VUS, or when `CLNSIGCONF` is missing; VEP CSQ ClinVar fields are read by name, so that e.g. AlphaMissense `likely_pathogenic` no longer loads a variant below the rank threshold (#6847)
+### Fixed
+- STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 
 ## [4.117.2]
 ### Fixed
