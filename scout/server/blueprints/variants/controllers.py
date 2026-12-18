@@ -1171,7 +1171,8 @@ def parse_variant(
         variant_obj["end_chrom"] = variant_obj["chromosome"]
 
     # common motif count for STR variants, and the allele it counts (REF for reference-only calls)
-    variant_obj["str_mc"], variant_obj["str_mc_allele"] = get_str_mc_allele(variant_obj)
+    if variant_obj.get("category") == "str":
+        variant_obj["str_mc"], variant_obj["str_mc_allele"] = get_str_mc_allele(variant_obj)
 
     # variant level links shown on variants page
     variant_obj["cosmic_links"] = cosmic_links(variant_obj)
