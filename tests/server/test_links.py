@@ -13,6 +13,8 @@ from scout.server.links import (
     disease_link,
     mutalyzer,
     mycancergenome,
+    panelapp_aus_gene,
+    panelapp_gene,
     snp_links,
     vutr,
 )
@@ -157,6 +159,22 @@ def test_mutalyzer_link(app):
     hgvs = "c.510G>T"
     link = mutalyzer(refseq, hgvs)
     assert link
+
+
+def test_panelapp_links():
+    """Test the PanelApp UK and Australia gene links"""
+    # GIVEN a gene symbol
+    hgnc_symbol = "AEBP1"
+
+    # WHEN creating the PanelApp links
+    # THEN each points to the gene in its own PanelApp instance
+    assert (
+        panelapp_gene(hgnc_symbol) == "https://panelapp.genomicsengland.co.uk/panels/entities/AEBP1"
+    )
+    assert panelapp_aus_gene(hgnc_symbol) == "https://panelapp-aus.org/panels/entities/AEBP1"
+
+    # THEN no link is created without a gene symbol
+    assert panelapp_aus_gene(None) is None
 
 
 def test_cbioportal_link():

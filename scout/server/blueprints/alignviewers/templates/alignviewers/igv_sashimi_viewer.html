@@ -37,7 +37,7 @@
           }
         }
     }
-    var geneTrack = getGeneTrack({{custom_tracks|safe}});
+    var geneTrack = getGeneTrack({{ custom_tracks|tojson }});
 
     document.addEventListener("DOMContentLoaded", function () {
       {% set counter = namespace(loop=0) %}

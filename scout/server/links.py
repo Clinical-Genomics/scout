@@ -82,6 +82,7 @@ def add_gene_links(
     gene_obj["stripy_link"] = stripy_gene(hgnc_symbol)
     gene_obj["gnomad_str_link"] = gnomad_str_gene(hgnc_symbol)
     gene_obj["panelapp_link"] = panelapp_gene(hgnc_symbol)
+    gene_obj["panelapp_aus_link"] = panelapp_aus_gene(hgnc_symbol)
     gene_obj["decipher_link"] = decipher_gene(hgnc_symbol)
     gene_obj["cancer_hotspots_link"] = cancer_hotspots_gene(hgnc_symbol)
     if institute:
@@ -106,6 +107,12 @@ def panelapp_gene(hgnc_symbol):
     if not hgnc_symbol:
         return None
     return link.format(hgnc_symbol)
+
+
+def panelapp_aus_gene(hgnc_symbol: str) -> str | None:
+    """Create link to the gene in PanelApp Australia."""
+    if hgnc_symbol:
+        return f"https://panelapp-aus.org/panels/entities/{hgnc_symbol}"
 
 
 def strchive_gene(hgnc_symbol):
