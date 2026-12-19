@@ -12,7 +12,6 @@ TEST_SUBPANEL = dict(
     updated=datetime.datetime.now(),
 )
 
-PHENOMODELS_REDIRECT_URL = "scout.server.blueprints.institutes.views.redirect"
 PHENOMODEL_URL = "phenomodels.phenomodel"
 PHENOMODEL_EDIT_URL = "phenomodels.phenomodel_edit"
 PHENOMODELS_CHECKBOX_EDIT_URL = "phenomodels.checkbox_edit"
@@ -46,10 +45,8 @@ def test_create_phenomodel(app, institute_obj):
         assert store.phenomodel_collection.find_one()
 
 
-def test_remove_phenomodel(app, institute_obj, mocker, mock_redirect):
+def test_remove_phenomodel(app, institute_obj):
     """Testing the endpoint to remove an existing phenotype model for an institute"""
-
-    mocker.patch(PHENOMODELS_REDIRECT_URL, return_value=mock_redirect)
 
     # GIVEN an institute with a phenotype model
     store.create_phenomodel(institute_obj["internal_id"], TEST_MODEL_NAME, TEST_MODEL_DESC)
@@ -96,10 +93,8 @@ def test_phenomodel_get(app, institute_obj):
         assert TEST_MODEL_NAME in str(resp.data)
 
 
-def test_phenomodel_lock(app, institute_obj, mocker, mock_redirect):
+def test_phenomodel_lock(app, institute_obj):
     """Test the endpoint to lock a phenomodel and make it editable only by admins"""
-
-    mocker.patch(PHENOMODELS_REDIRECT_URL, return_value=mock_redirect)
 
     # GIVEN an institute with a phenotype model
     store.create_phenomodel(institute_obj["internal_id"], TEST_MODEL_NAME, TEST_MODEL_DESC)
@@ -126,10 +121,8 @@ def test_phenomodel_lock(app, institute_obj, mocker, mock_redirect):
         assert locked_model["admins"] == [current_user.email] + admins
 
 
-def test_phenomodel_unlock(app, institute_obj, mocker, mock_redirect):
+def test_phenomodel_unlock(app, institute_obj):
     """Test the endpoint to unlock a phenomodel and make it editable only by all users"""
-
-    mocker.patch(PHENOMODELS_REDIRECT_URL, return_value=mock_redirect)
 
     # GIVEN an institute with phenotype model
     store.create_phenomodel(institute_obj["internal_id"], TEST_MODEL_NAME, TEST_MODEL_DESC)

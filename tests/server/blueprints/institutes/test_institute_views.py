@@ -1,11 +1,19 @@
 # -*- coding: utf-8 -*-
+import datetime
+from functools import partial
+
+import pytest
 from flask import url_for
+from werkzeug.datastructures import MultiDict
 
 from scout.constants.managed_variant import MANAGED_VARIANTS_INFILE_HEADER
+from scout.server.blueprints.institutes.controllers import institute_variants
+from scout.server.blueprints.institutes.forms import InstituteVariantsFilterForm
 from scout.server.extensions import store
 
 OVERVIEW_GENE_VARIANTS_ENDPOINT = "overview.gene_variants"
 VARIANT_ID = "4c7d5c70d955875504db72ef8e1abe77"
+OTHER_VARIANT_ID = "e24b65bf27feacec6a81c8e9e19bd5f1"
 
 
 def test_gene_variants(app, user_obj, institute_obj):
@@ -587,7 +595,7 @@ def test_causatives(app, user_obj, institute_obj, case_obj):
             url_for(
                 "overview.causatives",
                 institute_id=institute_obj["internal_id"],
-                query="17284 | POT1 (DKFZp586D211, hPot1, POT1)",
+                hgnc_symbols="POT1",
             )
         )
         # THEN it should return a page
@@ -653,6 +661,133 @@ def test_get_managed_infile(app, user_obj, institute_obj, case_obj):
             content[1]
             == f"{chrom};{start};{end};{ref};{alt};{category};{sub_category};{build};{link} (causatives,{inst},build{build});;{inst}"
         )
+
+
+def _mark_causatives(institute_obj: dict, case_obj: dict, user_obj: dict, variant_ids: list):
+    """Mark variants as causative in a case, in the given order."""
+    for variant_id in variant_ids:
+        variant_obj = store.variant(document_id=variant_id)
+        store.mark_causative(
+            institute=institute_obj,
+            case=store.case(case_id=case_obj["_id"]),
+            user=user_obj,
+            link=f"causative_var_link/{variant_id}",
+            variant=variant_obj,
+        )
+
+
+def test_institute_variants_pagination(app, user_obj, institute_obj, case_obj):
+    """Test paginating causatives, latest marked first, with who marked them."""
+
+    # GIVEN two variants marked causative, one after the other
+    _mark_causatives(institute_obj, case_obj, user_obj, [VARIANT_ID, OTHER_VARIANT_ID])
+
+    with app.test_request_context():
+        # GIVEN a filter form with default values
+        form = InstituteVariantsFilterForm(formdata=None)
+        assert form.validate()
+
+        # WHEN asking for the second page, with one variant per page
+        data = institute_variants(
+            store, "causatives", form, [institute_obj["_id"]], page=2, per_page=1
+        )
+
+    # THEN both variants are counted
+    assert data["result_size"] == 2
+    assert data["page"] == 2
+
+    # THEN the second page holds the variant marked first
+    assert [var["_id"] for var in data["variants"]] == [VARIANT_ID]
+
+    # THEN the variant is shown with the user who marked it and its case
+    variant = data["variants"][0]
+    assert variant["listing_event"]["user_name"] == user_obj["name"]
+    assert variant["case_obj"]["display_name"] == case_obj["display_name"]
+
+
+def test_causatives_filters(app, user_obj, institute_obj, case_obj):
+    """Test filtering causatives on case analysis type and the date they were marked."""
+
+    # GIVEN a causative variant
+    _mark_causatives(institute_obj, case_obj, user_obj, [VARIANT_ID])
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+        causatives_url = partial(
+            url_for, "overview.causatives", institute_id=institute_obj["internal_id"]
+        )
+
+        # WHEN asking for variants in cases of an analysis type the case has
+        case_analysis_type = case_obj["individuals"][0]["analysis_type"]
+        resp = client.get(causatives_url(analysis_type=case_analysis_type))
+        # THEN the variant is shown, with its marking user
+        assert resp.status_code == 200
+        assert VARIANT_ID in resp.get_data(as_text=True)
+        assert user_obj["name"] in resp.get_data(as_text=True)
+
+        # WHEN asking for variants in cases of another analysis type
+        other_type = "wgs-lr" if case_analysis_type != "wgs-lr" else "wes"
+        resp = client.get(causatives_url(analysis_type=other_type))
+        # THEN the variant is not shown
+        assert VARIANT_ID not in resp.get_data(as_text=True)
+
+        # WHEN asking for variants marked from tomorrow on
+        tomorrow = datetime.date.today() + datetime.timedelta(days=1)
+        resp = client.get(causatives_url(date_from=tomorrow.isoformat()))
+        # THEN the variant is not shown
+        assert VARIANT_ID not in resp.get_data(as_text=True)
+
+        # WHEN giving the same date in the compact YYMMDD format
+        resp = client.get(causatives_url(date_from=tomorrow.strftime("%y%m%d")))
+        # THEN it is understood the same way
+        assert resp.status_code == 200
+        assert VARIANT_ID not in resp.get_data(as_text=True)
+        assert "Not a valid date" not in resp.get_data(as_text=True)
+        # THEN the date is shown in ISO 8601 format in the filter form
+        assert f'value="{tomorrow.isoformat()}"' in resp.get_data(as_text=True)
+        # THEN as a text input, not a browser date input showing the locale's format
+        assert 'type="date"' not in resp.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("date_input", ["2026-01-02", "260102", "20260102"])
+def test_institute_variants_filter_form_dates(app, date_input):
+    """Test that ISO and compact YYMMDD and YYYYMMDD dates are read as the same date."""
+    with app.test_request_context():
+        # WHEN the filter form is given a date
+        form = InstituteVariantsFilterForm(formdata=MultiDict({"date_from": date_input}))
+        # THEN it is read as that date
+        assert form.date_from.data == datetime.date(2026, 1, 2)
+
+
+def test_verified_validation_filter(app, institute_obj, case_obj, user_obj):
+    """Test filtering verified variants on their verification status."""
+
+    # GIVEN a false positive variant
+    variant_obj = store.variant(document_id=VARIANT_ID)
+    store.validate(
+        institute=institute_obj,
+        case=case_obj,
+        user=user_obj,
+        link="link",
+        variant=variant_obj,
+        validate_type="False positive",
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN asking for true positives only
+        resp = client.get(
+            url_for(
+                "overview.verified",
+                institute_id=institute_obj["internal_id"],
+                validation="True positive",
+            )
+        )
+        # THEN the false positive is not shown, but counted in the verification stats
+        assert resp.status_code == 200
+        assert VARIANT_ID not in resp.get_data(as_text=True)
+        assert "FP:1" in resp.get_data(as_text=True)
 
 
 def test_gene_variants_filter(app, institute_obj, case_obj):

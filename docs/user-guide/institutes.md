@@ -14,7 +14,25 @@ Detailed information on institute settings is available on the [institute settin
 
 ## Causatives
 
-The causatives page lists all variants marked causative for the institutes cases. Use arrows to sort by column, and
-the buttons to copy a simplified version or export to Excel.
+The causatives page lists the variants marked causative, or partially causative, in the institute's cases. The list is
+paginated, 50 variants per page, and shows the latest first. Each variant shows when and by whom it was last marked
+causative.
+
+Filter the list with the form above it:
+
+- **Institutes**: users with access to several institutes can list variants from more than one at a time.
+- **Variant and case**: category (SNV, SV, STR, ...), clinical or research, analysis type of the case (WES, WGS,
+  WGS-LR, ...), case name, and genes given as HGNC symbols.
+- **Classification and follow-up**: ACMG classification, verification status, and the dates it was marked between,
+  given as YYYY-MM-DD (YYYYMMDD and YYMMDD also work).
+
+Admins can download all variants matching the filters, not only the current page, as a managed variants infile.
+
+## Verified
+
+The verified page lists variants with a verification (e.g. Sanger) status set, by default true and false positives.
+It has the same filters, pagination and exports as the causatives page, and shows when and by whom the verification
+status was last set. The bar above the list counts true positives, false positives and other statuses among the
+variants matching the filters other than verification status.
 
 

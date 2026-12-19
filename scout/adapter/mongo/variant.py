@@ -28,11 +28,13 @@ CASE_CAUSATIVES_PROJECTION = {
     "display_name": 1,
     "genome_build": 1,
     "individuals": 1,
+    "owner": 1,
     "partial_causatives": 1,
     "rank_model_version": 1,
     "status": 1,
     "sv_rank_model_version": 1,
     "tags": 1,
+    "track": 1,
 }
 
 
