@@ -267,6 +267,40 @@ def test_variant_summary_hgvs(app, institute_obj, case_obj):
         assert 'data-copy="NM_000059.4:c.29_31del"' in resp.data.decode()
 
 
+def test_variant_clnsig_conflicts(app, institute_obj, case_obj):
+    """Test that the variant page lists the classifications behind a ClinVar conflict."""
+
+    # GIVEN an SNV with a conflicting ClinVar classification and its CLNSIGCONF breakdown
+    variant = store.variant_collection.find_one({"case_id": case_obj["_id"], "category": "snv"})
+    store.variant_collection.update_one(
+        {"_id": variant["_id"]},
+        {
+            "$set": {
+                "clnsig": [{"value": 8, "accession": 12345, "revstat": "criteria_provided"}],
+                "clnsig_conflicts": [{"value": 5, "count": 1}, {"value": 0, "count": 3}],
+            }
+        },
+    )
+
+    with app.test_client() as client:
+        # GIVEN that the user could be logged in
+        resp = client.get(url_for("auto_login"))
+        assert resp.status_code == 200
+
+        # WHEN sending a request (GET) to the variant page
+        resp = client.get(
+            url_for(
+                "variant.variant",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+                variant_id=variant["_id"],
+            )
+        )
+        # THEN the ClinVar table lists the conflicting classifications with their counts
+        assert resp.status_code == 200
+        assert "Pathogenic (1), Uncertain significance (3)" in resp.data.decode()
+
+
 def test_variant_library_buttons(app, institute_obj, case_obj, monkeypatch):
     """Test that the variant page has Variant Library buttons for a listed institute on GRCh38."""
 

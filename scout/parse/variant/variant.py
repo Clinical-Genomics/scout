@@ -10,7 +10,7 @@ from scout.utils.convert import call_safe
 from scout.utils.dict_utils import remove_nonetype
 
 from .callers import parse_callers
-from .clnsig import parse_clnsig, parse_clnsig_onc
+from .clnsig import parse_clnsig, parse_clnsig_conflicts, parse_clnsig_onc
 from .compound import parse_compounds
 from .conservation import parse_conservations
 from .coordinates import parse_coordinates
@@ -700,6 +700,10 @@ def set_clnsig(parsed_variant, variant, parsed_transcripts):
     """
     clnsig_predictions = parse_clnsig(variant, transcripts=parsed_transcripts)
     parsed_variant["clnsig"] = clnsig_predictions
+
+    clnsig_conflicts = parse_clnsig_conflicts(variant, transcripts=parsed_transcripts)
+    if clnsig_conflicts:
+        parsed_variant["clnsig_conflicts"] = clnsig_conflicts
 
     clnsig_onco_predictions = parse_clnsig_onc(variant)
     if clnsig_onco_predictions:

@@ -221,6 +221,8 @@ def build_variant(
     link_gene_panels(variant_obj, gene_to_panels)
     add_clnsig_objects(variant_obj, variant.get("clnsig", []))
     add_clnsig_onc_objects(variant_obj, variant.get("clnsig_onc"))
+    if variant.get("clnsig_conflicts"):
+        variant_obj["clnsig_conflicts"] = variant["clnsig_conflicts"]
 
     add_callers(variant_obj, variant.get("callers", {}))
 

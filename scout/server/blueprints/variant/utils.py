@@ -6,7 +6,9 @@ from scout.constants import (
     ACMG_COMPLETE_MAP,
     CALLERS,
     CCV_COMPLETE_MAP,
+    CLINSIG_ABBREVIATIONS,
     CLINSIG_MAP,
+    CONFLICTING_CLINSIG,
     DISMISS_VARIANT_OPTIONS,
     VARIANT_FILTERS,
 )
@@ -638,6 +640,21 @@ def default_panels(store: MongoAdapter, case_obj: dict) -> list[dict]:
     return default_panels
 
 
+def clnsig_conflicts_human(clnsig_conflicts: list[dict]) -> list[dict]:
+    """Add readable names and short forms to the classifications behind a ClinVar conflict."""
+    return [
+        {
+            "value": conflict["value"],
+            "count": conflict["count"],
+            "human": CLINSIG_MAP.get(conflict["value"], "other"),
+            "abbreviation": CLINSIG_ABBREVIATIONS.get(
+                conflict["value"], CLINSIG_MAP.get(conflict["value"], "other")
+            ),
+        }
+        for conflict in clnsig_conflicts
+    ]
+
+
 def clinsig_human(variant_obj: dict, clnsig_key: str) -> dict:
     """Convert germline or oncogenicity evaluations stored in variant documents into human-readable classifications.
 
@@ -666,6 +683,16 @@ def clinsig_human(variant_obj: dict, clnsig_key: str) -> dict:
 
         clinsig_obj["human"] = human_str
         clinsig_obj["link"] = link.format(clinsig_obj["accession"])
+
+        if (
+            clnsig_key == "clnsig"
+            and variant_obj.get("clnsig_conflicts")
+            and (
+                clinsig_value == CONFLICTING_CLINSIG
+                or (isinstance(clinsig_value, str) and "conflicting" in clinsig_value)
+            )
+        ):
+            clinsig_obj["conflicts"] = clnsig_conflicts_human(variant_obj["clnsig_conflicts"])
 
         yield clinsig_obj
 

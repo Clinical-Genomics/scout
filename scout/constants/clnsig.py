@@ -16,6 +16,17 @@ CLINSIG_MAP = {
     255: "other",
 }
 
+# Short forms used when listing the classifications behind a ClinVar conflict (CLNSIGCONF)
+CLINSIG_ABBREVIATIONS = {
+    0: "VUS",
+    2: "B",
+    3: "LB",
+    4: "LP",
+    5: "P",
+}
+
+CONFLICTING_CLINSIG = 8
+
 REV_CLINSIG_MAP = {
     "other": 255,
     "not_provided": 1,
