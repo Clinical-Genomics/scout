@@ -243,6 +243,11 @@ def institute_variants_filter_form(
     selected = [inst_id for inst_id in form.institute.data or [] if inst_id in user_institute_ids]
     form.institute.data = selected or [institute_id]
 
+    panel_display_names = store.institutes_panel_display_names(form.institute.data)
+    form.gene_panels.choices = sorted(
+        panel_display_names.items(), key=lambda panel: panel[1].lower()
+    )
+
     return form, form.institute.data
 
 

@@ -42,6 +42,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Optional IGV tracks for missense interpretation: gnomAD missense constraint regions (v4.1.1 on GRCh38, v2.1.1 on GRCh37), coloured by the O/E cut-offs calibrated for ACMG PP2/BP1, and UniProt protein domains (#6835)
 - ACMG and CNV classification forms show a copyable summary of the classification and the selected criteria, updated live, e.g. `Pathogenic (PVS1, PS2_Moderate, PS3, PP3)` or `Likely Pathogenic, score 0.90 (2H 0.15, 3B 0.45, 4C 0.30)` (#6784)
 - Causatives and verified variants pages are paginated on the server, with full variant details fetched only for the variants shown. Filters for institutes, variant category, clinical or research, analysis type, case name, genes, ACMG classification, verification status and dates replace the table search, and each variant shows when and by whom it was marked causative or verified (#6830)
+- Score, annotation, inheritance model, variant quality, caller and gene panel filters on the causatives and verified variants pages (#6831)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
