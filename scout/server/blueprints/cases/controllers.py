@@ -88,10 +88,6 @@ from scout.utils.cnv_acmg import get_cnv_evaluation_summary, is_cnv_classificati
 LOG = logging.getLogger(__name__)
 
 STATUS_MAP = {"solved": "bg-success", "archived": "bg-warning"}
-JSON_HEADERS = {
-    "Content-type": "application/json; charset=utf-8",
-    "Accept": "text/json",
-}
 
 COVERAGE_REPORT_TIMEOUT = 20
 
