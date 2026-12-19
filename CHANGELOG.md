@@ -12,6 +12,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Variant preview from the variants lists: `1` on a row opens a floating window with a variant-centric IGV view of the case's alignments, next to the genotype calls, predictions and frequencies (#6855)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
+- Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
 - Variants list shortcuts `d` and `v` no longer fire while typing in a filter field (#6855)
 
 ## [4.117.2]
