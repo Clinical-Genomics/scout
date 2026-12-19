@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% from "cases/utils.html" import pretty_link_variant %}
-{% from "variant/acmg_summary.html" import classification_summary, classification_summary_script, reclassify_buttons %}
+{% from "classify/acmg_summary.html" import classification_summary, classification_summary_script, reclassify_buttons %}
 
 {% set read_only = evaluation and not edit %}
 
@@ -87,7 +87,7 @@
 
 {% block content_main %}
   <div class="container mt-3 mb-5 pb-5">
-    <form action="{{ url_for('variant.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" method="POST">
+    <form action="{{ url_for('classify.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" method="POST">
       <input type="hidden" name="classification_type" value="{{ classification_type }}">
       <div class="card mt-3">
         <div class="card-body">
@@ -102,7 +102,7 @@
                   <span class="btn btn-sm {{ 'btn-primary' if type_key == classification_type else 'btn-outline-secondary disabled' }}">{{ cnv_type.label }}</span>
                 {% else %}
                   <a class="btn btn-sm {{ 'btn-primary' if type_key == classification_type else 'btn-outline-primary' }}"
-                     href="{{ url_for('variant.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id, type=type_key) }}">{{ cnv_type.label }}</a>
+                     href="{{ url_for('classify.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id, type=type_key) }}">{{ cnv_type.label }}</a>
                 {% endif %}
               {% endfor %}
             </div>
@@ -116,7 +116,7 @@
             On case {{ case.display_name }}. Variant {{ pretty_link_variant(variant, case) }}.<br>
             By {{ evaluation.user_name }} on {{ evaluation.created_at.date() }}
             {% if not edit %}
-              <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ url_for('variant.evaluation', evaluation_id=evaluation._id, edit=True) }}">Edit</a>
+              <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ url_for('classify.evaluation', evaluation_id=evaluation._id, edit=True) }}">Edit</a>
             {% endif %}
           {% else %}
             <div class="small text-muted">
@@ -222,7 +222,7 @@
     const READ_ONLY = {{ (read_only and true or false)|tojson }};
     const CLASSIFICATION_LABELS = {{ ACMG_OPTIONS|map(attribute='label')|list|tojson }};
     const CLASSIFICATION_CODES = {{ ACMG_OPTIONS|map(attribute='code')|list|tojson }};
-    const CNV_ACMG_API = {{ url_for('variant.cnv_acmg')|tojson }};
+    const CNV_ACMG_API = {{ url_for('classify.cnv_acmg')|tojson }};
 
     function setCriterion(code, checked) {
       const checkbox = document.getElementById(`checkbox-${code}`);
