@@ -365,3 +365,64 @@ def test_set_common_tracks_missense_constraint_and_domains(app):
 
                 # AND their files can be fetched by the IGV browser
                 assert controllers.authorize_common_tracks(url)
+
+
+def test_get_preview_loci():
+    """Test the loci of the variant-centric IGV preview"""
+
+    # GIVEN a SNV
+    snv = {"position": 1000, "end": 1000, "category": "snv"}
+    # THEN the preview should show it with a few bases on each side
+    flank = controllers.PREVIEW_FLANK
+    assert controllers.get_preview_loci(snv, "1") == [f"chr1:{1000 - flank}-{1000 + flank}"]
+
+    # GIVEN a short deletion
+    short_sv = {"position": 1000, "end": 1500, "category": "sv"}
+    # THEN the preview should show the whole deletion
+    assert controllers.get_preview_loci(short_sv, "1") == [f"chr1:{1000 - flank}-{1500 + flank}"]
+
+    # GIVEN a long deletion
+    long_sv = {"position": 1000, "end": 100000, "category": "sv"}
+    # THEN the preview should show each breakpoint
+    bp_flank = controllers.PREVIEW_BREAKPOINT_FLANK
+    assert controllers.get_preview_loci(long_sv, "1") == [
+        f"chr1:{1000 - bp_flank}-{1000 + bp_flank}",
+        f"chr1:{100000 - bp_flank}-{100000 + bp_flank}",
+    ]
+
+    # GIVEN a translocation close to the chromosome start
+    bnd = {"position": 100, "end": 5000, "end_chrom": "MT", "category": "sv"}
+    # THEN the preview should show each breakpoint, on each chromosome, without negative coordinates
+    assert controllers.get_preview_loci(bnd, "2") == [
+        f"chr2:1-{100 + bp_flank}",
+        f"chrM:{5000 - bp_flank}-{5000 + bp_flank}",
+    ]
+
+
+def test_make_igv_preview_tracks(app, case_obj, variant_obj):
+    """Test the tracks of the variant-centric IGV preview"""
+
+    # GIVEN a user that is logged in the app
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # GIVEN a mitochondrial variant, and the case's alignment availability flag as set by the
+        # variant page controller
+        variant_obj["chromosome"] = "MT"
+        case_obj["bam_files"] = True
+
+        # WHEN making the preview tracks
+        display_obj = controllers.make_igv_preview_tracks(case_obj, variant_obj)
+
+        # THEN the locus should be centered on the variant
+        assert display_obj["loci"] == controllers.get_preview_loci(variant_obj, "M")
+        # THEN only the reference and gene tracks are shown besides the alignments
+        assert display_obj["reference_track"] == HUMAN_REFERENCE["38"]
+        assert [track["name"] for track in display_obj["custom_tracks"]] == ["Genes"]
+        # THEN every individual of the case should have a short alignment track
+        assert len(display_obj["sample_tracks"]) == 3
+        assert {track["height"] for track in display_obj["sample_tracks"]} == {
+            controllers.PREVIEW_ALIGNMENT_HEIGHT
+        }
+        # THEN the case object should be left as it was
+        assert case_obj["bam_files"] is True

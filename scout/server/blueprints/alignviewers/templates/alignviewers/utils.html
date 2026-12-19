@@ -12,3 +12,87 @@
   {% endif -%}
 {% endmacro -%}
 
+
+{#
+  Building blocks for igv.createBrowser options, shared by the full IGV page (igv_viewer.html) and the
+  variant preview (variant/variant_preview.html).
+#}
+
+{% macro igv_reference(reference_track, institute_id, case_display_name) %}
+  {
+      id: "{{ reference_track.id }}",
+      {% if reference_track.ucscID %}ucscID: "{{ reference_track.ucscID }}",{% endif %}
+      name: "{{ reference_track.name }}",
+      {{- get_custom_track_url("fastaURL", reference_track.fastaURL, institute_id, case_display_name) -}}
+      {{- get_custom_track_url("indexURL", reference_track.indexURL, institute_id, case_display_name) -}}
+      {{- get_custom_track_url("cytobandURL", reference_track.cytobandURL, institute_id, case_display_name) -}}
+      {{- get_custom_track_url("aliasURL", reference_track.aliasURL, institute_id, case_display_name) -}}
+      {%  if reference_track.height %}height: {{ reference_track.height }},{% endif %}
+      {% if reference_track.chromosomeOrder %}chromosomeOrder: "{{ reference_track.chromosomeOrder }}",{% endif %}
+  }
+{% endmacro %}
+
+{# Tracks common to all cases, such as Genes and ClinVar: one track object per item, each followed by a comma #}
+{% macro igv_common_tracks(custom_tracks) %}
+  {% for custTrack in custom_tracks %}
+      {
+          name: "{{ custTrack.name }}",
+          type: "{{ custTrack.type }}",
+          format: "{{ custTrack.format }}",
+          {% if custTrack.sourceType %}
+          sourceType: "{{ custTrack.sourceType }}",
+          {% endif %}
+          url: "{{ custTrack.url|replace('%2F','/') }}",
+          {% if custTrack.displayMode %}
+          displayMode: "{{ custTrack.displayMode }}",
+          {% endif %}
+          visibilityWindow: {{ custTrack.visibilityWindow }},
+          order: Number.MIN_VALUE,
+          {% if custTrack.height %}height: {{ custTrack.height }},{% endif %}
+          {% if custTrack.min is defined %}min: {{ custTrack.min|tojson }},{% endif %}
+          {% if custTrack.max is defined %}max: {{ custTrack.max|tojson }},{% endif %}
+          {% if custTrack.autoscale is defined %}autoscale: {{ custTrack.autoscale|tojson }},{% endif %}
+          {% if custTrack.color %}color: {{ custTrack.color|tojson }},{% endif %}
+          {% if custTrack.name == "Genes" %}
+              indexURL: "{{ custTrack.indexURL|replace('%2F','/') }}",
+          {% endif %}
+      },
+  {% endfor %}
+{% endmacro %}
+
+{# BAM/CRAM alignments of the case samples: one track object per sample, each followed by a comma #}
+{% macro igv_sample_tracks(sample_tracks, institute_id, case_display_name) %}
+  {% for track in sample_tracks %}
+  {
+    name: "{{ track.name }}",
+    type: "alignment",
+    url: "{{ url_for('alignviewers.remote_static', file=track.url, institute_id=institute_id, case_name=case_display_name) | safe }}",
+    indexURL: "{{ url_for('alignviewers.remote_static', file=track.indexURL, institute_id=institute_id, case_name=case_display_name) | safe }}",
+    sourceType: "file",
+    groupBy: "tag:HP",
+    showInsertionText: true,
+    showDeletionText: true,
+    showSoftClips: {{track.show_soft_clips | lower }},
+    format: "{{ track.format }}",
+    height: "{{track.height}}"
+  },
+  {% endfor %}
+{% endmacro %}
+
+{#
+  igv.js resets its styles with "all: initial", so its text takes the system color, which is white when a
+  page allows the dark color scheme (bootstrap_global.html does). Keep IGV light by adding a style to its
+  shadow root, as soon as igv.js attaches it. Call after igv.createBrowser on the given element id.
+#}
+{% macro igv_keep_light(element_id) %}
+  (function waitForIgvRoot(framesLeft) {
+    const shadowRoot = document.getElementById({{ element_id|tojson }}).shadowRoot;
+    if (shadowRoot) {
+      const style = document.createElement("style");
+      style.textContent = "div.igv-container { color-scheme: light; color: #000; }"; // beats igv.js own .igv-container rule
+      shadowRoot.append(style);
+    } else if (framesLeft > 0) {
+      requestAnimationFrame(() => waitForIgvRoot(framesLeft - 1));
+    }
+  })(600);
+{% endmacro %}

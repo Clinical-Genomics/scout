@@ -364,6 +364,31 @@ def test_case_custom_images(app, institute_obj, case_obj):
             assert bytes(f"{section_name}-accordion", "utf-8") in dta
 
 
+def test_case_keyboard_shortcuts(app, institute_obj, case_obj):
+    """Test that the case page loads the keyboard shortcuts and marks its own shortcuts"""
+    # GIVEN an initialized app
+    with app.test_client() as client:
+        # GIVEN that the user could be logged in
+        resp = client.get(url_for("auto_login"))
+        assert resp.status_code == 200
+
+        # WHEN case page is loaded
+        resp = client.get(
+            url_for(
+                "cases.case",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+            )
+        )
+        dta = resp.get_data(as_text=True)
+
+        # THEN the page should load the shortcut script, which lists them in a summary
+        assert "keyboard_shortcuts.js" in dta
+        # THEN the comment box and clinical SNVs button should have shortcuts
+        assert 'data-shortcut="c"' in dta
+        assert 'data-shortcut="s"' in dta
+
+
 def test_case_by_id(app, case_obj):
     """Test that cases can be retrieved using case_id only"""
     # GIVEN an initialized app

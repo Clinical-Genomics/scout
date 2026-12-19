@@ -269,7 +269,7 @@
     <div class="col-12 d-flex justify-content-center">
       <div class="btn-group" role="group">
         {% if case.vcf_files.vcf_snv %}
-          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}germline {% endif %}SNV and INDELs</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" {% if case.track != "cancer" %}data-shortcut="s" data-shortcut-description="Open clinical SNVs and indels"{% endif %} href="{{ url_for('variants.variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}germline {% endif %}SNV and INDELs</a>
         {% endif %}
         {% if case.vcf_files.vcf_sv %}
           <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}germline {% endif %}structural variants</a>
@@ -287,7 +287,7 @@
           <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('cases.bionano', institute_id=institute._id, case_name=case.display_name) }}">BioNano FSHD</a>
         {% endif %}
         {% if case.vcf_files.vcf_cancer %}
-          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}somatic {% endif %}SNV and INDELs</a>
+          <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" data-shortcut="s" data-shortcut-description="Open clinical somatic SNVs and indels" href="{{ url_for('variants.cancer_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}somatic {% endif %}SNV and INDELs</a>
         {% endif %}
         {% if case.vcf_files.vcf_cancer_sv %}
           <a target="_blank" rel="noopener" class="btn btn-dark btn-sm text-white" href="{{ url_for('variants.cancer_sv_variants', institute_id=institute._id, case_name=case.display_name, variant_type='clinical') }}">Clinical {% if case.track=="cancer" %}somatic {% endif %}structural variants</a>

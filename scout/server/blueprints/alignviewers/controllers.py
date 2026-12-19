@@ -301,6 +301,63 @@ def make_igv_tracks(
     return display_obj
 
 
+PREVIEW_FLANK = 20  # bases shown on each side of a small variant: wide enough to read the bases
+PREVIEW_BREAKPOINT_FLANK = 150  # bases shown on each side of each SV breakpoint
+PREVIEW_MAX_SPAN = 1000  # longer SVs are shown as one view per breakpoint
+PREVIEW_TRACK_NAMES = ["Genes"]
+PREVIEW_ALIGNMENT_HEIGHT = 250
+
+
+def get_preview_loci(variant_obj: dict, chromosome: str) -> list[str]:
+    """Return the loci for a variant-centric preview: the variant with a few bases on each side,
+    or one locus per breakpoint for SVs that span more than PREVIEW_MAX_SPAN or two chromosomes."""
+    start = variant_obj["position"]
+    end = variant_obj.get("end") or start
+    end_chromosome = get_display_chromosome(variant_obj.get("end_chrom") or chromosome)
+
+    if end_chromosome != chromosome or end - start > PREVIEW_MAX_SPAN:
+        return [
+            f"chr{chromosome}:{max(1, start - PREVIEW_BREAKPOINT_FLANK)}-{start + PREVIEW_BREAKPOINT_FLANK}",
+            f"chr{end_chromosome}:{max(1, end - PREVIEW_BREAKPOINT_FLANK)}-{end + PREVIEW_BREAKPOINT_FLANK}",
+        ]
+    return [f"chr{chromosome}:{max(1, start - PREVIEW_FLANK)}-{end + PREVIEW_FLANK}"]
+
+
+def make_igv_preview_tracks(case_obj: dict, variant_obj: dict) -> dict:
+    """Create the tracks for a variant-centric IGV preview, for a quick look at read support.
+
+    Compared to make_igv_tracks, the preview is centered tightly on the variant, has shorter
+    alignment tracks, shows only the samples of this case (not its case group), and only the
+    reference and gene tracks, so that it loads fast in a small window.
+    """
+    chromosome = get_display_chromosome(None, variant_obj)
+    display_build = get_display_build(case_obj, chromosome)
+
+    display_obj = {
+        "case_display_name": case_obj["display_name"],
+        "institute_id": case_obj["owner"],
+        "loci": get_preview_loci(variant_obj, chromosome),
+        "display_center_guide": True,
+    }
+
+    set_common_tracks(display_obj, display_build)
+    display_obj["custom_tracks"] = [
+        track for track in display_obj["custom_tracks"] if track["name"] in PREVIEW_TRACK_NAMES
+    ]
+
+    # A fresh case dict: the variant page controller has already set bam_files to a bool on case_obj
+    alignment_case = {
+        "display_name": case_obj["display_name"],
+        "individuals": case_obj.get("individuals", []),
+    }
+    case_append_alignments(alignment_case)
+    set_sample_tracks(display_obj, [alignment_case], chromosome)
+    for track in display_obj.get("sample_tracks", []):
+        track["height"] = PREVIEW_ALIGNMENT_HEIGHT
+
+    return display_obj
+
+
 def get_display_build(case_obj: dict, chromosome: str) -> str:
     """Set build for displaying alignments according to case genome build. Set to 38 if chromosome is M. Default to 37."""
 

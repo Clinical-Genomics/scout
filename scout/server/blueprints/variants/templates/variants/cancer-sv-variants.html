@@ -49,7 +49,7 @@
 {% endblock %}
 
 {% macro variant_row(variant) %}
-  <tr data-target="_blank" data-href="{{ variant_link_href(variant, institute, case) }}"
+  <tr data-target="_blank" data-href="{{ variant_link_href(variant, institute, case) }}" data-preview-href="{{ url_for('variant.variant_preview', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}"
   {% if variant.dismiss_variant %}
     class="dismiss">
   {% elif 'causatives' in case and variant._id in case.causatives %}

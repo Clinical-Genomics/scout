@@ -104,7 +104,7 @@
             <input type="hidden" name="link" value="{{ url_for('variant.variant', institute_id=institute._id, case_name=case.display_name, variant_id=variant_id) if variant_id else url_for('cases.case', institute_id=institute._id, case_name=case.display_name) }}">
             <div class="row">
               <div class="col">
-                <textarea class="form-control" name="content" data-bs-toggle="tooltip" title="Comments can be formatted with Markdown." placeholder="Leave a comment" ></textarea>
+                <textarea class="form-control" name="content" data-shortcut="c" data-shortcut-description="Write a comment" data-bs-toggle="tooltip" title="Comments can be formatted with Markdown." placeholder="Leave a comment" ></textarea>
               </div>
             </div>
             <div class="row mt-3">
