@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
+import json
+import re
+
 import responses
 from flask import url_for
 from flask_login import login_user
 
+from scout.constants.igv_tracks import PEXT_MEAN_TRACK_NAME
 from scout.server.app import create_app
 from scout.server.blueprints.login.models import LoginUser
 from scout.server.extensions import config_igv_tracks, store
@@ -226,3 +230,30 @@ def test_sashimi_igv(app, user_obj, case_obj, variant_obj, broad_ucsc_liftover_r
 
         # THEN the response should be a valid HTML page
         assert resp.status_code == 200
+
+
+def test_sashimi_igv_gene_tracks_are_json(app, case_obj):
+    """Test that the splice junction viewer passes the common tracks to JavaScript as JSON, so that
+    boolean track settings such as autoscale do not break the page"""
+
+    # GIVEN an initialized app
+    with app.test_client() as client:
+        # GIVEN that the user is logged in, with the default tracks, which include the gnomAD pext
+        # track with autoscale set to False
+        client.get(url_for("auto_login"))
+
+        # WHEN the splice junction viewer is opened from the case page
+        resp = client.get(
+            url_for(
+                "alignviewers.sashimi_igv",
+                institute_id=case_obj["owner"],
+                case_name=case_obj["display_name"],
+            )
+        )
+        assert resp.status_code == 200
+
+        # THEN the tracks given to getGeneTrack should be valid JSON, not Python literals
+        tracks_arg = re.search(r"getGeneTrack\((.*)\);", resp.get_data(as_text=True)).group(1)
+        tracks = json.loads(tracks_arg)
+        pext_track = next(track for track in tracks if track["name"] == PEXT_MEAN_TRACK_NAME)
+        assert pext_track["autoscale"] is False
