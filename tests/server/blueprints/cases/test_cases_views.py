@@ -384,9 +384,9 @@ def test_case_keyboard_shortcuts(app, institute_obj, case_obj):
 
         # THEN the page should load the shortcut script, which lists them in a summary
         assert "keyboard_shortcuts.js" in dta
-        # THEN the comment box and clinical SNVs button should have shortcuts
-        assert 'data-shortcut="c"' in dta
-        assert 'data-shortcut="s"' in dta
+        # THEN the comment box, variants buttons, case fields and viewers should have shortcuts
+        for key in ["c", "s", "v", "r", "e", "t", "g", "1", "2"]:
+            assert f'data-shortcut="{key}"' in dta
 
 
 def test_case_by_id(app, case_obj):

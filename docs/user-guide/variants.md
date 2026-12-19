@@ -24,7 +24,7 @@ Some shortcuts act on the row the mouse pointer is over:
 
 - `d` toggle the **D**ismiss checkbox on the row
 - `v` open the **V**ariant on the row
-- `i` preview the variant on the row in a floating window: an **I**GV view centered on the variant, next to its genotype calls, predictions (SNVs) and frequencies. Drag the window by its header, resize it from its lower right corner, and close it with `Esc`. Available on the SNV, cancer, SV, MEI and STR variants pages, for cases with alignment files.
+- `1` preview the variant on the row in a floating window: an IGV view centered on the variant, next to its genotype calls, predictions (SNVs) and frequencies. `1` over another row switches to that variant, and `1` elsewhere or `Esc` closes it. Drag the window by its header and resize it from its lower right corner. As on the case and variant pages, the number keys open genome viewers. Available on the SNV, cancer, SV, MEI and STR variants pages, for cases with alignment files.
 
 Others give quick access to a given function:
 
@@ -32,7 +32,7 @@ Others give quick access to a given function:
 - `f` **F**ilter variants
 - `g` focus the **G**ene symbol field, opening the filters if needed
 - `b` toggle the dismiss **B**ar
-- `n` / `p` **N**ext / **P**revious page of variants
+- `z` / `x` previous / next page of variants
 
 See [keyboard shortcuts](using-scout.md#keyboard-shortcuts) for the shortcuts on other pages.
 

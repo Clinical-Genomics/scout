@@ -2,8 +2,10 @@
 //
 // Shortcuts are registered in one of two ways, and the summary lists exactly what is registered:
 // - From a script: ScoutShortcuts.add("n", "Next page", handler)
-// - From markup: <a href="..." data-shortcut="i" data-shortcut-description="Open IGV">.
+// - From markup: <a href="..." data-shortcut="1" data-shortcut-description="Open IGV">.
+//   Separate alternative keys with a comma: data-shortcut="/,s".
 //   A link or button is clicked, a form field is focused. Disabled elements are skipped.
+//   A button opening a modal focuses the modal's first field, one opening a collapse scrolls to it.
 //
 // Bindings use Mousetrap, which ignores key presses while typing in a form field.
 
@@ -40,6 +42,24 @@ const ScoutShortcuts = (function () {
     );
   }
 
+  /** After a markup shortcut clicked a Bootstrap toggle, bring what it opened into reach. */
+  function revealToggleTarget(element) {
+    const selector = element.dataset.bsTarget || element.getAttribute("href");
+    const target = selector && selector.startsWith("#") ? document.querySelector(selector) : null;
+    if (target === null) {
+      return;
+    }
+    if (element.dataset.bsToggle === "modal") {
+      target.addEventListener(
+        "shown.bs.modal",
+        () => target.querySelector("textarea, input:not([type=hidden]), select")?.focus(),
+        { once: true },
+      );
+    } else if (element.dataset.bsToggle === "collapse") {
+      element.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }
+
   /** Register every element carrying a data-shortcut attribute. */
   function addFromMarkup() {
     document.querySelectorAll("[data-shortcut]").forEach((element) => {
@@ -48,12 +68,13 @@ const ScoutShortcuts = (function () {
       }
       const description =
         element.dataset.shortcutDescription || element.title || element.textContent.trim();
-      add(element.dataset.shortcut, description, function () {
+      add(element.dataset.shortcut.split(","), description, function () {
         if (element.matches("input, textarea, select")) {
           element.scrollIntoView({ block: "center" });
           element.focus();
         } else {
           element.click();
+          revealToggleTarget(element);
         }
         return false; // do not type the key into a field that just received focus
       });
@@ -65,6 +86,7 @@ const ScoutShortcuts = (function () {
     shift: "Shift",
     alt: "Alt",
     escape: "Esc",
+    space: "Space",
   };
 
   function keyElement(combination) {
@@ -73,9 +95,16 @@ const ScoutShortcuts = (function () {
       if (index > 0) {
         wrapper.append(" + ");
       }
-      const kbd = document.createElement("kbd");
-      kbd.textContent = KEY_LABELS[part] || part;
-      wrapper.append(kbd);
+      // Mousetrap binds an upper-case letter to Shift + letter
+      const labels = /^[A-Z]$/.test(part) ? [KEY_LABELS.shift, part] : [KEY_LABELS[part] || part];
+      labels.forEach((label, labelIndex) => {
+        if (labelIndex > 0) {
+          wrapper.append(" + ");
+        }
+        const kbd = document.createElement("kbd");
+        kbd.textContent = label;
+        wrapper.append(kbd);
+      });
     });
     return wrapper;
   }

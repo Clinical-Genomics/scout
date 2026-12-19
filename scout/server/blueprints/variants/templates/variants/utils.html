@@ -1536,10 +1536,19 @@
     window.ScoutVariantPreview = ScoutVariantPreview; // the preview page closes the panel on Escape
 
     if (document.querySelector("tr[data-preview-href]")) {
-      ScoutShortcuts.add("i", "Preview the variant under the mouse pointer: IGV, genotype calls, predictions", function() {
+      // "1" opens the IGV preview of the row under the mouse pointer, as "1" opens IGV on the case and variant pages.
+      // Pressed again it switches to another row's preview, or closes it over the same row or outside the rows.
+      let previewHref = null;
+      ScoutShortcuts.add("1", "Preview the variant under the mouse pointer: IGV, genotype calls, predictions. Press again to close", function() {
         const row = rowUnderMouse();
-        if (row && row.dataset.previewHref) {
-          ScoutVariantPreview.open(row.dataset.previewHref);
+        const href = row && row.dataset.previewHref ? row.dataset.previewHref : null;
+        if (ScoutVariantPreview.isOpen() && (href === null || href === previewHref)) {
+          ScoutVariantPreview.close();
+          return false;
+        }
+        if (href !== null) {
+          previewHref = href;
+          ScoutVariantPreview.open(href);
           return false;
         }
       });
@@ -1588,8 +1597,8 @@
     }
 
     if (document.querySelector('label[for^="paginate-"]')) {
-      addPageShortcut("n", "paginate-next", "Next page of variants");
-      addPageShortcut("p", "paginate-previous", "Previous page of variants");
+      addPageShortcut("x", "paginate-next", "Next page of variants");
+      addPageShortcut("z", "paginate-previous", "Previous page of variants");
     }
   </script>
 {% endmacro %}

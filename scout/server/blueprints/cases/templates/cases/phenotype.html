@@ -201,7 +201,7 @@
   <form method="POST" action="{{ url_for('cases.phenotypes', institute_id=institute._id, case_name=case.display_name) }}">
       <div class="row">
         <div class="col">
-          <input name="hpo_term" id="hpo_term" class="typeahead_hpo form-control" data-provide="typeahead" autocomplete="off" required placeholder="Search..." oninput="toggleClickableButtons('assign-phenotype-button', 'hpo_term');">
+          <input name="hpo_term" id="hpo_term" data-shortcut="t" data-shortcut-description="Search phenotype (HPO) terms to add" class="typeahead_hpo form-control" data-provide="typeahead" autocomplete="off" required placeholder="Search..." oninput="toggleClickableButtons('assign-phenotype-button', 'hpo_term');">
         </div>
         <div class="col">
           <select name="phenotype_inds" multiple data-live-search="true" class="selectpicker form-control" data-style="btn-secondary form-control">
@@ -273,7 +273,7 @@
             </div>
           </div>
           <div class="col-4">
-            <input name="genes" pattern="^[0-9]+\s*\|\s*.*" class="typeahead_gene form-control mb-1" data-provide="typeahead" autocomplete="off" placeholder="Search..." style="width:130px">
+            <input name="genes" data-shortcut="g" data-shortcut-description="Search for a gene to add to the dynamic panel" pattern="^[0-9]+\s*\|\s*.*" class="typeahead_gene form-control mb-1" data-provide="typeahead" autocomplete="off" placeholder="Search..." style="width:130px">
           </div>
           <div class="col-4">
             <button class="btn btn-secondary btn-sm" type="submit" name="action" value="ADDGENE">Add gene</button>

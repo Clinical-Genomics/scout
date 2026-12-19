@@ -67,9 +67,12 @@
       document.getElementById("preview-title").classList.add("d-none");
     }
 
-    // Escape closes the floating panel also when focus is inside this page
+    // Escape or "1" closes the floating panel also when focus is inside this page
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && window.parent !== window && window.parent.ScoutVariantPreview) {
+      const typing = event.target instanceof Element && event.target.matches("input, textarea, select, [contenteditable]");
+      const closeKey = event.key === "Escape" || (event.key === "1" && !typing);
+      if (closeKey && window.parent !== window && window.parent.ScoutVariantPreview) {
+        event.preventDefault();
         window.parent.ScoutVariantPreview.close();
       }
     });
