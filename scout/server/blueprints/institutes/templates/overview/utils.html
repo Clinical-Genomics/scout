@@ -551,6 +551,10 @@
       {{ form.validation(class="selectpicker", data_style="btn-secondary", title="Any") }}
     </div>
     <div class="col-6 col-md-2">
+      {{ form.clinvar.label(class="control-label d-block") }}
+      {{ form.clinvar(class="form-select") }}
+    </div>
+    <div class="col-6 col-md-2">
       {{ form.date_from.label(class="control-label d-block", text=date_label ~ " from") }}
       {{ form.date_from(class="form-control", placeholder="YYYY-MM-DD", data_bs_toggle="tooltip", title="YYYY-MM-DD, YYYYMMDD or YYMMDD") }}
     </div>
@@ -678,6 +682,7 @@
           <th>Case</th>
           <th>Analysis type</th>
           <th>Validated status</th>
+          <th data-bs-toggle='tooltip' data-bs-container='body' title="Variant added to a ClinVar submission, and the status of that submission">ClinVar</th>
           <th data-bs-toggle='tooltip' data-bs-container='body' title="{{ 'When, and by whom, the verification status was last set' if listing == 'verified' else 'When, and by whom, the variant was last marked causative' }}">{{ "Verified" if listing == "verified" else "Marked" }}</th>
         </tr>
       </thead>
@@ -803,6 +808,19 @@
                 <span class="badge {{ sanger_options.get(variant.validation, 'bg-secondary') }} me-1">
                   {{ variant.validation }}
                 </span>
+              {% endif %}
+            </td>
+            <td><!-- ClinVar -->
+              {% set clinvar = variant.clinvar_submission %}
+              {% if clinvar %}
+                {% set clinvar_page = 'clinvar.clinvar_onc_submissions' if clinvar.type == 'oncogenicity' else 'clinvar.clinvar_germline_submissions' %}
+                <a target="_blank" rel="noopener noreferrer" href="{{ url_for(clinvar_page, institute_id=case.owner) }}"
+                   class="badge text-decoration-none bg-{{ {'open': 'warning text-dark', 'submitted': 'success', 'closed': 'secondary'}.get(clinvar.status, 'dark') }}"
+                   data-bs-toggle="tooltip" title="In a {{ clinvar.type }} ClinVar submission ({{ clinvar.status }}{% if clinvar.updated_at %}, updated {{ clinvar.updated_at.strftime('%Y-%m-%d') }}{% endif %})">
+                  <em class="fas fa-database"></em> {{ clinvar.status }}
+                </a>
+              {% else %}
+                -
               {% endif %}
             </td>
             <td class="text-nowrap"><!-- Marked causative / verified -->

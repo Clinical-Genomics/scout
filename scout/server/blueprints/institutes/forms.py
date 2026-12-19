@@ -317,6 +317,11 @@ CALLER_CHOICES = sorted(
 )
 VALIDATION_CHOICES = [(status, status) for status in SANGER_OPTIONS]
 DEFAULT_VALIDATION = ["True positive", "False positive"]
+CLINVAR_CHOICES = [
+    ("", "Any"),
+    ("submitted", "In a ClinVar submission"),
+    ("not_submitted", "Not in a ClinVar submission"),
+]
 # ISO 8601 dates, shown as YYYY-MM-DD. Compact YYMMDD and YYYYMMDD are also accepted.
 # YYMMDD is tried first: strptime would read e.g. 261216 as %Y%m%d, year 2612, January 6.
 DATE_INPUT_FORMATS = ["%Y-%m-%d", "%y%m%d", "%Y%m%d"]
@@ -367,6 +372,7 @@ class InstituteVariantsFilterForm(FlaskForm):
 
     acmg_classification = SelectMultipleField("ACMG", choices=ACMG_CHOICES)
     validation = SelectMultipleField("Verification", choices=VALIDATION_CHOICES)
+    clinvar = SelectField("ClinVar", choices=CLINVAR_CHOICES, default="")
     date_from = IsoDateField(
         "Date from", format=DATE_INPUT_FORMATS, validators=[validators.Optional()]
     )

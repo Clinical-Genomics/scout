@@ -1,3 +1,6 @@
+import datetime
+
+
 def test_clinvar_variant_submitter(adapter, institute_obj, case_obj, variant_obj, user_obj):
     """Test the function that returns the name of the user which added a specific variant to a submission."""
 
@@ -24,3 +27,35 @@ def test_clinvar_variant_submitter(adapter, institute_obj, case_obj, variant_obj
         )
         == user_obj["name"]
     )
+
+
+def test_variants_clinvar_status(adapter):
+    """Test finding the ClinVar submissions variants were added to."""
+
+    # GIVEN a germline and an oncogenicity submission with a variant each
+    adapter.clinvar_submission_collection.insert_many(
+        [
+            {
+                "type": "germline",
+                "status": "submitted",
+                "created_at": datetime.datetime(2026, 1, 1),
+                "germlineSubmission": [{"variant_id": "germline_var", "case_id": "case_1"}],
+            },
+            {
+                "type": "oncogenicity",
+                "status": "open",
+                "created_at": datetime.datetime(2026, 2, 1),
+                "oncogenicitySubmission": [{"variant_id": "onc_var", "case_id": "case_1"}],
+            },
+        ]
+    )
+
+    # WHEN asking for the ClinVar status of these and another variant
+    statuses = adapter.variants_clinvar_status(["germline_var", "onc_var", "not_submitted"])
+
+    # THEN the submitted variants are returned with their submission type and status
+    assert statuses["germline_var"]["type"] == "germline"
+    assert statuses["germline_var"]["status"] == "submitted"
+    assert statuses["onc_var"]["type"] == "oncogenicity"
+    assert statuses["onc_var"]["status"] == "open"
+    assert "not_submitted" not in statuses

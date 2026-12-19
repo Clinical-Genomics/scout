@@ -706,9 +706,9 @@ def test_institute_variants_pagination(app, user_obj, institute_obj, case_obj):
 
 
 def test_causatives_filters(app, user_obj, institute_obj, case_obj):
-    """Test filtering causatives on case analysis type and the date they were marked."""
+    """Test filtering causatives on the ClinVar status and the date they were marked."""
 
-    # GIVEN a causative variant
+    # GIVEN a causative variant not included in any ClinVar submission
     _mark_causatives(institute_obj, case_obj, user_obj, [VARIANT_ID])
 
     with app.test_client() as client:
@@ -717,13 +717,24 @@ def test_causatives_filters(app, user_obj, institute_obj, case_obj):
             url_for, "overview.causatives", institute_id=institute_obj["internal_id"]
         )
 
-        # WHEN asking for variants in cases of an analysis type the case has
-        case_analysis_type = case_obj["individuals"][0]["analysis_type"]
-        resp = client.get(causatives_url(analysis_type=case_analysis_type))
+        # WHEN asking for variants not in a ClinVar submission
+        resp = client.get(causatives_url(clinvar="not_submitted"))
         # THEN the variant is shown, with its marking user
         assert resp.status_code == 200
         assert VARIANT_ID in resp.get_data(as_text=True)
         assert user_obj["name"] in resp.get_data(as_text=True)
+
+        # WHEN asking for variants in a ClinVar submission
+        resp = client.get(causatives_url(clinvar="submitted"))
+        # THEN the variant is not shown
+        assert resp.status_code == 200
+        assert VARIANT_ID not in resp.get_data(as_text=True)
+
+        # WHEN asking for variants in cases of an analysis type the case has
+        case_analysis_type = case_obj["individuals"][0]["analysis_type"]
+        resp = client.get(causatives_url(analysis_type=case_analysis_type))
+        # THEN the variant is shown
+        assert VARIANT_ID in resp.get_data(as_text=True)
 
         # WHEN asking for variants in cases of another analysis type
         other_type = "wgs-lr" if case_analysis_type != "wgs-lr" else "wes"
