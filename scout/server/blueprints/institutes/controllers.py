@@ -134,7 +134,7 @@ def verified_stats(institute_id, verified_vars):
         else:
             false_pos += 1
 
-    n_validations_ordered = len(list(store.validations_ordered(institute_id)))
+    n_validations_ordered = len(store.institute_verified_records([institute_id]))
     return true_pos, false_pos, n_validations_ordered - (true_pos + false_pos)
 
 
