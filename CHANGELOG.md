@@ -8,11 +8,15 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Added
 - Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
 - Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
+- Dashboard time period filter and a case flow chart: cases loaded, first assigned, solved and archived (also cumulative), the outcome of the cases loaded each period (solved, archived, open and assigned, or never assigned), and the days until first assignment and until solved or archived, per month or year (#PR)
 ### Changed
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
+- Faster dashboard: case statistics are counted in a single database aggregation, and the case search query is built once (#PR)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
+- Dashboard showed statistics for an institute the user can't access, after the warning (#PR)
+- Dashboard case statistics bar chart skipped every other label, so bars were next to the wrong labels (#PR)
 
 ## [4.117.2]
 ### Fixed

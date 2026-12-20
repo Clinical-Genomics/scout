@@ -30,3 +30,40 @@ def test_dashboard(app, user_obj, institute_obj):
 
         # THEN it should return a page
         assert resp.status_code == 200
+
+
+def test_dashboard_case_flow(app, institute_obj):
+    """Test the dashboard page with statistics for a time period."""
+
+    # GIVEN an initialized client with a logged user
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN searching the cases of an institute loaded during the last 12 months
+        resp = client.post(
+            url_for("dashboard.index"),
+            data={"search_institute": institute_obj["internal_id"], "search_period": "12"},
+        )
+
+        # THEN the page shows the case flow and the case statistics
+        assert resp.status_code == 200
+        html = resp.data.decode()
+        assert "Case flow" in html
+        assert "last 12 months" in html
+        assert 'id="ngsType"' in html
+
+
+def test_dashboard_forbidden_institute(app):
+    """Test that the dashboard doesn't show statistics of institutes the user can't access."""
+
+    # GIVEN an initialized client with a logged user
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN searching the cases of another institute
+        resp = client.post(url_for("dashboard.index"), data={"search_institute": "cust999"})
+
+        # THEN no statistics are shown
+        assert resp.status_code == 200
+        assert "Case flow" not in resp.data.decode()
+        assert 'id="ngsType"' not in resp.data.decode()

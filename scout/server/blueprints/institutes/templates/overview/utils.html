@@ -19,6 +19,12 @@
             {{ form.search_institute.label(class="form-label") }}
             {{ form.search_institute(class="form-control") }}
         </div>
+        {% if form.search_period %}
+          <div class="col-md-2 mb-3" data-bs-toggle="tooltip" title="Statistics include the cases loaded during this period. The case flow chart shows cases loaded, solved and archived during it.">
+              {{ form.search_period.label(class="form-label") }}
+              {{ form.search_period(class="form-control") }}
+          </div>
+        {% endif %}
       {% endif %}
         <div class="col-md-2 mb-3">
             {{ form.case.label(class="form-label") }}

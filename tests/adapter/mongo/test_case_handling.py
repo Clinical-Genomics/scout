@@ -1,3 +1,4 @@
+import datetime
 import logging
 from typing import Any
 
@@ -705,3 +706,46 @@ def test_update_caseid(adapter, mocker, case_obj, variant_obj):
 
     # AND new case should be inserted
     adapter.case_collection.insert_one.assert_called_with(new_case)
+
+
+def test_case_stats(real_adapter, case_obj):
+    """Test counting cases, their individuals and tags in one aggregation."""
+
+    # GIVEN a database with a trio case without phenotype terms or tags
+    adapter = real_adapter
+    case_obj["created_at"] = datetime.datetime(2026, 5, 3)
+    case_obj["phenotype_terms"] = []
+    case_obj["tags"] = []
+    adapter.case_collection.insert_one(copy.deepcopy(case_obj))
+
+    # GIVEN a single case with a causative, a phenotype and a status tag
+    single_case = copy.deepcopy(case_obj)
+    single_case["_id"] = "single_case"
+    single_case["individuals"] = single_case["individuals"][:1]
+    single_case["created_at"] = datetime.datetime(2026, 6, 1)
+    single_case["causatives"] = ["a_variant"]
+    single_case["phenotype_terms"] = [{"phenotype_id": "HP:0000001", "feature": "All"}]
+    single_case["tags"] = ["provisional"]
+    single_case["status"] = "solved"
+    adapter.case_collection.insert_one(single_case)
+
+    # WHEN counting the cases of the institute
+    stats = adapter.case_stats({"owner": case_obj["owner"]}, tags=["provisional", "diagnostic"])
+
+    # THEN all cases and individuals are counted
+    assert stats["total"] == 2
+    assert stats["statuses"] == {case_obj["status"]: 1, "solved": 1}
+    assert sum(stats["analysis_types"].values()) == len(case_obj["individuals"]) + 1
+    assert stats["pedigree_sizes"] == {3: 1, 1: 1}
+    # THEN the cases with phenotypes, causatives and tags are counted
+    assert stats["with"]["phenotype"] == 1
+    assert stats["with"]["causative"] == 1
+    assert stats["with"]["tagged"] == 1
+    assert stats["tags"] == {"provisional": 1, "diagnostic": 0}
+
+
+def test_case_stats_no_cases(real_adapter):
+    """Test counting cases when no case matches the query."""
+    stats = real_adapter.case_stats({"owner": "no_such_institute"}, tags=["provisional"])
+    assert stats["total"] == 0
+    assert stats["tags"] == {"provisional": 0}

@@ -567,6 +567,91 @@ class CaseHandler(object):
 
         return self.case_collection.find(query, projection).sort("updated_at", -1)
 
+    def case_stats(self, query: dict[str, Any], tags: list[str]) -> dict[str, Any]:
+        """Count the cases matching a query, in one aggregation run by the database.
+
+        Args:
+            query: a case query, for instance built by `cases(..., yield_query=True)`
+            tags: case status tags to count cases for
+
+        Returns:
+            A dictionary with these keys:
+            - total: number of matching cases
+            - statuses: {status: number of cases}
+            - analysis_types: {analysis type: number of individuals}
+            - pedigree_sizes: {number of individuals, capped at 4: number of cases}
+            - with: {"phenotype", "causative", "pinned", "cohort" or "tagged": number of cases
+              with at least one phenotype term, causative, pinned variant, cohort or status tag}
+            - tags: {tag: number of cases with that status tag}
+        """
+
+        def count_non_empty(field: str) -> dict:
+            """Count the documents where an array field has at least one element."""
+            return {"$sum": {"$cond": [{"$gt": [{"$size": {"$ifNull": [field, []]}}, 0]}, 1, 0]}}
+
+        def count_tag(tag: str) -> dict:
+            """Count the documents with a given status tag."""
+            return {"$sum": {"$cond": [{"$in": [tag, {"$ifNull": ["$tags", []]}]}, 1, 0]}}
+
+        overview_group = {
+            "_id": None,
+            "total": {"$sum": 1},
+            "phenotype": count_non_empty("$phenotype_terms"),
+            "causative": count_non_empty("$causatives"),
+            "pinned": count_non_empty("$suspects"),
+            "cohort": count_non_empty("$cohorts"),
+            "tagged": count_non_empty("$tags"),
+        }
+        for tag in tags:
+            overview_group[f"tag_{tag}"] = count_tag(tag)
+
+        pipeline = [
+            {"$match": query},
+            {
+                "$facet": {
+                    "overview": [{"$group": overview_group}],
+                    "statuses": [{"$group": {"_id": "$status", "count": {"$sum": 1}}}],
+                    "analysis_types": [
+                        {"$unwind": "$individuals"},
+                        {"$group": {"_id": "$individuals.analysis_type", "count": {"$sum": 1}}},
+                    ],
+                    "pedigree_sizes": [
+                        {
+                            "$group": {
+                                "_id": {"$min": [{"$size": {"$ifNull": ["$individuals", []]}}, 4]},
+                                "count": {"$sum": 1},
+                            }
+                        }
+                    ],
+                }
+            },
+        ]
+        result = next(self.case_collection.aggregate(pipeline))
+
+        def as_dict(facet: str) -> dict:
+            return {group["_id"]: group["count"] for group in result[facet]}
+
+        overview = result["overview"][0] if result["overview"] else {}
+        return {
+            "total": overview.get("total", 0),
+            "statuses": as_dict("statuses"),
+            "analysis_types": as_dict("analysis_types"),
+            "pedigree_sizes": as_dict("pedigree_sizes"),
+            "with": {
+                key: overview.get(key, 0)
+                for key in ("phenotype", "causative", "pinned", "cohort", "tagged")
+            },
+            "tags": {tag: overview.get(f"tag_{tag}", 0) for tag in tags},
+        }
+
+    def case_milestones(self, query: dict[str, Any]) -> pymongo.cursor.Cursor:
+        """Return the _id, owner, status and load date of the cases matching a query, unsorted.
+
+        Args:
+            query: a case query, for instance built by `cases(..., yield_query=True)`
+        """
+        return self.case_collection.find(query, {"owner": 1, "status": 1, "created_at": 1})
+
     def is_pheno_similarity_query(self, name_query: ImmutableMultiDict) -> bool:
         """Return True if the user query contains 'similar_case' or 'similar_pheno' fields."""
         similar_pheno_keys = ["similar_case", "similar_pheno"]

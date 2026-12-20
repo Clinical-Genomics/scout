@@ -709,3 +709,65 @@ def test_update_case_group(adapter, institute_obj, case_obj, user_obj):
     assert updated_case["group"] == group_ids
     # THEN an event should have been created
     assert sum(1 for _ in adapter.event_collection.find()) == 1
+
+
+def test_latest_status_change_dates(real_adapter, institute_obj, case_obj, user_obj):
+    """Test finding when cases were last set to solved or archived."""
+
+    # GIVEN a case that was set to solved and later archived
+    adapter = real_adapter
+    adapter.case_collection.insert_one(case_obj)
+    adapter.update_status(institute_obj, case_obj, user_obj, "solved", "link")
+    adapter.archive_case(institute_obj, case_obj, user_obj, "link")
+    # GIVEN a synopsis update, which doesn't change the status
+    adapter.update_synopsis(institute_obj, case_obj, user_obj, "link", content="text")
+
+    # GIVEN that the status update happened a year ago
+    a_year_ago = datetime.datetime.now() - datetime.timedelta(days=365)
+    adapter.event_collection.update_one({"verb": "status"}, {"$set": {"created_at": a_year_ago}})
+    archive_date = adapter.event_collection.find_one({"verb": "archive"})["created_at"]
+
+    # WHEN retrieving the dates of the latest status changes
+    dates = adapter.latest_status_change_dates(institute_ids=[case_obj["owner"]])
+
+    # THEN the case was last solved by the status update and archived by the archive event
+    assert dates[case_obj["_id"]]["solved"] < archive_date
+    assert dates[case_obj["_id"]]["archived"] == archive_date
+
+    # WHEN retrieving only events of the last month
+    since = datetime.datetime.now() - datetime.timedelta(days=30)
+    dates = adapter.latest_status_change_dates(
+        institute_ids=[case_obj["owner"]], case_ids=[case_obj["_id"]], since=since
+    )
+
+    # THEN only the archive event is used
+    assert dates[case_obj["_id"]] == {"solved": None, "archived": archive_date}
+
+    # WHEN retrieving dates for another case, or another institute
+    # THEN nothing is returned
+    assert adapter.latest_status_change_dates([case_obj["owner"]], case_ids=["other"]) == {}
+    assert adapter.latest_status_change_dates(["other_institute"]) == {}
+
+
+def test_first_case_event_dates(real_adapter, institute_obj, case_obj, user_obj):
+    """Test finding when cases were first assigned."""
+
+    # GIVEN a case that was assigned twice
+    adapter = real_adapter
+    adapter.case_collection.insert_one(case_obj)
+    adapter.assign(institute_obj, case_obj, user_obj, "link")
+    adapter.assign(institute_obj, case_obj, user_obj, "link")
+    first = min(event["created_at"] for event in adapter.event_collection.find({"verb": "assign"}))
+
+    # WHEN retrieving the first assignment of the cases of the institute
+    dates = adapter.first_case_event_dates("case", "assign", institute_ids=[case_obj["owner"]])
+
+    # THEN the date of the first assignment is returned
+    assert dates == {case_obj["_id"]: first}
+
+    # WHEN restricting the search to another case
+    # THEN nothing is returned
+    assert (
+        adapter.first_case_event_dates("case", "assign", [case_obj["owner"]], case_ids=["other"])
+        == {}
+    )
