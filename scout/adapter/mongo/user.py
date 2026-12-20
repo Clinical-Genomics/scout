@@ -87,6 +87,19 @@ class UserHandler(object):
 
         return user_obj
 
+    def users_by_id(self, user_ids: list[str]) -> dict[str, dict]:
+        """Fetch several users by _id in one query.
+
+        Returns:
+            {user _id: user}, only for users that exist
+        """
+        if not user_ids:
+            return {}
+        return {
+            user_obj["_id"]: user_obj
+            for user_obj in self.user_collection.find({"_id": {"$in": list(user_ids)}})
+        }
+
     def delete_user(self, email):
         """Delete a user from the database
 

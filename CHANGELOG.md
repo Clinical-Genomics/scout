@@ -10,9 +10,11 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
 ### Changed
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
+- Faster caseS page: assignees and ClinVar submissions are looked up for all shown cases at once, instead of case by case. The institute cases API returns `has_clinvar_variants` instead of each case's ClinVar submission variants (#PR)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
+- CaseS page search kept found cases dimmed when an institute shows all cases of more than one status, except in the last of those statuses (#PR)
 
 ## [4.117.2]
 ### Fixed

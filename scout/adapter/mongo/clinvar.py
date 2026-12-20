@@ -468,6 +468,34 @@ class ClinVarHandler(object):
 
         return case_germline_clinvars
 
+    def case_ids_with_clinvar_variants(self, case_ids: list[str], type: str) -> set[str]:
+        """Return which of the given cases have variants in a ClinVar submission.
+
+        Answers, for many cases in a few queries, whether case_to_germline_clinvars (type
+        "germline", which includes the deprecated ClinVar submissions) or
+        get_clinvar_submission_variants_for_case (type "oncogenicity") would return any variants.
+
+        Args:
+            case_ids: case _ids to check
+            type: "germline" or "oncogenicity"
+        """
+        if not case_ids:
+            return set()
+        field = f"{type}Submission.case_id"
+        case_ids_with_variants = set(
+            self.clinvar_submission_collection.distinct(
+                field, {"type": type, field: {"$in": case_ids}}
+            )
+        )
+        if type == "germline":
+            case_ids_with_variants.update(
+                self.clinvar_collection.distinct(
+                    "case_id", {"case_id": {"$in": case_ids}, "csv_type": "variant"}
+                )
+            )
+        # A submission might also contain variants from other cases
+        return case_ids_with_variants.intersection(case_ids)
+
     def get_clinvar_submission_variants_for_case(self, case_id: str, type: str) -> dict[str, dict]:
         """Return variants from ClinVar submissions that belong to the specified case."""
         query = {
