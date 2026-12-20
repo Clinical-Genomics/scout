@@ -12,11 +12,14 @@ TRACK_KEYS = [
     "format",
     "url",
     "indexURL",
+    "sourceType",
     "height",
     "min",
     "max",
     "autoscale",
     "color",
+    "displayMode",
+    "visibilityWindow",
 ]
 URL_PATTERN = re.compile("https?://")
 REFERENCE_URL_KEYS = ["fastaURL", "indexURL", "cytobandURL", "aliasURL"]
