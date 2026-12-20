@@ -10,6 +10,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
 - Keyboard shortcut summary, opened with `?` or from the main menu, and new shortcuts, mostly reachable by a resting left hand: `z`/`x` for variants list pages, `/` or `s` to search cases, `s`, `v`, `r` and `d` for a case's clinical SNVs, SVs, STRs and dark regions, `e`, `t`, `g` and `q` on the case page for the synopsis, HPO and gene search and chromograph, `1`-`4` for IGV DNA, mtDNA, RNA and Gens, `c` to comment, and `a`, `s` and `1` on the variant page for classification and IGV (#6855)
 - Variant preview from the variants lists: `1` on a row opens a floating window with a variant-centric IGV view of the case's alignments, next to the genotype calls, predictions and frequencies (#6855)
+### Changed
+- Documentation blog posts are listed with the latest release first in the navigation (#6852)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
