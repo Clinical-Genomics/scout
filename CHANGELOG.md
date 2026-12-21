@@ -8,6 +8,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Added
 - Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
 - Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
+- Faster caseS page: indexes for looking up the ClinVar submission variants of a case. Run `scout index --update` to add them (#6862)
 - Dashboard time period filter and a case flow chart: cases loaded, first assigned, solved and archived (also cumulative), the outcome of the cases loaded each period (solved, archived, open and assigned, or never assigned), and the days until first assignment and until solved or archived, per month or year (#6860)
 ### Changed
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
