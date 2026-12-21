@@ -176,6 +176,22 @@ INDEXES = {
             name="owner_display_name",
         ),
     ],
+    "clinvar": [
+        IndexModel(
+            [("case_id", ASCENDING), ("csv_type", ASCENDING)],
+            name="case_id_csv_type",
+        ),
+    ],
+    "clinvar_submission": [
+        IndexModel(
+            [("germlineSubmission.case_id", ASCENDING)],
+            name="germline_submission_case_id",
+        ),
+        IndexModel(
+            [("oncogenicitySubmission.case_id", ASCENDING)],
+            name="oncogenicity_submission_case_id",
+        ),
+    ],
     "acmg": [
         IndexModel(
             [("variant_id", ASCENDING), ("created_at", DESCENDING)],
