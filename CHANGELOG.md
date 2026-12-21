@@ -13,6 +13,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
 - Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
 - Numerous genes or HPO terms of a diagnosis on the Diagnoses page are folded away behind a "+N more" link (#6851)
+- Moved the ACMG, CNV and ClinGen-CGC-VICC classification code to a dedicated `classify` blueprint, out of the variant blueprint (#6845)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)

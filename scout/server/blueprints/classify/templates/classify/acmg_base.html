@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "variant/acmg_summary.html" import classification_summary, classification_summary_script, reclassify_buttons %}
+{% from "classify/acmg_summary.html" import classification_summary, classification_summary_script, reclassify_buttons %}
 
 {% block top_nav %}
   {{ super() }}
@@ -24,7 +24,7 @@
    {% if not institute %}
       <form action="#" method="POST">
    {% else %}
-      <form action="{{ url_for('variant.variant_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" method="POST">
+      <form action="{{ url_for('classify.variant_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" method="POST">
    {% endif %}
       <div class="card panel-default mt-3">
         <div class="card-body">

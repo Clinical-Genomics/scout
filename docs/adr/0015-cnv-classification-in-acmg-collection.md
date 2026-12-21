@@ -37,7 +37,7 @@ causatives, case reports, ClinVar submissions and filters.
   to be scored together.
   Points outside a criterion's range are limited to it. The class is given by the rounded total:
   P ≥ 0.99, LP 0.90 to 0.98, VUS -0.89 to 0.89, LB -0.90 to -0.98, B ≤ -0.99.
-- The form (`variant.variant_cnv_acmg`) shows hints but does not check criteria: the number of
+- The form (`classify.variant_cnv_acmg`) shows hints but does not check criteria: the number of
   genes overlapping the interval, and ClinGen dosage sensitivity curated genes and regions.
 
 ## Consequences
