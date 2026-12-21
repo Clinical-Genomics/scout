@@ -1,4 +1,4 @@
-{% from "alignviewers/utils.html" import get_custom_track_url, igv_script %}
+{% from "alignviewers/utils.html" import common_track_url, get_custom_track_url, igv_script %}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -108,9 +108,9 @@
                                 {% if custom_track.sourceType %}
                                   sourceType: "{{ custom_track.sourceType }}",
                                 {% endif %}
-                                url: "{{ custom_track.url }}",
+                                {{- common_track_url("url", custom_track.url, institute_id, case_display_name) -}}
                                 {% if custom_track.indexURL %}
-                                  indexURL: "{{ custom_track.indexURL }}",
+                                  {{- common_track_url("indexURL", custom_track.indexURL, institute_id, case_display_name) -}}
                                 {% endif %}
                                 {% if custom_track.displayMode %}
                                   displayMode: "{{ custom_track.displayMode }}",

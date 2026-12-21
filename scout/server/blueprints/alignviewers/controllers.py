@@ -23,9 +23,14 @@ from scout.utils.broad_liftover_client import BroadLiftoverApiClient
 LOG = logging.getLogger(__name__)
 
 
+def get_common_tracks() -> dict[str, list[dict]]:
+    """Return the built-in IGV tracks per genome build, with any COMMON_IGV_TRACKS config settings."""
+    return getattr(config_igv_tracks, "common_tracks", IGV_TRACKS)
+
+
 def authorize_common_tracks(resource: str) -> bool:
     """Check if requested resource is in static common annotation tracks."""
-    for igv_tracks in IGV_TRACKS.values():
+    for igv_tracks in get_common_tracks().values():
         if resource in [
             url
             for track in igv_tracks
@@ -523,7 +528,7 @@ def set_common_tracks(display_obj, build):
     )
 
     display_obj["custom_tracks"] = []
-    for track in IGV_TRACKS[build]:
+    for track in get_common_tracks()[build]:
         # if track is selected, add it to track display object
         if track["name"] in custom_tracks_names:
             display_obj["custom_tracks"].append(track)

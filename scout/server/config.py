@@ -109,6 +109,11 @@ CLINVAR_API_URL = "https://submit.ncbi.nlm.nih.gov/apitest/v1/submissions/"
 # Connection details for Scout REViewer service
 # SCOUT_REVIEWER_URL = "http://127.0.0.1:8000/reviewer"
 
+# Built-in IGV tracks can be served from local copies, or other URLs, by build and track name.
+# COMMON_IGV_TRACKS = {
+#    "38": {"gnomAD pext mean": {"url": "/home/user/igv_tracks/hg38_exp_prop_mean.bw"}},
+# }
+
 # Custom IGV tracks can be configured here to allow users to enable them on their IGV views.
 # A number of publicly-available tracks can be found here: https://trackhubregistry.org/ or downloaded from
 # CUSTOM_IGV_TRACKS = [

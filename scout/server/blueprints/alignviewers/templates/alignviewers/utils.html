@@ -12,3 +12,12 @@
   {% endif -%}
 {% endmacro -%}
 
+
+{#- Built-in tracks: the browser fetches URLs directly, and Scout serves local files configured in COMMON_IGV_TRACKS -#}
+{%- macro common_track_url(label, url, institute_id, case_display_name) %}
+  {%- if url.startswith("http://") or url.startswith("https://") %}
+    {{ label }}: "{{ url|replace('%2F','/') }}",
+  {% else %}
+    {{ label }}: "{{ url_for('alignviewers.remote_static', file=url, institute_id=institute_id, case_name=case_display_name) | safe }}",
+  {% endif -%}
+{% endmacro -%}

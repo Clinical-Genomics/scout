@@ -3,6 +3,8 @@ import logging
 import re
 from os.path import abspath, exists, isabs
 
+from scout.constants import IGV_TRACKS
+
 LOG = logging.getLogger(__name__)
 
 REQUIRED_FIELDS = ["name", "type", "url"]
@@ -33,6 +35,7 @@ class AlignTrackHandler:
             self.tracks = self.set_custom_tracks(
                 app.config.get("CUSTOM_IGV_TRACKS") or app.config.get("CLOUD_IGV_TRACKS")
             )
+        self.common_tracks = self.set_common_tracks(app.config.get("COMMON_IGV_TRACKS") or {})
         if app.config.get("CUSTOM_REFERENCE"):
             self.custom_reference = self.set_custom_reference(app.config.get("CUSTOM_REFERENCE"))
 
@@ -69,6 +72,52 @@ class AlignTrackHandler:
                 if url_type in custom_ref and not URL_PATTERN.search(custom_ref[url_type]):
                     custom_ref[url_type] = self.set_local_track_path(custom_ref[url_type])
         return custom_references
+
+    def set_common_tracks(self, overrides: dict) -> dict:
+        """Return Scout's built-in IGV tracks for each genome build, with the settings given in
+        COMMON_IGV_TRACKS on top, e.g. a local copy of a track file instead of the default URL.
+
+        Overrides are given per build and track name. A new url replaces the default indexURL too,
+        so a local file only gets an index if the override gives one. Local file paths are checked
+        and made absolute.
+        """
+        common_tracks = {}
+        for build, default_tracks in IGV_TRACKS.items():
+            build_overrides = dict(overrides.get(build) or {})
+            tracks = []
+            for default_track in default_tracks:
+                track = dict(default_track)
+                override = build_overrides.pop(track["name"], None)
+                if override:
+                    track.update(self.common_track_override(build, track["name"], override))
+                tracks.append(track)
+            for unknown_name in build_overrides:
+                LOG.warning(
+                    f"COMMON_IGV_TRACKS: no built-in IGV track '{unknown_name}' for build {build}"
+                )
+            common_tracks[build] = tracks
+        for build in overrides:
+            if build not in IGV_TRACKS:
+                LOG.warning(f"COMMON_IGV_TRACKS: unknown genome build {build}, use '37' or '38'")
+        return common_tracks
+
+    def common_track_override(self, build: str, name: str, override: dict | str) -> dict:
+        """Return the settings that change a built-in IGV track, with local paths checked.
+        A plain string is taken as the track's url."""
+        if isinstance(override, str):
+            override = {"url": override}
+        settings = {}
+        for key, value in override.items():
+            if key in TRACK_KEYS and key != "name":
+                settings[key] = value
+            else:
+                LOG.warning(f"COMMON_IGV_TRACKS: ignoring '{key}' for '{name}', build {build}")
+        if "url" in settings:
+            settings.setdefault("indexURL", None)
+        for url_type in ["url", "indexURL"]:
+            if settings.get(url_type) and not URL_PATTERN.search(settings[url_type]):
+                settings[url_type] = self.set_local_track_path(settings[url_type])
+        return settings
 
     def set_custom_tracks(self, track_dictionaries: list[dict]) -> dict:
         """Return a list of IGV tracks collected from the config settings

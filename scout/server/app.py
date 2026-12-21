@@ -172,9 +172,11 @@ def configure_extensions(app):
         app.config.get("CUSTOM_IGV_TRACKS")
         or app.config.get("CLOUD_IGV_TRACKS")
         or app.config.get("CUSTOM_REFERENCE")
+        or app.config.get("COMMON_IGV_TRACKS")
     ):
         LOG.info("Collecting IGV tracks from cloud or local resources")
-        extensions.config_igv_tracks.init_app(app)
+    # Always set up, to give the built-in IGV tracks with or without COMMON_IGV_TRACKS settings
+    extensions.config_igv_tracks.init_app(app)
 
     if app.config.get("PHENOPACKET_API_URL"):
         LOG.info("Enable Phenopacket API")

@@ -6,11 +6,13 @@ import responses
 from flask import url_for
 from flask_login import login_user
 
-from scout.constants.igv_tracks import PEXT_MEAN_TRACK_NAME
+from scout.constants.igv_tracks import HG38PEXT_MEAN_URL, PEXT_MEAN_TRACK_NAME
+from scout.resources import mane_igv_track_path
 from scout.server.app import create_app
 from scout.server.blueprints.login.models import LoginUser
 from scout.server.extensions import config_igv_tracks, store
 from scout.utils.broad_liftover_client import LIFTOVER_URL
+from scout.utils.track_resources import AlignTrackHandler
 
 
 def test_remote_static_no_auth(app, case_obj, institute_obj):
@@ -195,6 +197,48 @@ def test_igv_authorized(app, user_obj, case_obj, variant_obj):
         assert "gnomAD pext mean" in html
         assert "autoscale: false" in html
         assert 'color: "rgb(0, 90, 160)"' in html
+
+
+def test_igv_common_track_local_file(app, case_obj, variant_obj, monkeypatch):
+    """Test that a built-in track with a local file from COMMON_IGV_TRACKS is served by Scout"""
+
+    # GIVEN the gnomAD pext mean track configured with a local file, in both builds
+    local_path = mane_igv_track_path
+    overrides = {build: {PEXT_MEAN_TRACK_NAME: local_path} for build in ["37", "38"]}
+    common_tracks = AlignTrackHandler().set_common_tracks(overrides)
+    monkeypatch.setattr(config_igv_tracks, "common_tracks", common_tracks)
+
+    with app.test_client() as client:
+        # GIVEN a logged in user, with the pext track among the default tracks
+        client.get(url_for("auto_login"))
+
+        # WHEN opening IGV for a variant
+        resp = client.get(
+            url_for(
+                "alignviewers.igv",
+                institute_id=case_obj["owner"],
+                case_name=case_obj["display_name"],
+                variant_id=variant_obj["_id"],
+            )
+        )
+        assert resp.status_code == 200
+
+        # THEN the pext track should load the local file through Scout
+        static_url = url_for(
+            "alignviewers.remote_static",
+            file=local_path,
+            institute_id=case_obj["owner"],
+            case_name=case_obj["display_name"],
+        )
+        html = resp.get_data(as_text=True)
+        assert static_url in html
+        assert HG38PEXT_MEAN_URL not in html
+
+        # AND Scout should serve the file
+        resp = client.get(static_url)
+        assert resp.status_code == 200
+        with open(local_path, "rb") as track_file:
+            assert resp.data == track_file.read()
 
 
 @responses.activate

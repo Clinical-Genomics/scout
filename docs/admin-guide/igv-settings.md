@@ -19,6 +19,34 @@ Two more tracks support the interpretation of missense variants. They are not sh
 - **gnomAD missense constraint**: regions of a gene's transcript with their missense observed/expected (O/E) ratio. GRCh38 shows the [gnomAD v4.1.1 missense constraint regions][gnomad_mcr], GRCh37 the older gnomAD v2.1.1 regional missense constraint. Regions are coloured by the O/E cut-offs that the gnomAD authors calibrated against the ClinGen framework for ACMG PP2 and BP1: dark red for PP2 moderate (O/E ≤ 0.36), orange for PP2 supporting (O/E ≤ 0.59), grey for no evidence, light blue for BP1 supporting (O/E > 0.97) and blue for BP1 moderate (O/E > 1.23). The cut-offs were calibrated on the v4.1.1 regions, so the GRCh37 colours are an approximation. Click a region for its gene, transcript, observed and expected counts, and gnomAD coverage. Constraint is weaker in genes for recessive and adult-onset disease, so a region without constraint is not evidence against pathogenicity in those genes. The files are built from the gnomAD release tables and hosted in the [Clinical-Genomics reference-files][reference_files] repository.
 - **UniProt domains**: protein domains from UniProt, mapped to the genome by UCSC, without the motif and region annotations. Shown together with the constraint track, it helps tell whether a variant lies in a constrained functional domain (ACMG PM1).
 
+### Local copies of the default tracks
+
+The browser fetches the default tracks straight from their hosts, so a track goes missing in IGV while its host is down. To serve a track from the Scout server instead, download its file and add a `COMMON_IGV_TRACKS` dictionary to the Scout configuration file. It is keyed by genome build and the track name that users see, and gives the track's new `url`, and `indexURL` if it has one. Each can be a URL or the path to a local file on the Scout server. For example, for the gnomAD pext mean tracks:
+
+```python
+COMMON_IGV_TRACKS = {
+    "37": {"gnomAD pext mean": {"url": "/home/proj/production/scout_igv_tracks/pext/hg19_mean_proportion.bw"}},
+    "38": {"gnomAD pext mean": {"url": "/home/proj/production/scout_igv_tracks/pext/hg38_exp_prop_mean.bw"}},
+}
+```
+
+These are the default tracks, with the names to use in `COMMON_IGV_TRACKS` and the files they load by default:
+
+| Track name | GRCh37 file | GRCh38 file |
+|---|---|---|
+| `Genes` | [ncbiRefSeq.sorted.txt.gz](https://s3.amazonaws.com/igv.org.genomes/hg19/ncbiRefSeq.sorted.txt.gz) and its [index](https://s3.amazonaws.com/igv.org.genomes/hg19/ncbiRefSeq.sorted.txt.gz.tbi) (IGV, S3) | [ncbiRefSeq.txt.gz](https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/ncbiRefSeq.txt.gz) (UCSC) |
+| `MANE Transcripts` | - | [MANE.GRCh38.v1.5.ensembl.bb](https://ftp.ncbi.nlm.nih.gov/refseq/MANE/trackhub/data/release_1.5/MANE.GRCh38.v1.5.ensembl.bb) (NCBI) |
+| `gnomAD pext mean` | [mean_proportion.bw](https://hgdownload.soe.ucsc.edu/gbdb/hg19/gnomAD/pext/mean_proportion.bw) (UCSC) | [exp_prop_mean.bw](https://hgdownload.soe.ucsc.edu/gbdb/hg38/gnomAD/pext/exp_prop_mean.bw) (UCSC) |
+| `gnomAD missense constraint` | [grch37_gnomad_v2.1.1_regional_missense_constraint.bb][reference_files] (Clinical-Genomics reference-files) | [grch38_gnomad_v4.1.1_missense_constraint_regions.bb][reference_files] (Clinical-Genomics reference-files) |
+| `UniProt domains` | [unipDomain.bb](https://hgdownload.soe.ucsc.edu/gbdb/hg19/uniprot/unipDomain.bb) (UCSC) | [unipDomain.bb](https://hgdownload.soe.ucsc.edu/gbdb/hg38/uniprot/unipDomain.bb) (UCSC) |
+| `ClinVar` | [clinvarMain.bb](https://hgdownload.soe.ucsc.edu/gbdb/hg19/bbi/clinvar/clinvarMain.bb) (UCSC) | [clinvarMain.bb](https://hgdownload.soe.ucsc.edu/gbdb/hg38/bbi/clinvar/clinvarMain.bb) (UCSC) |
+| `ClinVar SVs` | [clinvar_pathogenic.bb](https://ftp.ncbi.nlm.nih.gov/pub/dbVar/sandbox/dbvarhub/hg19/clinvar_pathogenic.bb) (NCBI dbVar) | [clinvar_pathogenic.bb](https://ftp.ncbi.nlm.nih.gov/pub/dbVar/sandbox/dbvarhub/hg38/clinvar_pathogenic.bb) (NCBI dbVar) |
+| `Predicted NMD escape` | - | [nmdEscMane.bb](https://hgdownload.soe.ucsc.edu/gbdb/hg38/nmd/nmdEscMane.bb) (UCSC) |
+
+Files that are updated with new releases, such as ClinVar, need refreshing now and then when served from a local copy. The pext files are about 3 MB each.
+
+A track keeps its other default settings. A new `url` drops the default `indexURL`, so give the new file's index too when the track has one, as the GRCh37 Genes track does. A track can also change other display settings, such as `height` or `color`, but not its `name`. Scout checks that local files exist when it starts, and logs a warning for track names it doesn't know.
+
 ### Custom reference tracks
 
 It is possible to add custom reference tracks to the IGV browser in Scout. This is done by adding a `CUSTOM_REFERENCE` dictionary to the Scout configuration file, with the following structure:
