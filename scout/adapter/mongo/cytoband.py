@@ -5,9 +5,6 @@ import pymongo
 
 LOG = logging.getLogger(__name__)
 
-# The mitochondrial chromosome is the same in both builds, but the GRCh37 cytobands lack it and the
-# GRCh38 ones name it "M". It has a single band spanning the whole chromosome
-# (16569 bp), with 1-based coordinates like the cytobands saved by load_cytobands
 MT_CYTOBANDS = {"cytobands": [{"band": "", "chrom": "MT", "start": "1", "stop": "16570"}]}
 
 
@@ -39,6 +36,11 @@ class CytobandHandler(object):
 
     def cytoband_by_chrom(self, build="37"):
         """Returns a dictionary of cytobands with chromosomes as keys
+
+        The mitochondrial chromosome (MT) is the same in both builds, but the GRCh37 cytobands lack
+        it and the GRCh38 ones name it "M". It is always returned with a single band spanning the
+        whole chromosome (16569 bp), with 1-based coordinates like the cytobands saved by
+        load_cytobands.
 
         Args:
             build(str): "37" or "38"
