@@ -59,7 +59,7 @@ class FilterHandler(object):
         for element, value in filter_obj.lists():
             if value == [""]:
                 continue
-            if element in ["save_filter", "filters", "csrf_token"]:
+            if element in ["save_filter", "filters", "csrf_token", "page", "scroll_pos"]:
                 continue
             if element == "filter_display_name":
                 # filter display_name if given
