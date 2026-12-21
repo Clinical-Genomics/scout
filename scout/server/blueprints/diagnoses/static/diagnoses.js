@@ -99,12 +99,15 @@ function displayErrorMsg(msg, id) {
     spinnerContainer.textContent = msg
 }
 
+// Number of genes or HPO terms shown per diagnosis before the rest are folded away
+const MAX_VISIBLE_LINKS = 15
+
 function addHpoOrGeneLinks(parentNode, target, data) {
     let linkElement = parentNode.querySelector(`#${target}-link`)
     let containerElement = parentNode.querySelector(`#${target}-container`)
 
     if (data.length > 0) {
-        data.forEach(item => {
+        data.forEach((item, index) => {
         		let id= item.hgnc_id || item
         		let symbol = item.hgnc_symbol || item
             let newLinkElement = linkElement.cloneNode()
@@ -112,12 +115,42 @@ function addHpoOrGeneLinks(parentNode, target, data) {
             let baseurl = newLinkElement.getAttribute("href")
             newLinkElement.setAttribute("href", baseurl + id)
             newLinkElement.textContent = symbol
+            if (index >= MAX_VISIBLE_LINKS) {
+                newLinkElement.classList.add("d-none", "folded-link")
+            }
             containerElement.append(newLinkElement)
         });
+        //Remove the empty template link, which would otherwise leave a blank space before the first item
+        containerElement.querySelector("span").remove()
+        if (data.length > MAX_VISIBLE_LINKS) {
+            containerElement.append(createFoldToggle(containerElement, data.length - MAX_VISIBLE_LINKS))
+        }
     } else {
         containerElement.querySelector("span").remove()
         containerElement.textContent = "-"
     }
+}
+
+function createFoldToggle(containerElement, nrFolded) {
+    //Link showing or hiding the folded links of a cell. Its text comes from CSS (see diagnoses.html),
+    //so that it is not included in the table search, copy and export
+    const toggle = document.createElement("a")
+    toggle.href = "#"
+    toggle.setAttribute("role", "button")
+    toggle.setAttribute("aria-expanded", "false")
+    toggle.setAttribute("aria-label", `Show or hide ${nrFolded} more`)
+    toggle.dataset.more = `+${nrFolded} more`
+    toggle.dataset.less = "show less"
+    toggle.className = "fold-toggle small text-nowrap"
+    toggle.addEventListener("click", event => {
+        event.preventDefault()
+        const expand = toggle.getAttribute("aria-expanded") === "false"
+        containerElement.querySelectorAll(".folded-link").forEach(link => {
+            link.classList.toggle("d-none", !expand)
+        })
+        toggle.setAttribute("aria-expanded", String(expand))
+    })
+    return toggle
 }
 
 function getExternalLink(source, disease_nr, disease_id) {
@@ -137,6 +170,7 @@ function initialiseTable(data) {
     $('#diagnoses_table').DataTable({
         data: data,
         paging: true,
+        autoWidth: false,
         layout: {
 					topStart: 'buttons',
 					topEnd: {
