@@ -27,6 +27,9 @@ alignviewers_bp = Blueprint(
 
 LOG = logging.getLogger(__name__)
 
+# Seconds to wait for a remote IGV resource to connect, and then between bytes of its response
+REMOTE_CORS_TIMEOUT = (10, 60)
+
 
 @alignviewers_bp.route("/remote/cors/<path:remote_url>", methods=["OPTIONS", "GET"])
 def remote_cors(remote_url):
@@ -51,14 +54,19 @@ def remote_cors(remote_url):
         LOG.warning("Unauthorized file requested for authenticated user via remote_static")
         return abort(403)
 
-    resp = requests.request(
-        method=request.method,
-        url=remote_url,
-        headers={key: value for (key, value) in request.headers if key != "Host"},
-        data=request.get_data(),
-        cookies=request.cookies,
-        allow_redirects=True,
-    )
+    try:
+        resp = requests.request(
+            method=request.method,
+            url=remote_url,
+            headers={key: value for (key, value) in request.headers if key != "Host"},
+            data=request.get_data(),
+            cookies=request.cookies,
+            allow_redirects=True,
+            timeout=REMOTE_CORS_TIMEOUT,
+        )
+    except requests.RequestException as error:
+        LOG.warning(f"Could not fetch remote IGV resource {remote_url}: {type(error).__name__}")
+        return abort(502)
 
     excluded_headers = [
         "content-encoding",
