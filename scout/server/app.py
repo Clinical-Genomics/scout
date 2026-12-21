@@ -18,6 +18,7 @@ from .blueprints import (
     alignviewers,
     api,
     cases,
+    classify,
     clinvar,
     dashboard,
     diagnoses,
@@ -225,6 +226,7 @@ def register_blueprints(app):
     app.register_blueprint(mme.mme_bp)
     app.register_blueprint(login.login_bp)
     app.register_blueprint(variant.variant_bp)
+    app.register_blueprint(classify.classify_bp)
     app.register_blueprint(variants.variants_bp)
     app.register_blueprint(panels.panels_bp)
     app.register_blueprint(dashboard.dashboard_bp)
