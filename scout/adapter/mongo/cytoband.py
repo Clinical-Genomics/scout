@@ -5,6 +5,8 @@ import pymongo
 
 LOG = logging.getLogger(__name__)
 
+MT_LENGTH = 16569
+
 
 class CytobandHandler(object):
     """Class to handle cytoband-related entries"""
@@ -80,4 +82,14 @@ class CytobandHandler(object):
 
         result = self.cytoband_collection.aggregate([match, group, sort])
         cytobands_by_chrom = {each.pop("_id"): each for each in result}
+        if "MT" not in cytobands_by_chrom:
+            # The GRCh38 cytobands name the mitochondrial chromosome "M" and the GRCh37 ones lack it,
+            # while Scout and its filters use "MT". The mitochondrial sequence (rCRS) is the same in
+            # both builds, so offer the same whole-chromosome band for both
+            mt_cytobands = cytobands_by_chrom.pop("M", None) or {
+                "cytobands": [{"band": "", "chrom": "MT", "start": "1", "stop": str(MT_LENGTH + 1)}]
+            }
+            for cytoband in mt_cytobands["cytobands"]:
+                cytoband["chrom"] = "MT"
+            cytobands_by_chrom["MT"] = mt_cytobands
         return cytobands_by_chrom
