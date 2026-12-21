@@ -100,7 +100,7 @@ function displayErrorMsg(msg, id) {
 }
 
 // Number of genes or HPO terms shown per diagnosis before the rest are folded away
-const MAX_VISIBLE_LINKS = 10
+const MAX_VISIBLE_LINKS = 15
 
 function addHpoOrGeneLinks(parentNode, target, data) {
     let linkElement = parentNode.querySelector(`#${target}-link`)
@@ -168,6 +168,10 @@ function initialiseTable(data) {
     $('#diagnoses_table').DataTable({
         data: data,
         paging: true,
+        autoWidth: false,
+        columnDefs: [
+            { targets: [4, 5], width: '25%' }
+        ],
         layout: {
 					topStart: 'buttons',
 					topEnd: {
