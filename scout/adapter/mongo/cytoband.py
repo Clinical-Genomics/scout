@@ -84,12 +84,12 @@ class CytobandHandler(object):
         cytobands_by_chrom = {each.pop("_id"): each for each in result}
         if "MT" not in cytobands_by_chrom:
             # The GRCh38 cytobands name the mitochondrial chromosome "M" and the GRCh37 ones lack it,
-            # while Scout and its filters use "MT". The mitochondrial sequence (rCRS) is the same in
-            # both builds, so offer the same whole-chromosome band for both
-            mt_cytobands = cytobands_by_chrom.pop("M", None) or {
+            # while Scout filters use "MT". The mitochondrial sequence (rCRS) is the same in both
+            # builds, so offer the same whole-chromosome band for both, under both names
+            mt_cytobands = cytobands_by_chrom.get("M") or {
                 "cytobands": [{"band": "", "chrom": "MT", "start": "1", "stop": str(MT_LENGTH + 1)}]
             }
             for cytoband in mt_cytobands["cytobands"]:
                 cytoband["chrom"] = "MT"
-            cytobands_by_chrom["MT"] = mt_cytobands
+            cytobands_by_chrom["MT"] = cytobands_by_chrom["M"] = mt_cytobands
         return cytobands_by_chrom
