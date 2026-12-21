@@ -5,7 +5,9 @@ import pymongo
 
 LOG = logging.getLogger(__name__)
 
-MT_LENGTH = 16569
+# The mitochondrial chromosome is the same in both builds, but the GRCh37 cytobands lack it and the
+# GRCh38 ones name it "M", while Scout uses "MT"
+MT_CYTOBANDS = {"cytobands": [{"band": "", "chrom": "MT", "start": "1", "stop": "16570"}]}
 
 
 class CytobandHandler(object):
@@ -82,14 +84,5 @@ class CytobandHandler(object):
 
         result = self.cytoband_collection.aggregate([match, group, sort])
         cytobands_by_chrom = {each.pop("_id"): each for each in result}
-        if "MT" not in cytobands_by_chrom:
-            # The GRCh38 cytobands name the mitochondrial chromosome "M" and the GRCh37 ones lack it,
-            # while Scout filters use "MT". The mitochondrial sequence (rCRS) is the same in both
-            # builds, so offer the same whole-chromosome band for both, under both names
-            mt_cytobands = cytobands_by_chrom.get("M") or {
-                "cytobands": [{"band": "", "chrom": "MT", "start": "1", "stop": str(MT_LENGTH + 1)}]
-            }
-            for cytoband in mt_cytobands["cytobands"]:
-                cytoband["chrom"] = "MT"
-            cytobands_by_chrom["MT"] = cytobands_by_chrom["M"] = mt_cytobands
+        cytobands_by_chrom["MT"] = MT_CYTOBANDS
         return cytobands_by_chrom
