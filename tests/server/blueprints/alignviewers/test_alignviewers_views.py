@@ -2,12 +2,14 @@
 import json
 import re
 
+import requests
 import responses
 from flask import url_for
 from flask_login import login_user
 
-from scout.constants.igv_tracks import HG38PEXT_MEAN_URL, PEXT_MEAN_TRACK_NAME
-from scout.resources import mane_igv_track_path
+from scout.constants import HUMAN_REFERENCE
+from scout.constants.igv_tracks import HG38CYTOBAND_URL, HG38PEXT_MEAN_URL, PEXT_MEAN_TRACK_NAME
+from scout.resources import cytobands_38_path, mane_igv_track_path
 from scout.server.app import create_app
 from scout.server.blueprints.login.models import LoginUser
 from scout.server.extensions import config_igv_tracks, store
@@ -76,6 +78,36 @@ def test_remote_static(app, institute_obj):
         assert resp.status_code == 200
 
 
+def test_remote_static_custom_reference_file(app, monkeypatch):
+    """Test that a local reference file from the CUSTOM_REFERENCE config is served to a logged user"""
+
+    # GIVEN a custom reference with a local cytoband file
+    references = dict(
+        HUMAN_REFERENCE, **{"38": dict(HUMAN_REFERENCE["38"], cytobandURL=cytobands_38_path)}
+    )
+    monkeypatch.setattr(config_igv_tracks, "custom_reference", references, raising=False)
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+        case_obj = store.case_collection.find_one()
+
+        # WHEN requesting the cytoband file
+        resp = client.get(
+            url_for(
+                "alignviewers.remote_static",
+                file=cytobands_38_path,
+                case_name=case_obj["display_name"],
+                institute_id=case_obj["owner"],
+            )
+        )
+
+        # THEN it should be served as it is on disk
+        assert resp.status_code == 200
+        with open(cytobands_38_path, "rb") as cytoband_file:
+            assert resp.data == cytoband_file.read()
+
+
 def test_remote_cors_wrong_resource(app):
     """Test endpoint that serves as a proxy to the actual remote track on the cloud"""
     # GIVEN a resource not authorized
@@ -91,6 +123,28 @@ def test_remote_cors_wrong_resource(app):
 
         # THEN it should return forbidden (403)
         assert resp.status_code == 403
+
+
+@responses.activate
+def test_remote_cors_remote_unavailable(app):
+    """Test that the proxy answers with a bad gateway error when the remote host can't be reached"""
+
+    # GIVEN a default reference file whose host refuses the connection
+    responses.add(
+        responses.GET,
+        HG38CYTOBAND_URL,
+        body=requests.exceptions.ConnectionError("Connection refused"),
+    )
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked with that file
+        resp = client.get(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+        # THEN it should return bad gateway (502) rather than fail with a server error
+        assert resp.status_code == 502
 
 
 def test_remote_cors(real_database_name, user_obj):

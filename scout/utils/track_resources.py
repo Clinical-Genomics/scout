@@ -3,7 +3,7 @@ import logging
 import re
 from os.path import abspath, exists, isabs
 
-from scout.constants import IGV_TRACKS
+from scout.constants import HUMAN_REFERENCE, IGV_TRACKS
 
 LOG = logging.getLogger(__name__)
 
@@ -65,13 +65,21 @@ class AlignTrackHandler:
             raise FileNotFoundError(f"Could not verify path to IGV track:{path}")
 
     def set_custom_reference(self, custom_references: dict) -> dict:
-        """Returns the complete path to a local igv track file"""
+        """Return the IGV reference tracks for each genome build, with the config settings
+        given in CUSTOM_REFERENCE on top of Scout's default reference.
 
-        for custom_ref in custom_references.values():
+        A build can give only the keys it changes, e.g. a local mirror of the cytoband file,
+        and the default is used for the rest. Local file paths are checked and made absolute.
+        """
+        references = {}
+        for build, default_ref in HUMAN_REFERENCE.items():
+            reference = dict(default_ref)
+            reference.update(custom_references.get(build) or {})
             for url_type in REFERENCE_URL_KEYS:
-                if url_type in custom_ref and not URL_PATTERN.search(custom_ref[url_type]):
-                    custom_ref[url_type] = self.set_local_track_path(custom_ref[url_type])
-        return custom_references
+                if reference.get(url_type) and not URL_PATTERN.search(reference[url_type]):
+                    reference[url_type] = self.set_local_track_path(reference[url_type])
+            references[build] = reference
+        return references
 
     def set_common_tracks(self, overrides: dict) -> dict:
         """Return Scout's built-in IGV tracks for each genome build, with the settings given in

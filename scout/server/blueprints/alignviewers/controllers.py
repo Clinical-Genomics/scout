@@ -513,14 +513,9 @@ def set_common_tracks(display_obj, build):
     user_obj = store.user(email=current_user.email)
 
     # Set up IGV tracks that are common for all cases:
-    if hasattr(config_igv_tracks, "custom_reference"):
-        display_obj["reference_track"] = config_igv_tracks.custom_reference.get(build)
-        display_obj["chromosomeOrder"] = config_igv_tracks.custom_reference.get(build).get(
-            "chromosomeOrder"
-        )
-    else:
-        display_obj["reference_track"] = HUMAN_REFERENCE[build]  # Human reference is always present
-        display_obj["chromosomeOrder"] = HUMAN_REFERENCE.get("chromosomeOrder")
+    # The config reference, when given, holds the defaults for any keys it doesn't set
+    references = getattr(config_igv_tracks, "custom_reference", HUMAN_REFERENCE)
+    display_obj["reference_track"] = references[build]
 
     # if user settings for igv tracks exist -> use these settings, otherwise display default tracks ---> Genes, ClinVar and ClinVar CNVs
     custom_tracks_names = (
