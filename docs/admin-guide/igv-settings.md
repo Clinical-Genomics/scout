@@ -21,17 +21,29 @@ Two more tracks support the interpretation of missense variants. They are not sh
 
 ### Custom reference tracks
 
-It is possible to add custom reference tracks to the IGV browser in Scout. This is done by adding a `CUSTOM_REFERENCE` dictionary to the Scout configuration file, with the following structure:
+The reference genome track is made of four files per genome build: the FASTA sequence (`fastaURL`) and its index (`indexURL`), the cytoband ideogram (`cytobandURL`) and the chromosome alias table (`aliasURL`). Each can be a URL or the path to a local file on the Scout server. Scout serves local files to IGV itself, and fetches URLs through its server-side proxy, so a host that is down or slow makes the reference fail to load.
+
+To use other files than the defaults, for example a local mirror that doesn't depend on a remote host, add a `CUSTOM_REFERENCE` dictionary to the Scout configuration file. A build only needs the keys it changes, and keeps Scout's default for the rest. For example, to read the cytoband files from local disk:
 
 ```python
-# Custom IGV.js reference tracks: use a local mirror for the most part
+CUSTOM_REFERENCE = {
+    "37": {"cytobandURL": "/home/proj/production/scout_igv_tracks/seq/hg19_cytoBand.txt.gz"},
+    "38": {"cytobandURL": "/home/proj/production/scout_igv_tracks/seq/hg38_cytoBand.txt.gz"},
+}
+```
+
+The cytoband files are small and change rarely. Download them from UCSC, at `https://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/cytoBand.txt.gz` and `https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBand.txt.gz`, and give them names that keep the two builds apart. Scout checks that local files exist when it starts.
+
+A local mirror of the whole reference sets all the keys, and the name and id that IGV shows:
+
+```python
 CUSTOM_REFERENCE = {
     "37": {
         "id": "hg19",
         "name": "GRCh37 1kg decoy",
         "fastaURL": "/home/proj/production/scout_igv_tracks/seq/grch37_homo_sapiens_-d5-.fasta",
         "indexURL": "/home/proj/production/scout_igv_tracks/seq/grch37_homo_sapiens_-d5-.fasta.fai",
-        "cytobandURL": "/home/proj/production/scout_igv_tracks/seq/cytoBand.txt.gz",
+        "cytobandURL": "/home/proj/production/scout_igv_tracks/seq/hg19_cytoBand.txt.gz",
         "aliasURL": "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg19/hg19_alias.tab",
     },
     "38": {
@@ -39,13 +51,14 @@ CUSTOM_REFERENCE = {
         "name": "GRCh38",
         "fastaURL": "/home/proj/production/scout_igv_tracks/seq/grch38_homo_sapiens_-assembly-.fasta",
         "indexURL": "/home/proj/production/scout_igv_tracks/seq/grch38_homo_sapiens_-assembly-.fasta.fai",
-        "cytobandURL": "/home/proj/production/scout_igv_tracks/seq/cytoBand.txt.gz",
+        "cytobandURL": "/home/proj/production/scout_igv_tracks/seq/hg38_cytoBand.txt.gz",
         "aliasURL": "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg38/hg38_alias.tab",
         "chromosomeOrder": "chr1, chr2, chr3, chr4, chr5, chr6, chr7, chr8, chr9, chr10, chr11, chr12, chr13, chr14, chr15, chr16, chr17, chr18, chr19, chr20, chr21, chr22, chrX, chrY, chrM",
     },
 }
 ```
-It is possible to locally mirror only some of the files, and give URLs for others, but if you do add any `CUSTOM_REFERENCE` you will need to supply locations for all the keys as the default references will no longer be configured.
+
+When you replace the FASTA file, check that the cytoband and alias files still match its chromosome names, and set `name` so that IGV doesn't show the default reference's name for your own.
 
 ### Custom tracks
 

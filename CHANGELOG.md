@@ -9,6 +9,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
 - Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
 - Faster caseS page: indexes for looking up the ClinVar submission variants of a case. Run `scout index --update` to add them (#6862)
+- `CUSTOM_REFERENCE` settings for the IGV reference genome can give only the files they change, e.g. a local cytoband file, and keep the defaults for the rest (#6866)
 - Backend for pinning and commenting "findings", pinnable items that are not variant documents (e.g. SMN and Paraphase dark region results). Pinned findings are embedded in the case under `pinned_findings`, separate from `suspects`, and their events use the new `finding` event category. The finding type is an open string, so new types need no change to storage or events (#6772)
 - Registry of finding types in `scout.utils.findings`, with types for SMN copy number and Paraphase dark regions. Findings are pinned at case level, like variants: SMN copy number is one finding for the case, with the values of each sample. A type describes how to read a finding from the case data, so a pin can be checked against the data, and shown as changed or missing after a case reload (#6772)
 - Documented pinned findings in the case user guide, and the decision in ADR 0011 (#6772)
@@ -22,6 +23,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
+- IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#6866)
+- JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
 - Dark regions page: a Paraphase region with an unknown status value no longer raises an error, and the reason shown for a region status always comes from the individual that gave the status, not from a less severe one. The case level status is now decided by the same function as for pinned findings (#6772)
 
 ## [4.117.2]
