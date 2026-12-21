@@ -435,7 +435,8 @@
       if (build === "38"){
         cytoband_options = {{ cytobands_38|safe }};
       }
-      let chrom_cytobands = cytoband_options[selectedChrom]["cytobands"]; //list of cytoband objects
+      // Some chromosomes (for instance MT) have no cytobands: the selects are then left empty
+      let chrom_cytobands = (cytoband_options[selectedChrom] || {})["cytobands"] || []; //list of cytoband objects
 
       // Add each cytoband as an select to the 2 cytoband selects
       cytoStartOptions = [["",""]]
