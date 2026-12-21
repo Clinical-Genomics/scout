@@ -57,11 +57,18 @@
   <li class="list-group-item {{ 'list-group-item-info' if current_variant }}">
     <div class="d-flex align-items-baseline gap-1">
       <span>
-        <a target="_blank" rel="noopener" href="{{ url_for('variant.evaluation', evaluation_id=data._id) }}">
+        <a target="_blank" rel="noopener" href="{{ url_for('classify.evaluation', evaluation_id=data._id) }}">
           {{ data.classification.label }}
         </a>
-        <span class="badge bg-info" data-bs-toggle="tooltip" title="Suggested classification based on Richards et al 2015.">{{ data.classification.short }}</span>
+        {% if data.cnv_acmg %}
+          <span class="badge bg-info" data-bs-toggle="tooltip" title="Classification based on {{ data.cnv_acmg.label|lower }} points, Riggs et al 2020.">{{ data.classification.short }}</span>
+        {% else %}
+          <span class="badge bg-info" data-bs-toggle="tooltip" title="Suggested classification based on Richards et al 2015.">{{ data.classification.short }}</span>
+        {% endif %}
       </span>
+      {% if data.cnv_acmg %}
+        <span class="badge rounded-pill bg-secondary" data-bs-toggle="tooltip" title="{{ data.cnv_acmg.label }} points, Riggs et al 2020.">{{ data.cnv_acmg.short }} score {{ "%.2f"|format(data.cnv_acmg.points) }}</span>
+      {% endif %}
       {% if data.bayesian_acmg %}
         <span class="badge rounded-pill bg-{{data.bayesian_acmg.temperature_class}}" data-bs-toggle="tooltip" title="Classification based on the Bayesian score model in Tavtigian et al.">Score {{data.bayesian_acmg.points|string}} <span class='fa {{data.bayesian_acmg.temperature_icon}}'></span> {{data.bayesian_acmg.temperature}} ({{data.bayesian_acmg.point_classification}})</span>
       {% endif %}
@@ -75,11 +82,11 @@
       <small class="text-muted">
       {{ data.user_name }} on {{ data.created_at.date() }}
       {% if current_variant %}
-          <form action="{{ url_for('variant.evaluation', evaluation_id=data._id) }}" method="POST" style="display: inline-block;">
+          <form action="{{ url_for('classify.evaluation', evaluation_id=data._id) }}" method="POST" style="display: inline-block;">
             <button class="btn btn-xs btn-link" >Delete</button>
           </form>
           {% if data.criteria %}
-            <a target="_blank" rel="noopener" class="btn btn-xs btn-link" href="{{ url_for('variant.evaluation', evaluation_id=data._id, edit=True) }}" data-bs-toggle="tooltip" title="Editing this classification will result in a new classification">Edit</a>
+            <a target="_blank" rel="noopener" class="btn btn-xs btn-link" href="{{ url_for('classify.evaluation', evaluation_id=data._id, edit=True) }}" data-bs-toggle="tooltip" title="Editing this classification will result in a new classification">Edit</a>
           {% endif %}
       {% endif %}
       </small>
@@ -189,7 +196,7 @@
   <li class="list-group-item {{ 'list-group-item-info' if current_variant }}">
     <div class="d-flex">
       <span>
-        <a target="_blank" rel="noopener" href="{{ url_for('variant.ccv_evaluation', evaluation_id=data._id) }}">
+        <a target="_blank" rel="noopener" href="{{ url_for('classify.ccv_evaluation', evaluation_id=data._id) }}">
           {{ data.ccv_classification.label }}
         </a>
         <span class="badge bg-info">{{ data.ccv_classification.short }}</span>
@@ -204,11 +211,11 @@
       <small class="text-muted">
       {{ data.user_name }} on {{ data.created_at.date() }}
       {% if current_variant %}
-          <form action="{{ url_for('variant.ccv_evaluation', evaluation_id=data._id) }}" method="POST" style="display: inline-block;">
+          <form action="{{ url_for('classify.ccv_evaluation', evaluation_id=data._id) }}" method="POST" style="display: inline-block;">
             <button class="btn btn-xs btn-link" >Delete</button>
           </form>
           {% if data.ccv_criteria %}
-            <a target="_blank" rel="noopener" class="btn btn-xs btn-link" href="{{ url_for('variant.ccv_evaluation', evaluation_id=data._id, edit=True) }}" data-bs-toggle="tooltip" title="Editing this classification will result in a new classification">Edit</a>
+            <a target="_blank" rel="noopener" class="btn btn-xs btn-link" href="{{ url_for('classify.ccv_evaluation', evaluation_id=data._id, edit=True) }}" data-bs-toggle="tooltip" title="Editing this classification will result in a new classification">Edit</a>
           {% endif %}
       {% endif %}
       </small>
@@ -231,24 +238,35 @@
 {% endmacro %}
 
 {% macro panel_classify_sv(variant, institute, case, ACMG_OPTIONS, evaluations) %}
-  <div class="mt-3" data-bs-toggle="tooltip"
-     data-bs-placement="top"
-     title="⚠ SNV rules (Richards 2015). May apply for small SVs. Otherwise follow ACMG SV guidelines (Riggs 2020), which are not yet in Scout. Use the CNVcalc guide link below to classify, and annotate using the manual Variant tag.">
-    <i class="fa fa-exclamation-triangle text-warning me-1"></i>
-    ACMG <a href="https://www.acmg.net/docs/standards_guidelines_for_the_interpretation_of_sequence_variants.pdf"  rel="noopener noreferrer" target="_blank" style="text-decoration: inherit;" data-bs-toggle="tooltip" title="Richards et al 2015">classification</a>
+  {% set is_cnv = variant.sub_category not in ["bnd", "ins", "inv"] %}
+  <div class="mt-3">
+    ACMG <a href="https://pubmed.ncbi.nlm.nih.gov/31690835/" rel="noopener noreferrer" target="_blank" style="text-decoration: inherit;" data-bs-toggle="tooltip" title="Riggs et al 2020 for CNVs, Richards et al 2015 for small variants">classification</a>
   </div>
   <div>
     {{ acmg_form(institute, case, variant, ACMG_OPTIONS, variant.acmg_classification.code if variant.acmg_classification) }}
   </div>
-  <div class="mt-3">
-    <a href="{{ url_for('variant.variant_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}"
-       class="btn btn-warning form-control"
+  {% if is_cnv %}
+    <div class="mt-3">
+      <a href="{{ url_for('classify.variant_cnv_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}"
+         class="btn btn-secondary text-white form-control"
+         target="_blank"
+         rel="noopener noreferrer"
+         data-bs-toggle="tooltip"
+         data-bs-placement="top"
+         title="Classify the copy number loss or gain with the ACMG/ClinGen CNV technical standards (Riggs et al 2020).">
+         Classify CNV
+      </a>
+    </div>
+  {% endif %}
+  <div class="mt-2">
+    <a href="{{ url_for('classify.variant_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}"
+       class="btn {{ 'btn-sm' if is_cnv }} btn-warning form-control"
        target="_blank"
        rel="noopener noreferrer"
        data-bs-toggle="tooltip"
        data-bs-placement="top"
-       title="⚠ Caution! This classification page is designed for SNVs. It may apply to small SVs. Otherwise follow ACMG SV guidelines (Riggs 2020), which are not yet in Scout. Use the CNVcalc guide link below to classify, and annotate using the manual Variant tag.">
-       <i class="fa fa-exclamation-triangle me-1"></i> Classify
+       title="⚠ This classification page is designed for SNVs and indels (Richards et al 2015). It may apply to small SVs, such as intragenic events.">
+       <i class="fa fa-exclamation-triangle me-1"></i> Classify with SNV/indel criteria
     </a>
   </div>
   <div class="mt-3">
@@ -286,7 +304,7 @@
       ACMG <a href="https://www.acmg.net/docs/standards_guidelines_for_the_interpretation_of_sequence_variants.pdf"  rel="noopener noreferrer" target="_blank" style="text-decoration: inherit;" data-bs-toggle="tooltip" title="Richards et al 2015">classification</a>
       {{ acmg_form(institute, case, variant, ACMG_OPTIONS, variant.acmg_classification.code if variant.acmg_classification) }}
       <div class="mt-3">
-        <a href="{{ url_for('variant.variant_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" class="btn btn-outline-secondary form-control" target="_blank" rel="noopener noreferrer">Classify</a>
+        <a href="{{ url_for('classify.variant_acmg', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" class="btn btn-outline-secondary form-control" target="_blank" rel="noopener noreferrer">Classify</a>
       </div>
       {% if evaluations %} <!-- scrollable previous ACMG evaluations div-->
         <div class="list-group mt-3" style="max-height:200px;overflow-y: scroll;">
@@ -298,7 +316,7 @@
       {% if case.track == "cancer" %}
       {{ ccv_form(institute, case, variant, CCV_OPTIONS, variant.ccv_classification.code if variant.ccv_classification) }}
       <div class="mt-3">
-        <a href="{{ url_for('variant.variant_ccv', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" class="btn btn-outline-secondary form-control" target="_blank" rel="noopener noreferrer">Classify</a>
+        <a href="{{ url_for('classify.variant_ccv', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" class="btn btn-outline-secondary form-control" target="_blank" rel="noopener noreferrer">Classify</a>
       </div>
       {% if ccv_evaluations %} <!-- scrollable previous ClinGen-CGC-VICC evaluations div-->
         <div class="list-group mt-3" style="max-height:200px;overflow-y: scroll;">
@@ -497,7 +515,8 @@
         {% if variant.is_mitochondrial %}
             <a href="{{ variant.mitomap_link }}" class="btn btn-secondary text-white" rel="noopener" referrerpolicy="no-referrer" target="_blank">MitoMap</a>
         {% endif %}
-        <a href="{{ gene.panelapp_link }}" class="btn btn-secondary text-white" rel="noopener" referrerpolicy="no-referrer" target="_blank">PanelApp</a>
+        <a href="{{ gene.panelapp_link }}" class="btn btn-secondary text-white" rel="noopener" referrerpolicy="no-referrer" target="_blank">PanelApp UK</a>
+        <a href="{{ gene.panelapp_aus_link }}" class="btn btn-secondary text-white" rel="noopener" referrerpolicy="no-referrer" target="_blank">PanelApp AU</a>
         {% if gene.pubmed_link %}
             <a href="{{ gene.pubmed_link }}" class="btn btn-secondary text-white" rel="noopener" referrerpolicy="no-referrer" target="_blank">PubMed</a>
         {% endif %}

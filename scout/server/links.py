@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 from urllib.parse import quote
 
 from flask import current_app
@@ -14,7 +14,7 @@ BEACON_LINK_TEMPLATE = (
 
 
 def add_gene_links(
-    gene_obj: Dict[str, Any], build: int = 37, institute: Optional[Dict[str, Any]] = None
+    gene_obj: dict[str, Any], build: int = 37, institute: dict[str, Any] | None = None
 ):
     """Update a gene object with links
 
@@ -82,19 +82,20 @@ def add_gene_links(
     gene_obj["stripy_link"] = stripy_gene(hgnc_symbol)
     gene_obj["gnomad_str_link"] = gnomad_str_gene(hgnc_symbol)
     gene_obj["panelapp_link"] = panelapp_gene(hgnc_symbol)
+    gene_obj["panelapp_aus_link"] = panelapp_aus_gene(hgnc_symbol)
     gene_obj["decipher_link"] = decipher_gene(hgnc_symbol)
     gene_obj["cancer_hotspots_link"] = cancer_hotspots_gene(hgnc_symbol)
     if institute:
         gene_obj["alamut_link"] = alamut_gene_link(institute, gene_obj, build)
 
 
-def decipher_gene(hgnc_symbol: str) -> Optional[str]:
+def decipher_gene(hgnc_symbol: str) -> str | None:
     """Create link to Decipher gene."""
     if hgnc_symbol:
         return f"https://www.deciphergenomics.org/gene/{hgnc_symbol}/overview/clinical-info"
 
 
-def cancer_hotspots_gene(hgnc_symbol: str) -> Optional[str]:
+def cancer_hotspots_gene(hgnc_symbol: str) -> str | None:
     """Create link to Decipher gene."""
     if hgnc_symbol:
         return f"https://www.cancerhotspots.org/#/home?search={hgnc_symbol}"
@@ -106,6 +107,12 @@ def panelapp_gene(hgnc_symbol):
     if not hgnc_symbol:
         return None
     return link.format(hgnc_symbol)
+
+
+def panelapp_aus_gene(hgnc_symbol: str) -> str | None:
+    """Create link to the gene in PanelApp Australia."""
+    if hgnc_symbol:
+        return f"https://panelapp-aus.org/panels/entities/{hgnc_symbol}"
 
 
 def strchive_gene(hgnc_symbol):
@@ -312,7 +319,7 @@ def entrez(entrez_id):
     return link.format(entrez_id)
 
 
-def pubmed(hgnc_symbol: str, gene_aliases: List[str]) -> str:
+def pubmed(hgnc_symbol: str, gene_aliases: list[str]) -> str:
     if not len(gene_aliases):
         link = "https://pubmed.ncbi.nlm.nih.gov/?term={}"
         return link.format(hgnc_symbol)
@@ -918,9 +925,9 @@ def mutantp53(hgnc_id, protein_variant):
 
 
 def alamut_variant_link(
-    institute_obj: Dict[str, Any],
-    variant_obj: Dict[str, Any],
-    build: Optional[int] = None,
+    institute_obj: dict[str, Any],
+    variant_obj: dict[str, Any],
+    build: int | None = None,
 ) -> str:
     """Compose a link which open up variants in the Alamut software
     Alamut links require some settings from the institute object.
@@ -968,9 +975,9 @@ def alamut_variant_link(
 
 
 def alamut_gene_link(
-    institute_obj: Dict[str, Any],
-    gene_obj: Dict[str, Any],
-    build: Optional[int] = None,
+    institute_obj: dict[str, Any],
+    gene_obj: dict[str, Any],
+    build: int | None = None,
 ):
     """Compose a link which open up variants in the Alamut software.
     Alamut links require some settings from the institute object.
@@ -1027,7 +1034,7 @@ def alamut_gene_link(
     )
 
 
-def _get_alamut_config(institute_obj: dict) -> Tuple[str, ...]:
+def _get_alamut_config(institute_obj: dict) -> tuple[str, ...]:
     """
     Prepare Alamut connection string specifics from institute level configuration.
 

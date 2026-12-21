@@ -539,6 +539,31 @@
 </div>
 {% endmacro %}
 
+{% macro acmg_terms_table(variant) %}
+      {% if variant.acmg_terms %}
+      <table id="acmg-details" class="table table-sm" style="background-color: transparent">
+        <thead>
+          <tr>
+            <th style="width: 10%;">{{ variant.cnv_acmg.short ~ " criterion" if variant.cnv_acmg else "ACMG term" }}</th>
+            <th>Comment</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for criterion in variant.acmg_terms %}
+            <tr>
+              {% if variant.cnv_acmg %}
+              <td><span class="badge rounded-pill bg-{{ 'danger' if criterion.points and criterion.points > 0 else ('success' if criterion.points and criterion.points < 0 else 'secondary') }}">{{ criterion.term }} ({{ "%+.2f"|format(criterion.points or 0) }})</span></td>
+              {% else %}
+              <td><span class="badge rounded-pill bg-{% if "PVS" in criterion.term %}danger{% elif "PS" in criterion.term %}orange{% elif "PM" in criterion.term %}yellow{% elif "PP" in criterion.term %}info{% elif "B" in criterion.term %}success{% else %}secondary{% endif %}">{{ criterion.term }}</span></td>
+              {% endif %}
+              <td>{{ criterion.comment }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+{% endmacro %}
+
 <!-- SNV -->
 {% macro sn_variant_content(variant, index) %} <!--The entire description of a single nucleotide variant, dynamic content -->
   <div class="card" style="border-width: 5px; display: block;">
@@ -676,7 +701,9 @@
               {% endif %}
             </td>
             <td>
-              {% if variant.bayesian_acmg %}
+              {% if variant.cnv_acmg %}
+                <span class="badge rounded-pill bg-secondary" title="{{ variant.cnv_acmg.label }} points, Riggs et al 2020">{{ variant.cnv_acmg.short }} score {{ "%.2f"|format(variant.cnv_acmg.points) }}</span>
+              {% elif variant.bayesian_acmg %}
                 <span class="badge rounded-pill bg-{{variant.bayesian_acmg.temperature_class}}">Score {{variant.bayesian_acmg.points|string}} <span class='fa {{variant.bayesian_acmg.temperature_icon}}'></span> {{variant.bayesian_acmg.temperature}} ({{variant.bayesian_acmg.point_classification}})</span>
               {% else %}
                 -
@@ -701,24 +728,7 @@
           </tr>
         </tbody>
       </table>
-      {% if variant.acmg_terms %}
-      <table id="acmg-details" class="table table-sm" style="background-color: transparent">
-        <thead>
-          <tr>
-            <th style="width: 10%;">ACMG term</th>
-            <th>Comment</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for criterion in variant.acmg_terms %}
-            <tr>
-              <td><span class="badge rounded-pill bg-{% if "PVS" in criterion.term %}danger{% elif "PS" in criterion.term %}orange{% elif "PM" in criterion.term %}yellow{% elif "PP" in criterion.term %}info{% elif "B" in criterion.term %}success{% else %}secondary{% endif %}">{{ criterion.term }}</span></td>
-              <td>{{ criterion.comment }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      {% endif %}
+      {{ acmg_terms_table(variant) }}
       <table id="severity-table" class="table table-sm" style="background-color: transparent">
         <thead>
           <tr>
@@ -1146,10 +1156,14 @@
             {% else %}
               -
             {% endif %}
+            {% if variant.cnv_acmg %}
+              <span class="badge rounded-pill bg-secondary" title="{{ variant.cnv_acmg.label }} points, Riggs et al 2020">{{ variant.cnv_acmg.short }} score {{ "%.2f"|format(variant.cnv_acmg.points) }}</span>
+            {% endif %}
           </td>
         </tr>
       </tbody>
     </table>
+    {{ acmg_terms_table(variant) }}
     {% endif %}
     <table id="panel-table" class="table table-sm" style="background-color: transparent">
       {% if variant.genes and variant.genes|length <= 3 %}

@@ -2,7 +2,7 @@ import datetime
 import json as json_lib
 import logging
 import os
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 import click
 from flask.cli import with_appcontext
@@ -125,7 +125,7 @@ def verified(collaborator, test, outpath=None):
 @build_option
 @json_option
 @with_appcontext
-def managed(collaborator: str, category: Tuple[str], build: str, json: bool):
+def managed(collaborator: str, category: tuple[str], build: str, json: bool):
     """Export managed variants for a collaborator in VCF or JSON format"""
     LOG.info("Running scout export managed variants")
     adapter = store
@@ -147,9 +147,9 @@ def managed(collaborator: str, category: Tuple[str], build: str, json: bool):
 
 def resolve_case(
     adapter: Any,
-    case_id: Optional[str],
+    case_id: str | None,
     collaborator: str,
-) -> Tuple[str, Optional[Dict[str, Any]]]:
+) -> tuple[str, dict[str, Any] | None]:
     """
     Resolve the effective collaborator and optional case object.
 

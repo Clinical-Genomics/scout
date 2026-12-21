@@ -6,21 +6,50 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
 ### Added
+- Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
+- Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
+- Faster caseS page: indexes for looking up the ClinVar submission variants of a case. Run `scout index --update` to add them (#6862)
+- `CUSTOM_REFERENCE` settings for the IGV reference genome can give only the files they change, e.g. a local cytoband file, and keep the defaults for the rest (#6866)
+### Changed
+- Documentation blog posts are listed with the latest release first in the navigation (#6852)
+- Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
+- Numerous genes or HPO terms of a diagnosis on the Diagnoses page are folded away behind a "+N more" link (#6851)
+- Moved the ACMG, CNV and ClinGen-CGC-VICC classification code to a dedicated `classify` blueprint, out of the variant blueprint (#6845)
+### Fixed
+- STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
+- Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
+- IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#6866)
+- JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
+
+## [4.117.2]
+### Fixed
+- Cancer SV variants page failing when a sample has a null genotype call (#6841)
+
+## [4.117.1]
+### Fixed
+- Deploying the documentation to GitHub Pages from the release workflow, which needs the `github-pages` environment on the job (#6838)
+
+## [4.117]
+### Added
 - Documentation page for setting up Scout at a new site, linking to the relevant docs and related repositories (#6735)
 - Containerized test environment, run with `make test`, in parallel by default (#6731)
 - Added a decision (ADR) log directory, and some reverse-engineered ADRs for earlier design decisions (#6739)
 - Variant events in the case activity panel show gene and HGVS next to the genomic coordinates (#6736)
 - Copyable transcript HGVS (e.g. `NM_000059.4:c.29_31del`) for the representative transcript in the variant page summary (#6740)
-- "Under verification" status for variants with verification ordered, for the lab to mark that the verification is in progress (#1873)
+- "Under verification" status for variants with verification ordered, for the lab to mark that the verification is in progress (#6751)
 - TRGT waterfall plots next to the allele plots on the STR reviewer page (side by side when there is room), with all plots for the page requested from Scout-REViewer-service in parallel. Needs Scout-REViewer-service 0.3 (#6770)
-- `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6758)
+- `scout update individual` can set `reviewer.reference` and `reviewer.trgt`, the last stored as a boolean from `true`/`false` (#6773)
 - ClinGen gene-disease validity curations are loaded as MONDO disease terms, shown with mode of inheritance and classification on the variant and disease pages (#6748)
 - Parse and display gnomAD mitochondrial homoplasmic and heteroplasmic AF, AC, and AN annotations (#6764)
 - Decode percent-encoded STR catalog annotations from Stranger (`Disease`, `InheritanceMode`, `DisplayRU`, `SourceDisplay`, `Source`, `SourceId`) (#6726)
 - A warning when a loaded or audited saved variants filter has search terms that are no longer available, such as SPIDEX, and so were not used in the search (#6788)
 - gnomAD pext mean IGV track (proportion expressed across transcripts, mean over GTEx tissues), shown by default. Custom IGV tracks from the config can set `height`, `min`, `max`, `autoscale` and `color`, e.g. for pext tissue tracks (#6807)
-- Buttons next to the other database links in the SNV and cancer variant page summaries, to classify and view the variant in Variant Library, for institutes with the admin institute setting "Link variants to Variant Library" on, when `VARIANT_LIBRARY_URL` is configured (GRCh38 cases only)
-- `scout export classification acmg` exports all ACMG classifications of small variants on GRCh38, or GRCh37 with `--build 37`, as one deterministic JSON document (`classified-variant/1`), for loading into a local variant library, without case or sample ids (#6813)
+- Buttons next to the other database links in the SNV and cancer variant page summaries, to classify and view the variant in Variant Library, for institutes with the admin institute setting "Link variants to Variant Library" on, when `VARIANT_LIBRARY_URL` is configured (GRCh38 cases only) (#6805, #6810)
+- `scout export classification acmg` exports all ACMG classifications of small variants on GRCh38, or GRCh37 with `--build 37`, as one deterministic JSON document (`classified-variant/1`), for loading into a local variant library, without case or sample ids (#6813, #6821)
+- CNV classification of copy number losses and gains following the ACMG/ClinGen technical standards (Riggs et al. 2020), from a Classify CNV button on the SV variant page. Stored as ACMG evaluations, setting the variant's ACMG classification, with hints on overlapping genes and ClinGen dosage sensitive genes and regions (#6784)
+- SV and MEI variants lists show badges for ACMG and CNV classifications of the same variant in other cases, like the SNV variants list (#6784)
+- Optional IGV tracks for missense interpretation: gnomAD missense constraint regions (v4.1.1 on GRCh38, v2.1.1 on GRCh37), coloured by the O/E cut-offs calibrated for ACMG PP2/BP1, and UniProt protein domains (#6835)
+- ACMG and CNV classification forms show a copyable summary of the classification and the selected criteria, updated live, e.g. `Pathogenic (PVS1, PS2_Moderate, PS3, PP3)` or `Likely Pathogenic, score 0.90 (2H 0.15, 3B 0.45, 4C 0.30)` (#6784)
 ### Changed
 - Replaced the unmaintained Flask-Bootstrap dependency with a local form field macro (#6734)
 - Install `flask-login` (`>=0.6.3`) from PyPI instead of git `main`, and `intervaltree>=3.2.1`, so that all dependencies ship wheels and `uv sync --no-build` works (#6734)
@@ -48,6 +77,9 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - The variant tag, AMP and ESCAT tier, dismiss and mosaic tag forms on variant pages save without reloading the page, and confirm with a message and an updated activity panel (#6794)
 - Variants list pages fetch only the needed fields of gene panels, and the latest panel version without reading every older version (#6797)
 - Replace the SPIDEX variant filter with a SpliceAI score threshold (#6788)
+- Variants list pages show the current gene symbol, OMIM phenotypes and incomplete penetrance for variant genes, fetched in one query per page, as the variant page does. Previously missing values were looked up gene by gene with transcripts on every page load, and saved on SNV and cancer variants only. STR variants loaded before Scout 4.105 with HGNC ids only get their genes saved once, the first time they are listed (#6798)
+- Editing an ACMG classification has "Reclassify" (stay on the new classification) and "Reclassify and return" (back to the variant) buttons, like a new classification. "Reclassify" used to return to the variant (#6784)
+- Type hints use the built-in generics (`list[str]`, `tuple[int, str]`) and `X | None` instead of `typing.List`, `Tuple`, `Optional` and `Union`, which Python 3.10 and later support (#6836)
 ### Fixed
 - Restore BLAT visible sequence view in IGV browsers with default references (#6721)
 - Tests that never ran because of duplicate names, or passed for the wrong reason (#6731)
@@ -74,6 +106,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - ClinVar submission citations with multiple identifiers (e.g. several PubMed IDs) can now be added without invalidating the submission. Users add one database + identifier row per citation, each submitted as its own `{db, id}` entry (#6816)
 - Manual gene fields on gene panels are no longer cleared when a gene symbol is updated from HGNC (#6822)
 - Distinguish reference and missing STR calls when estimating repeat counts (#6786)
+- On the STR variants list, the repeat count tooltip shows the reference allele when the count is for a reference-only call (#6828)
 - Variants with VCF `QUAL` 0 were stored without a `quality` field, shown as missing in the SNV, cancer, and SV variant views, and exported with `.` in VCF export (#6823)
 
 ## [4.116]

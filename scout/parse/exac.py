@@ -1,12 +1,12 @@
 import logging
-from typing import Iterable, Iterator, Optional
+from collections.abc import Iterable, Iterator
 
 from scout.constants import GENE_CONSTRAINT_LABELS
 
 logger = logging.getLogger(__name__)
 
 
-def _check_na(value: str) -> Optional[float]:
+def _check_na(value: str) -> float | None:
     """GnomAD gene constraint files will contain NA values for certain genes/transcripts."""
 
     if not value or value == "NA":
@@ -14,7 +14,7 @@ def _check_na(value: str) -> Optional[float]:
     return float(value)
 
 
-def parse_constraint_line(line: str, header: list) -> Optional[dict]:
+def parse_constraint_line(line: str, header: list) -> dict | None:
     """Parse a GnomAD constraint formatted line
 
     In contrast to old ExAC constraint files, these have one line per transcript.

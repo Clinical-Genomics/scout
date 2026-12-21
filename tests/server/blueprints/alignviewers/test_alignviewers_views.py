@@ -1,8 +1,15 @@
 # -*- coding: utf-8 -*-
+import json
+import re
+
+import requests
 import responses
 from flask import url_for
 from flask_login import login_user
 
+from scout.constants import HUMAN_REFERENCE
+from scout.constants.igv_tracks import HG38CYTOBAND_URL, PEXT_MEAN_TRACK_NAME
+from scout.resources import cytobands_38_path
 from scout.server.app import create_app
 from scout.server.blueprints.login.models import LoginUser
 from scout.server.extensions import config_igv_tracks, store
@@ -70,6 +77,36 @@ def test_remote_static(app, institute_obj):
         assert resp.status_code == 200
 
 
+def test_remote_static_custom_reference_file(app, monkeypatch):
+    """Test that a local reference file from the CUSTOM_REFERENCE config is served to a logged user"""
+
+    # GIVEN a custom reference with a local cytoband file
+    references = dict(
+        HUMAN_REFERENCE, **{"38": dict(HUMAN_REFERENCE["38"], cytobandURL=cytobands_38_path)}
+    )
+    monkeypatch.setattr(config_igv_tracks, "custom_reference", references, raising=False)
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+        case_obj = store.case_collection.find_one()
+
+        # WHEN requesting the cytoband file
+        resp = client.get(
+            url_for(
+                "alignviewers.remote_static",
+                file=cytobands_38_path,
+                case_name=case_obj["display_name"],
+                institute_id=case_obj["owner"],
+            )
+        )
+
+        # THEN it should be served as it is on disk
+        assert resp.status_code == 200
+        with open(cytobands_38_path, "rb") as cytoband_file:
+            assert resp.data == cytoband_file.read()
+
+
 def test_remote_cors_wrong_resource(app):
     """Test endpoint that serves as a proxy to the actual remote track on the cloud"""
     # GIVEN a resource not authorized
@@ -85,6 +122,28 @@ def test_remote_cors_wrong_resource(app):
 
         # THEN it should return forbidden (403)
         assert resp.status_code == 403
+
+
+@responses.activate
+def test_remote_cors_remote_unavailable(app):
+    """Test that the proxy answers with a bad gateway error when the remote host can't be reached"""
+
+    # GIVEN a default reference file whose host refuses the connection
+    responses.add(
+        responses.GET,
+        HG38CYTOBAND_URL,
+        body=requests.exceptions.ConnectionError("Connection refused"),
+    )
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked with that file
+        resp = client.get(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+        # THEN it should return bad gateway (502) rather than fail with a server error
+        assert resp.status_code == 502
 
 
 def test_remote_cors(real_database_name, user_obj):
@@ -226,3 +285,30 @@ def test_sashimi_igv(app, user_obj, case_obj, variant_obj, broad_ucsc_liftover_r
 
         # THEN the response should be a valid HTML page
         assert resp.status_code == 200
+
+
+def test_sashimi_igv_gene_tracks_are_json(app, case_obj):
+    """Test that the splice junction viewer passes the common tracks to JavaScript as JSON, so that
+    boolean track settings such as autoscale do not break the page"""
+
+    # GIVEN an initialized app
+    with app.test_client() as client:
+        # GIVEN that the user is logged in, with the default tracks, which include the gnomAD pext
+        # track with autoscale set to False
+        client.get(url_for("auto_login"))
+
+        # WHEN the splice junction viewer is opened from the case page
+        resp = client.get(
+            url_for(
+                "alignviewers.sashimi_igv",
+                institute_id=case_obj["owner"],
+                case_name=case_obj["display_name"],
+            )
+        )
+        assert resp.status_code == 200
+
+        # THEN the tracks given to getGeneTrack should be valid JSON, not Python literals
+        tracks_arg = re.search(r"getGeneTrack\((.*)\);", resp.get_data(as_text=True)).group(1)
+        tracks = json.loads(tracks_arg)
+        pext_track = next(track for track in tracks if track["name"] == PEXT_MEAN_TRACK_NAME)
+        assert pext_track["autoscale"] is False

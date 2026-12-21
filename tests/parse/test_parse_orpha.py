@@ -1,4 +1,3 @@
-from typing import List
 from xml.etree.ElementTree import Element
 
 from scout.parse.orpha import (
@@ -9,7 +8,7 @@ from scout.parse.orpha import (
 )
 
 
-def test_parse_orpha_downloads(orpha_to_genes_lines: List[str]):
+def test_parse_orpha_downloads(orpha_to_genes_lines: list[str]):
     """Test the parsing of orphadata file contents and assert it has the correct type and root element"""
     # GIVEN lines from a read file
     # WHEN parsing the lines into an element tree
@@ -20,7 +19,7 @@ def test_parse_orpha_downloads(orpha_to_genes_lines: List[str]):
     assert result.tag == "JDBOR"
 
 
-def test_get_orpha_to_genes_information(orpha_to_genes_lines: List[str], test_orpha_disease_terms):
+def test_get_orpha_to_genes_information(orpha_to_genes_lines: list[str], test_orpha_disease_terms):
     """Test the extraction of disease related genes from orphadata file contents"""
     # GIVEN lines from a read file
     # WHEN extracting the orpha to gene information
@@ -32,7 +31,7 @@ def test_get_orpha_to_genes_information(orpha_to_genes_lines: List[str], test_or
         assert test_orpha_disease_terms[disease]["description"] == result[disease]["description"]
 
 
-def test_get_orpha_to_hpo_information(orpha_to_hpo_lines: List[str], test_orpha_disease_terms):
+def test_get_orpha_to_hpo_information(orpha_to_hpo_lines: list[str], test_orpha_disease_terms):
     """Test the extraction of disease related hpo-terms from orphadata file contents"""
     # GIVEN lines from a read file
     # WHEN parsing the tree
@@ -45,7 +44,7 @@ def test_get_orpha_to_hpo_information(orpha_to_hpo_lines: List[str], test_orpha_
 
 
 def test_get_orpha_inheritance_information(
-    orpha_inheritance_lines: List[str], test_orpha_disease_terms
+    orpha_inheritance_lines: list[str], test_orpha_disease_terms
 ):
     """Test the extraction of disease related hpo-terms from orphadata file contents"""
     # GIVEN lines from a read file

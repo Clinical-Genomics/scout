@@ -1,9 +1,10 @@
 import logging
 import re
 import sys
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any
 
 import click
 from cyvcf2 import VCF
@@ -234,9 +235,9 @@ def normalize_chrom(chrom: str, build: str) -> str:
 def build_vcf_header(
     build: str,
     contains_date: bool = False,
-    argv: Optional[List[str]] = None,
-    source: Optional[str] = None,
-) -> List[str]:
+    argv: list[str] | None = None,
+    source: str | None = None,
+) -> list[str]:
     """Create the VCF header used when exporting variants from the CLI."""
 
     lengths_build = "37" if build == "37" else "38"
@@ -265,10 +266,10 @@ def build_vcf_header(
 
 
 def print_vcf(
-    variants: Iterable[Dict[str, Any]],
+    variants: Iterable[dict[str, Any]],
     build: str,
     export_category: str,
-    case_obj: Optional[Dict[str, Any]] = None,
+    case_obj: dict[str, Any] | None = None,
 ) -> None:
     """
     Print variants in VCF format.
@@ -301,7 +302,7 @@ def print_vcf(
 
 
 def get_vcf_entry(
-    variant_obj: dict, case_id: str = None, build: str = "37", info_tags: Optional[dict] = None
+    variant_obj: dict, case_id: str = None, build: str = "37", info_tags: dict | None = None
 ) -> str | None:
     """
     Get vcf entry from variant object

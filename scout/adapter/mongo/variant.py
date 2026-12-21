@@ -3,7 +3,8 @@
 import datetime
 import logging
 import re
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from collections.abc import Iterable
+from typing import Any
 
 # Third party modules
 import pymongo
@@ -233,7 +234,7 @@ class VariantHandler(VariantLoader):
         return self.variant_collection.count_documents(query)
 
     def case_variants_by_variant_ids(
-        self, case_id: str, variant_ids: Iterable[str], projection: Optional[dict] = None
+        self, case_id: str, variant_ids: Iterable[str], projection: dict | None = None
     ) -> Iterable[dict]:
         """Return variants of any category from a case, given a list of variant_ids.
 
@@ -256,6 +257,24 @@ class VariantHandler(VariantLoader):
             {"$set": {field_name: field_value}},
             return_document=pymongo.ReturnDocument.AFTER,
         )
+
+    def variants_update_field(self, field_values: dict[str, Any], field_name: str) -> int:
+        """Set a field on several variants in one bulk write.
+
+        Args:
+            field_values: the new field value by variant _id
+            field_name: the field to set
+
+        Returns:
+            the number of modified variants
+        """
+        if not field_values:
+            return 0
+        updates = [
+            pymongo.UpdateOne({"_id": variant_id}, {"$set": {field_name: value}})
+            for variant_id, value in field_values.items()
+        ]
+        return self.variant_collection.bulk_write(updates, ordered=False).modified_count
 
     def variant(
         self,
@@ -316,8 +335,8 @@ class VariantHandler(VariantLoader):
         return variant_obj
 
     def variants_in_cases(
-        self, variant_ids: List[str], case_ids: List[str], projection: Optional[dict] = None
-    ) -> Dict[Tuple[str, str], dict]:
+        self, variant_ids: list[str], case_ids: list[str], projection: dict | None = None
+    ) -> dict[tuple[str, str], dict]:
         """Fetch variants by variant_id from a set of cases in a single query.
 
         Unlike variant(), no gene information is added, so a narrow projection keeps this cheap.
@@ -333,7 +352,7 @@ class VariantHandler(VariantLoader):
         return variants
 
     def variants_by_variant_id(
-        self, variant_id: str, projection: Optional[dict] = None
+        self, variant_id: str, projection: dict | None = None
     ) -> Iterable[dict]:
         """Return the variants, in any case, with a certain variant_id, without gene information.
 
@@ -457,13 +476,13 @@ class VariantHandler(VariantLoader):
 
     def get_causatives(
         self,
-        document_id: Optional[str] = None,
-        institute_id: Optional[str] = None,
-        case_id: Optional[str] = None,
-        build: Optional[str] = None,
-        category: Optional[list] = None,
-        within_days: Optional[int] = None,
-    ) -> List[str]:
+        document_id: str | None = None,
+        institute_id: str | None = None,
+        case_id: str | None = None,
+        build: str | None = None,
+        category: list | None = None,
+        within_days: int | None = None,
+    ) -> list[str]:
         """Fetch causative variants."""
 
         def decorate_causative(var: dict):
@@ -490,7 +509,7 @@ class VariantHandler(VariantLoader):
         return causatives
 
     def check_managed(
-        self, case_obj: dict = None, limit_genes: list[int] = None, build: Optional[str] = "37"
+        self, case_obj: dict = None, limit_genes: list[int] = None, build: str | None = "37"
     ):
         """Check if there are any variants in case that match a managed variant.
 
@@ -567,11 +586,11 @@ class VariantHandler(VariantLoader):
     def institute_causatives(
         self,
         institute_obj: str,
-        limit_genes: Optional[list] = None,
-        case_id: Optional[str] = None,
-        build: Optional[str] = None,
-        category: Optional[str] = None,
-        within_days: Optional[int] = None,
+        limit_genes: list | None = None,
+        case_id: str | None = None,
+        build: str | None = None,
+        category: str | None = None,
+        within_days: int | None = None,
     ) -> Iterable:
         """Return all causative variants for an institute - conditionally within the provided list of genes, case_id, genome build, category, and withing a time range."""
         query = {
@@ -776,12 +795,12 @@ class VariantHandler(VariantLoader):
 
     def get_variants_hgnc_overlapping(
         self,
-        hgnc_ids: List[int],
+        hgnc_ids: list[int],
         variant_type: str,
-        limit: Optional[int],
-        limit_samples: List[str],
+        limit: int | None,
+        limit_samples: list[str],
         variant_obj: dict,
-    ) -> Iterable[Dict]:
+    ) -> Iterable[dict]:
         """Return DNA other categories of DNA variants matching the genes of the DNA variant in question."""
         category = (
             {"$in": ["sv", "mei"]}
@@ -821,7 +840,7 @@ class VariantHandler(VariantLoader):
         variant_obj: dict,
         limit_samples: list,
         limit: int = None,
-    ) -> Tuple[Iterable[Dict], Iterable[Dict]]:
+    ) -> tuple[Iterable[dict], Iterable[dict]]:
         """Return overlapping variants.
 
         Look at the genes that a variant overlaps, then return all variants that overlap these genes.
@@ -855,7 +874,7 @@ class VariantHandler(VariantLoader):
             ),
         )
 
-    def evaluated_true_dismissed(self, case_id: str, institute_id: str) -> Set[str]:
+    def evaluated_true_dismissed(self, case_id: str, institute_id: str) -> set[str]:
         """Returns a unique set of variants which have been dismissed for a case."""
         pipeline = [
             {
@@ -882,7 +901,7 @@ class VariantHandler(VariantLoader):
         self,
         case_id: str,
         institute_id: str,
-        include_verbs: List[str],
+        include_verbs: list[str],
     ) -> list[str]:
         """Returns variant ids for variants that have been evaluated with a list of verbs.
         This version can include duplicates if the same variant appears in multiple events.
@@ -905,8 +924,8 @@ class VariantHandler(VariantLoader):
         return variant_ids
 
     def evaluated_variants(
-        self, case_id: str, institute_id: str, limit_dismissed: Optional[int] = None
-    ) -> Tuple[Iterable[dict], int]:
+        self, case_id: str, institute_id: str, limit_dismissed: int | None = None
+    ) -> tuple[Iterable[dict], int]:
         """Returns variants that have been evaluated
 
         Return all variants from case case_id and institute_id
@@ -1018,9 +1037,9 @@ class VariantHandler(VariantLoader):
         self,
         case_id: str,
         institute_id: str,
-        variant_type: Optional[str] = None,
-        force_update_case: Optional[bool] = True,
-    ) -> Dict:
+        variant_type: str | None = None,
+        force_update_case: bool | None = True,
+    ) -> dict:
         """Returns the sum of all variants for a case by type
         Returns:
             variants_by_type(dict). A dictionary like this:

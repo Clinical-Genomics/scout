@@ -1,11 +1,9 @@
-from typing import List
-
 from scout.utils.convert import convert_number, make_bool
 
 
 def tsv_to_info_dicts(
-    lines: List[str], separator: str = "\t", number_keys: List[str] = [], bool_keys: List[str] = []
-) -> List[dict]:
+    lines: list[str], separator: str = "\t", number_keys: list[str] = [], bool_keys: list[str] = []
+) -> list[dict]:
     """Parse a tsv (or csv with "," as separator) file to a list of dicts, with the header fields as dict keys,
     column values as dict values, and each list item one such dict for each row.
     The number_keys and bool_keys are lists of key names to attempt to explicitly coerce values into number or bool before return.
@@ -28,7 +26,7 @@ def tsv_to_info_dicts(
     return info_dicts
 
 
-def parse_peddy_ped(lines: List[str]) -> List[dict]:
+def parse_peddy_ped(lines: list[str]) -> list[dict]:
     """Parse a peddy.ped file
 
     ancestry-prediction: one of AFR AMR EAS EUR SAS UNKNOWN
@@ -48,7 +46,7 @@ def parse_peddy_ped(lines: List[str]) -> List[dict]:
     )
 
 
-def parse_peddy_ped_check(lines: List[str]) -> List[dict]:
+def parse_peddy_ped_check(lines: list[str]) -> list[dict]:
     """Parse a .ped_check.csv file
 
     The following keys are explicitly coerced upon insertion into the returned dicts
@@ -94,7 +92,7 @@ def parse_peddy_ped_check(lines: List[str]) -> List[dict]:
     )
 
 
-def parse_peddy_sex_check(lines: List[str]) -> List[dict]:
+def parse_peddy_sex_check(lines: list[str]) -> list[dict]:
     """Parse a .ped_check.csv file
 
     Type coerce the following keys for each dict in the returned sex_check dict:
@@ -112,16 +110,16 @@ def parse_peddy_sex_check(lines: List[str]) -> List[dict]:
     )
 
 
-def parse_somalier_pairs(lines: List[str]) -> List[dict]:
+def parse_somalier_pairs(lines: list[str]) -> list[dict]:
     """Parse a Somalier pairs tsv file"""
     return tsv_to_info_dicts(lines, "\t", ["relatedness", "ibs0", "ibs2"])
 
 
-def parse_somalier_samples(lines: List[str]) -> List[dict]:
+def parse_somalier_samples(lines: list[str]) -> list[dict]:
     """Parse a Somalier samples tsv file"""
     return tsv_to_info_dicts(lines, "\t")
 
 
-def parse_somalier_ancestry(lines: List[str]) -> List[dict]:
+def parse_somalier_ancestry(lines: list[str]) -> list[dict]:
     """Parse a Somalier ancestry tsv file"""
     return tsv_to_info_dicts(lines, "\t")

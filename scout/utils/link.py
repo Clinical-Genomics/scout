@@ -1,5 +1,5 @@
 import logging
-from typing import Iterable
+from collections.abc import Iterable
 
 from scout.parse.ensembl import parse_ensembl_genes
 from scout.parse.exac import parse_constraint_genes

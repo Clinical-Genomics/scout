@@ -1,6 +1,5 @@
 import logging
 import re
-from typing import Dict, List, Optional, Tuple
 
 from scout.adapter import MongoAdapter
 from scout.constants import (
@@ -14,13 +13,14 @@ from scout.constants import (
 from scout.server.links import add_gene_links, add_tx_links
 from scout.server.utils import get_case_genome_build
 from scout.utils.acmg import get_acmg_temperature, get_evaluation_terms
+from scout.utils.cnv_acmg import get_cnv_evaluation_summary, is_cnv_classification_type
 from scout.utils.hgvs import get_representative_transcript, transcript_hgvs
 from scout.utils.variant_genes import add_hgnc_transcript_info, get_most_severe_gene
 
 LOG = logging.getLogger(__name__)
 
 
-def sort_compounds(compounds: List[dict], variant_category: Optional[str]) -> List[dict]:
+def sort_compounds(compounds: list[dict], variant_category: str | None) -> list[dict]:
     """Sort a variant's compound SNVs for display.
 
     For SVs, rank SNVs by their own rank score, highest first. SNVs with the same rank score,
@@ -39,7 +39,7 @@ def sort_compounds(compounds: List[dict], variant_category: Optional[str]) -> Li
     return sorted(compounds, key=lambda compound: -compound["combined_score"])
 
 
-def add_panel_specific_gene_info(panel_info: List[dict]) -> dict:
+def add_panel_specific_gene_info(panel_info: list[dict]) -> dict:
     """Adds manually curated information from a gene panel to a gene
 
     The panel info is a list of dictionaries since there can be multiple infos about a panel.
@@ -96,7 +96,7 @@ def add_panel_specific_gene_info(panel_info: List[dict]) -> dict:
     return panel_specific
 
 
-def update_representative_gene(variant_obj: dict, variant_genes: List[dict]):
+def update_representative_gene(variant_obj: dict, variant_genes: list[dict]):
     """Set the gene with most severe consequence as being representative
     Used for display purposes.
 
@@ -131,7 +131,7 @@ def update_transcripts_information(
     variant_gene: dict,
     hgnc_gene: dict,
     variant_obj: dict,
-    genome_build: Optional[str] = None,
+    genome_build: str | None = None,
 ):
     """Collect tx info from the hgnc gene and panels and update variant transcripts
 
@@ -210,7 +210,7 @@ def update_variant_case_panels(case_obj: dict, variant_obj: dict):
             variant_obj["case_panels"].append(latest_panel)
 
 
-def get_extra_info(gene_panels: list) -> Dict[int, dict]:
+def get_extra_info(gene_panels: list) -> dict[int, dict]:
     """Parse out extra information from gene panels."""
     extra_info = {}
 
@@ -236,8 +236,8 @@ def seed_genes_with_only_hgnc_id(variant_obj: dict):
 def add_gene_info(
     store: MongoAdapter,
     variant_obj: dict,
-    gene_panels: Optional[List[dict]] = None,
-    genome_build: Optional[str] = None,
+    gene_panels: list[dict] | None = None,
+    genome_build: str | None = None,
 ):
     """Adds information to variant genes from hgnc genes and selected gene panels.
 
@@ -367,7 +367,7 @@ def predictions(genes):
     return data
 
 
-def frequencies(variant_obj: dict) -> list[Tuple]:
+def frequencies(variant_obj: dict) -> list[tuple]:
     """Convert raw annotations to a more visual format with frequencies.
 
     Args:
@@ -532,8 +532,11 @@ def evaluation(store, evaluation_obj):
     evaluation_obj["case"] = store.case(evaluation_obj["case_id"])
     evaluation_obj["variant"] = store.variant(evaluation_obj["variant_specific"])
 
-    terms = get_evaluation_terms(evaluation_obj)
-    evaluation_obj["bayesian_acmg"] = get_acmg_temperature(terms)
+    if is_cnv_classification_type(evaluation_obj.get("classification_type")):
+        evaluation_obj["cnv_acmg"] = get_cnv_evaluation_summary(evaluation_obj)
+    else:
+        terms = get_evaluation_terms(evaluation_obj)
+        evaluation_obj["bayesian_acmg"] = get_acmg_temperature(terms)
 
     evaluation_obj["criteria"] = {
         criterion["term"]: criterion for criterion in evaluation_obj["criteria"]
@@ -611,7 +614,7 @@ def end_position(variant_obj):
     return variant_obj["position"] + (num_bases - 1)
 
 
-def default_panels(store: MongoAdapter, case_obj: dict) -> List[dict]:
+def default_panels(store: MongoAdapter, case_obj: dict) -> list[dict]:
     """Return the panels that are decided to be default for a case.
 
     Check what panels that are default, fetch those and return them in a list.
@@ -667,7 +670,7 @@ def clinsig_human(variant_obj: dict, clnsig_key: str) -> dict:
         yield clinsig_obj
 
 
-def get_callers(variant_obj: dict) -> List[Tuple]:
+def get_callers(variant_obj: dict) -> list[tuple]:
     """Return info about callers.
 
     Given a scout.models.Variant compliant variant obj dict,
@@ -685,7 +688,7 @@ def get_callers(variant_obj: dict) -> List[Tuple]:
     return list(calls)
 
 
-def get_filters(variant_obj: dict) -> List[Dict[str, str]]:
+def get_filters(variant_obj: dict) -> list[dict[str, str]]:
     """Return a list with richer format descriptions about filter status,
     if available. Fall back to display the filter status in a "danger" badge
     if it is not known from the VARIANT_FILTERS constant.
@@ -696,7 +699,7 @@ def get_filters(variant_obj: dict) -> List[Dict[str, str]]:
     """
     variant_filters = variant_obj.get("filters", [])
 
-    filters: List[Dict[str, str]] = []
+    filters: list[dict[str, str]] = []
 
     for f in variant_filters:
         if isinstance(f, str):
@@ -716,13 +719,13 @@ def get_filters(variant_obj: dict) -> List[Dict[str, str]]:
     return filters
 
 
-def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) -> None:
+def associate_variant_genes_with_case_panels(case_obj: dict, variant_obj: dict) -> None:
     """Add associated gene panels to each gene in variant object"""
 
-    geneid_gene: Dict[int, dict] = {
+    geneid_gene: dict[int, dict] = {
         gene["hgnc_id"]: gene for gene in variant_obj.get("genes", [])
     }  # This has max 30 elements for SVs
-    geneids: List[int] = variant_obj.get("hgnc_ids", [])  # This can be a long list, n > 30 for SVs
+    geneids: list[int] = variant_obj.get("hgnc_ids", [])  # This can be a long list, n > 30 for SVs
 
     for hgnc_id in geneids:
         matching_panels = []
@@ -737,40 +740,74 @@ def associate_variant_genes_with_case_panels(case_obj: Dict, variant_obj: Dict) 
     variant_obj["genes"] = list(geneid_gene.values())
 
 
-def get_str_mc(variant_obj: dict) -> Optional[int]:
-    """Return the called STR repeat count, preserving reference and missing calls.
+def get_str_mc(variant_obj: dict) -> int | None:
+    """Return the called STR repeat count, preserving reference and missing calls."""
+    return get_str_mc_allele(variant_obj)[0]
+
+
+def get_alt_and_ref_called_samples(samples: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Separate samples by which kind of allele their genotype call contains.
+
+    A genotype call like "0/1" or "1|1" lists allele indices, where 0 is the reference allele and
+    any other number an alternative allele. Missing alleles (".") are ignored.
+
+    Args:
+        samples: Variant samples with a "genotype_call", e.g. "0/1", "0/0", "0/." or "./."
+
+    Returns:
+        A tuple of two lists:
+            - samples with at least one called alternative allele, e.g. "0/1", "1/." or "1/1"
+            - samples with only reference alleles called, e.g. "0/0" or "0/."
+        Samples with no called allele at all, e.g. "./." or no genotype call, are in neither list.
+    """
+    samples_with_alt_call = []
+    samples_with_ref_only_call = []
+
+    for sample in samples:
+        alleles = re.split(r"[/|]", sample.get("genotype_call") or "")
+        called = [allele for allele in alleles if allele.isdigit()]
+        # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
+        if any(allele != "0" for allele in called):
+            samples_with_alt_call.append(sample)
+        elif called:
+            samples_with_ref_only_call.append(sample)
+
+    return samples_with_alt_call, samples_with_ref_only_call
+
+
+def get_str_mc_allele(variant_obj: dict) -> tuple[int | None, str | None]:
+    """Return the called STR repeat count and the allele (REF or ALT sequence) it counts.
 
     If any sample has an alt call, return the largest alt repeat count among them (as Stranger
     uses the most severe count for STR_STATUS), falling back to the number in an ALT like
     '<STR25>'. Otherwise, if any sample has only reference alleles called (e.g. "0/0", or "0/."
-    on a decomposed row), return the reference repeat count.
+    on a decomposed row), return the reference repeat count, with the reference allele.
     """
-    alt_samples = []
-    ref_samples = []
+    samples_with_alt_call, samples_with_ref_only_call = get_alt_and_ref_called_samples(
+        variant_obj["samples"]
+    )
 
-    for sample in variant_obj["samples"]:
-        alleles = re.split(r"[/|]", sample.get("genotype_call", ""))
-        called = [allele for allele in alleles if allele.isdigit()]
-        # A called alt allele counts even if its partner is missing (decomposed "1/." or "./1")
-        if any(allele != "0" for allele in called):
-            alt_samples.append(sample)
-        elif called:
-            ref_samples.append(sample)
-
-    if alt_samples:
-        alt_mcs = [sample["alt_mc"] for sample in alt_samples if sample.get("alt_mc") is not None]
+    alternative = variant_obj.get("alternative")
+    if samples_with_alt_call:
+        alt_mcs = [
+            sample["alt_mc"] for sample in samples_with_alt_call if sample.get("alt_mc") is not None
+        ]
         if alt_mcs:
-            return max(alt_mcs)
-        alt_num = re.search(r"\d+", variant_obj["alternative"])
-        return int(alt_num.group()) if alt_num else None
+            return max(alt_mcs), alternative
+        alt_num = re.search(r"\d+", alternative or "")
+        return (int(alt_num.group()) if alt_num else None), alternative
 
-    if ref_samples:
-        ref_mcs = [sample["ref_mc"] for sample in ref_samples if sample.get("ref_mc") is not None]
-        if ref_mcs:
-            return max(ref_mcs)
-        return variant_obj.get("str_ref")
+    if samples_with_ref_only_call:
+        ref_mcs = [
+            sample["ref_mc"]
+            for sample in samples_with_ref_only_call
+            if sample.get("ref_mc") is not None
+        ]
+        ref_mc = max(ref_mcs) if ref_mcs else variant_obj.get("str_ref")
+        if ref_mc is not None:
+            return ref_mc, variant_obj.get("reference")
 
-    return None
+    return None, alternative
 
 
 def get_variant_genome_build(variant_obj: dict, case_obj: dict) -> str:
@@ -782,7 +819,7 @@ def get_variant_genome_build(variant_obj: dict, case_obj: dict) -> str:
 
 
 def populate_dismiss_variant_choices(
-    institute_obj: dict, variant_obj: Optional[dict] = None
+    institute_obj: dict, variant_obj: dict | None = None
 ) -> dict[int, dict]:
     """Return variant dismiss options configured for an institute.
     If the institute defines a non-empty `variant_dismiss_tags` list,

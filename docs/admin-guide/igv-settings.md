@@ -14,19 +14,36 @@ Reference genome and genes track are collected from the [Broad Institute Amazon 
 
 The gnomAD pext track shows the [proportion expressed across transcripts][pext] in coding regions, as the mean over GTEx tissues: from GTEx v7 for GRCh37, and GTEx v10 (gnomAD v4.1) for GRCh38. Regions with low pext are rarely included in expressed transcripts, so loss-of-function variants there are less likely to be damaging. Users can turn the track off in their IGV track settings on the variant page.
 
+Two more tracks support the interpretation of missense variants. They are not shown by default; users can turn them on in their IGV track settings on the variant page:
+
+- **gnomAD missense constraint**: regions of a gene's transcript with their missense observed/expected (O/E) ratio. GRCh38 shows the [gnomAD v4.1.1 missense constraint regions][gnomad_mcr], GRCh37 the older gnomAD v2.1.1 regional missense constraint. Regions are coloured by the O/E cut-offs that the gnomAD authors calibrated against the ClinGen framework for ACMG PP2 and BP1: dark red for PP2 moderate (O/E ≤ 0.36), orange for PP2 supporting (O/E ≤ 0.59), grey for no evidence, light blue for BP1 supporting (O/E > 0.97) and blue for BP1 moderate (O/E > 1.23). The cut-offs were calibrated on the v4.1.1 regions, so the GRCh37 colours are an approximation. Click a region for its gene, transcript, observed and expected counts, and gnomAD coverage. Constraint is weaker in genes for recessive and adult-onset disease, so a region without constraint is not evidence against pathogenicity in those genes. The files are built from the gnomAD release tables and hosted in the [Clinical-Genomics reference-files][reference_files] repository.
+- **UniProt domains**: protein domains from UniProt, mapped to the genome by UCSC, without the motif and region annotations. Shown together with the constraint track, it helps tell whether a variant lies in a constrained functional domain (ACMG PM1).
+
 ### Custom reference tracks
 
-It is possible to add custom reference tracks to the IGV browser in Scout. This is done by adding a `CUSTOM_REFERENCE` dictionary to the Scout configuration file, with the following structure:
+The reference genome track is made of four files per genome build: the FASTA sequence (`fastaURL`) and its index (`indexURL`), the cytoband ideogram (`cytobandURL`) and the chromosome alias table (`aliasURL`). Each can be a URL or the path to a local file on the Scout server. Scout serves local files to IGV itself, and fetches URLs through its server-side proxy, so a host that is down or slow makes the reference fail to load.
+
+To use other files than the defaults, for example a local mirror that doesn't depend on a remote host, add a `CUSTOM_REFERENCE` dictionary to the Scout configuration file. A build only needs the keys it changes, and keeps Scout's default for the rest. For example, to read the cytoband files from local disk:
 
 ```python
-# Custom IGV.js reference tracks: use a local mirror for the most part
+CUSTOM_REFERENCE = {
+    "37": {"cytobandURL": "/home/proj/production/scout_igv_tracks/seq/hg19_cytoBand.txt.gz"},
+    "38": {"cytobandURL": "/home/proj/production/scout_igv_tracks/seq/hg38_cytoBand.txt.gz"},
+}
+```
+
+The cytoband files are small and change rarely. Download them from UCSC, at `https://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/cytoBand.txt.gz` and `https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBand.txt.gz`, and give them names that keep the two builds apart. Scout checks that local files exist when it starts.
+
+A local mirror of the whole reference sets all the keys, and the name and id that IGV shows:
+
+```python
 CUSTOM_REFERENCE = {
     "37": {
         "id": "hg19",
         "name": "GRCh37 1kg decoy",
         "fastaURL": "/home/proj/production/scout_igv_tracks/seq/grch37_homo_sapiens_-d5-.fasta",
         "indexURL": "/home/proj/production/scout_igv_tracks/seq/grch37_homo_sapiens_-d5-.fasta.fai",
-        "cytobandURL": "/home/proj/production/scout_igv_tracks/seq/cytoBand.txt.gz",
+        "cytobandURL": "/home/proj/production/scout_igv_tracks/seq/hg19_cytoBand.txt.gz",
         "aliasURL": "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg19/hg19_alias.tab",
     },
     "38": {
@@ -34,13 +51,14 @@ CUSTOM_REFERENCE = {
         "name": "GRCh38",
         "fastaURL": "/home/proj/production/scout_igv_tracks/seq/grch38_homo_sapiens_-assembly-.fasta",
         "indexURL": "/home/proj/production/scout_igv_tracks/seq/grch38_homo_sapiens_-assembly-.fasta.fai",
-        "cytobandURL": "/home/proj/production/scout_igv_tracks/seq/cytoBand.txt.gz",
+        "cytobandURL": "/home/proj/production/scout_igv_tracks/seq/hg38_cytoBand.txt.gz",
         "aliasURL": "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg38/hg38_alias.tab",
         "chromosomeOrder": "chr1, chr2, chr3, chr4, chr5, chr6, chr7, chr8, chr9, chr10, chr11, chr12, chr13, chr14, chr15, chr16, chr17, chr18, chr19, chr20, chr21, chr22, chrX, chrY, chrM",
     },
 }
 ```
-It is possible to locally mirror only some of the files, and give URLs for others, but if you do add any `CUSTOM_REFERENCE` you will need to supply locations for all the keys as the default references will no longer be configured.
+
+When you replace the FASTA file, check that the cytoband and alias files still match its chromosome names, and set `name` so that IGV doesn't show the default reference's name for your own.
 
 ### Custom tracks
 
@@ -92,10 +110,26 @@ CUSTOM_IGV_TRACKS = [
 ]
 ```
 
+Custom tracks can also set IGV display options such as `displayMode` and `visibilityWindow`, as well as `sourceType`. For example, annotation tracks can use `"displayMode": "EXPANDED"` and `"visibilityWindow": 300000` to show expanded features when zoomed in to 300 kb or closer. Add these keys to an individual track; Scout passes them through to the IGV browser:
+```
+{
+    "name": "Display name of track",
+    "type": "annotation",
+    "format": "bigbed",
+    "build": "38",
+    "url": "https://example.org/track.bb",
+    "sourceType": "file",
+    "displayMode": "EXPANDED",
+    "visibilityWindow": 300000,
+}
+```
+
 [bam]: https://software.broadinstitute.org/software/igv/BAM
 [cram]: https://software.broadinstitute.org/software/igv/FileFormats/CRAM
 [igv]: https://github.com/igvteam/igv.js
 [amazon_s3]: https://s3.amazonaws.com/igv.broadinstitute.org
 [ucsc_downloads]: https://hgdownload.soe.ucsc.edu/downloads.html
 [igv_variant_track]: https://github.com/igvteam/igv.js/wiki/Variant-Track
+[gnomad_mcr]: https://www.biorxiv.org/content/10.1101/2024.04.11.588920
+[reference_files]: https://github.com/Clinical-Genomics/reference-files/tree/master/rare-disease/region/missense_constraint
 [pext]: https://gnomad.broadinstitute.org/help/pext

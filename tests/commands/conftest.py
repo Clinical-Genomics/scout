@@ -1,7 +1,8 @@
 """Fixtures for CLI tests"""
 
 import pathlib
-from typing import Any, Callable, Dict
+from collections.abc import Callable
+from typing import Any
 
 import pytest
 
@@ -24,12 +25,12 @@ def fixture_demo_files():
 
 
 @pytest.fixture
-def panelapp_panel_lookup() -> Callable[[int], Dict[str, Any]]:
+def panelapp_panel_lookup() -> Callable[[int], dict[str, Any]]:
     """Return a panel given its ID."""
 
     panel_map = get_panels_map(infile_path=panelapp_all_reduced_path)
 
-    def _lookup(panel_id: int) -> Dict[str, Any]:
+    def _lookup(panel_id: int) -> dict[str, Any]:
         return panel_map[panel_id]
 
     return _lookup

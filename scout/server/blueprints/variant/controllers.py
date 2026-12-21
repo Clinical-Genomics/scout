@@ -1,24 +1,21 @@
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, List, Optional, Set, Tuple
 
 import requests
-from flask import abort, current_app, flash, url_for
+from flask import abort, current_app, flash
 from flask_login import current_user
 from markupsafe import Markup
 
 from scout.adapter import MongoAdapter
 from scout.constants import (
     ACMG_COMPLETE_MAP,
-    ACMG_CRITERIA,
     ACMG_MAP,
     ACMG_OPTIONS,
     CANCER_SPECIFIC_VARIANT_DISMISS_OPTIONS,
     CANCER_TIER_OPTIONS,
     CASE_TAGS,
     CCV_COMPLETE_MAP,
-    CCV_CRITERIA,
     CCV_MAP,
     CCV_OPTIONS,
     ESCAT_TIER_OPTIONS,
@@ -156,7 +153,7 @@ def tx_overview(variant_obj: dict, genome_build: str):
     variant_obj["mane_transcripts"] = ensembl_txid_mane_transcripts
 
 
-def get_igv_tracks() -> Set[str]:
+def get_igv_tracks() -> set[str]:
     """Return all available IGV tracks."""
     igv_tracks = set()
 
@@ -175,7 +172,7 @@ def get_igv_tracks() -> Set[str]:
 
 def variant_activity_events(
     store: MongoAdapter, institute_obj: dict, case_obj: dict, variant_id: str
-) -> List[dict]:
+) -> list[dict]:
     """Return the events of a variant in a case, with readable verbs for the activity panel.
 
     variant_id is the variant's "variant_id", shared by the variant in all cases, not its document id.
@@ -188,7 +185,7 @@ def variant_activity_events(
 
 def variant(
     store: MongoAdapter,
-    variant_id: Optional[str],
+    variant_id: str | None,
     institute_id: str = None,
     case_name: str = None,
     variant_obj: dict = None,
@@ -197,7 +194,7 @@ def variant(
     variant_type: str = None,
     case_obj: dict = None,
     institute_obj: dict = None,
-) -> Optional[dict]:
+) -> dict | None:
     """Pre-process a single variant for the detailed variant view.
 
     Adds information from case and institute that is not present on the variant
@@ -337,7 +334,8 @@ def variant(
     set_edge_genes(store, case_obj, variant_obj)
 
     # common motif count for STR variants
-    variant_obj["str_mc"] = get_str_mc(variant_obj)
+    if variant_obj.get("category") == "str":
+        variant_obj["str_mc"] = get_str_mc(variant_obj)
 
     # Add general variant links
     variant_obj.update(get_variant_links(institute_obj, variant_obj, int(genome_build)))
@@ -459,7 +457,7 @@ def variant(
     }
 
 
-def get_gene_has_full_coverage(institute_obj, case_obj, variant_obj) -> Dict[int, bool]:
+def get_gene_has_full_coverage(institute_obj, case_obj, variant_obj) -> dict[int, bool]:
     """
     Query chanjo2, if configured and d4 files are available for this case,
     for coverage completeness on the genes touching this variant.
@@ -558,7 +556,7 @@ def get_rank_model_url(store: MongoAdapter, variant_obj: dict, case_obj: dict) -
     return rank_model_url
 
 
-def variant_rank_scores(store: MongoAdapter, case_obj: dict, variant_obj: dict) -> List[dict]:
+def variant_rank_scores(store: MongoAdapter, case_obj: dict, variant_obj: dict) -> list[dict]:
     """Retrieve rank score values and ranges for the variant
 
     First, check if the scores already stored on variant are already with model ranges. If so, return them.
@@ -620,8 +618,8 @@ def get_loqusdb_obs_cases(
     variant_obj: dict,
     category: str,
     obs_families: list,
-    user_institute_ids: List[str],
-) -> List[dict]:
+    user_institute_ids: list[str],
+) -> list[dict]:
     """Get a list of cases where variant observations occurred. These are only the cases the user has access to.
     We need to add links to the variant in other cases where the variant has been observed.
 
@@ -658,7 +656,7 @@ def get_loqusdb_obs_cases(
     return obs_cases
 
 
-def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> Dict[str, dict]:
+def observations(store: MongoAdapter, loqusdb: LoqusDB, variant_obj: dict) -> dict[str, dict]:
     """Check if variant_obj have been observed before in the loqusdb instances available in the institute settings.
     If not return empty dictionary.
     """
@@ -740,7 +738,7 @@ def _reviewer_service_error(resp: requests.Response) -> str:
     return str(detail)
 
 
-def _reviewer_service_svg(url: str, query: dict) -> Tuple[Markup, Optional[str]]:
+def _reviewer_service_svg(url: str, query: dict) -> tuple[Markup, str | None]:
     """POST a query to Scout-REViewer-service. Return the svg, and an error message if the request failed."""
     empty_svg = Markup("<SVG></SVG>")
     try:
@@ -839,232 +837,3 @@ def str_variant_reviewer(
         "individuals": display_individuals,
         "str_repid": str_repid,
     }
-
-
-def variant_acmg(store: MongoAdapter, institute_id: str, case_name: str, variant_id: str):
-    """Collect data relevant for rendering ACMG classification form.
-
-    Args:
-        store(scout.adapter.MongoAdapter)
-        institute_id(str): institute_obj['_id']
-        case_name(str): case_obj['display_name']
-        variant_id(str): variant_obj['document_id']
-
-    Returns:
-        data(dict): Things for the template
-    """
-    variant_obj = store.variant(variant_id)
-
-    if not variant_obj:
-        return abort(404)
-
-    institute_obj, case_obj = variant_institute_and_case(
-        store, variant_obj, institute_id, case_name
-    )
-
-    genome_build = get_variant_genome_build(variant_obj, case_obj)
-
-    add_gene_info(store, variant_obj, genome_build=genome_build)
-
-    return dict(
-        institute=institute_obj,
-        case=case_obj,
-        variant=variant_obj,
-        CRITERIA=ACMG_CRITERIA,
-        ACMG_OPTIONS=ACMG_OPTIONS,
-    )
-
-
-def check_reset_variant_classification(store: MongoAdapter, evaluation_obj: dict) -> bool:
-    """Check if the variant classification should be updated.
-    If there is a remaining ACMG evaluation, use its classification.
-    Otherwise, reset the variant classification.
-    """
-    evaluations = list(store.get_evaluations_case_specific(evaluation_obj["variant_specific"]))
-
-    variant_obj = store.variant(document_id=evaluation_obj["variant_specific"])
-
-    if not variant_obj:
-        return abort(404)
-
-    acmg_classification = variant_obj.get("acmg_classification")
-
-    if not isinstance(acmg_classification, int):
-        flash(
-            "The variant document could not be reset to a previous classification because it uses an old ACMG format.",
-            "warning",
-        )
-        return False
-
-    if evaluations:
-        classification = evaluations[0]["classification"]
-        variant_obj["acmg_classification"] = next(
-            key for key, value in ACMG_MAP.items() if value == classification
-        )
-    else:
-        variant_obj.pop("acmg_classification", None)
-    store.update_variant(variant_obj)
-    return True
-
-
-def variant_acmg_post(
-    store: MongoAdapter,
-    institute_id: str,
-    case_name: str,
-    variant_id: str,
-    user_email: str,
-    criteria: list,
-) -> Tuple[str | None, str]:
-    """Calculate an ACMG classification based on a list of criteria."""
-    variant_obj = store.variant(variant_id)
-
-    if not variant_obj:
-        return abort(404)
-
-    institute_obj, case_obj = variant_institute_and_case(
-        store, variant_obj, institute_id, case_name
-    )
-
-    user_obj = store.user(user_email)
-    variant_link = url_for(
-        "variant.variant" if variant_obj.get("category") == "snv" else "variant.sv_variant",
-        institute_id=institute_id,
-        case_name=case_name,
-        variant_id=variant_id,
-    )
-    classification_id, classification = store.submit_evaluation(
-        institute_obj=institute_obj,
-        case_obj=case_obj,
-        variant_obj=variant_obj,
-        user_obj=user_obj,
-        link=variant_link,
-        criteria=criteria,
-    )
-    return classification_id, classification
-
-
-def variant_ccv(store: MongoAdapter, institute_id: str, case_name: str, variant_id: str):
-    """Collect data relevant for rendering ClinGen-CCV-VIGG classification form.
-
-    Args:
-        store(scout.adapter.MongoAdapter)
-        institute_id(str): institute_obj['_id']
-        case_name(str): case_obj['display_name']
-        variant_id(str): variant_obj['document_id']
-
-    Returns:
-        data(dict): Things for the template
-    """
-    variant_obj = store.variant(variant_id)
-
-    if not variant_obj:
-        return abort(404)
-
-    institute_obj, case_obj = variant_institute_and_case(
-        store, variant_obj, institute_id, case_name
-    )
-
-    return dict(
-        institute=institute_obj,
-        case=case_obj,
-        variant=variant_obj,
-        CRITERIA=CCV_CRITERIA,
-        CCV_OPTIONS=CCV_OPTIONS,
-    )
-
-
-def check_reset_variant_ccv_classification(
-    store: MongoAdapter, evaluation_obj: dict, link: str
-) -> bool:
-    """Check if this was the last ClinGen-CGC-VIGG evaluation left on the variant.
-    If there is still a classification we want to remove the classification.
-
-    Args:
-            stores(cout.adapter.MongoAdapter)
-            evaluation_obj(dict): ClinGen-CGC-VIGG evaluation object
-            link(str): link for event
-
-    Returns: reset(bool) - True if classification reset was attempted
-
-    """
-
-    if list(store.get_ccv_evaluations_case_specific(evaluation_obj["variant_specific"])):
-        return False
-
-    variant_obj = store.variant(document_id=evaluation_obj["variant_specific"])
-
-    if not variant_obj:
-        return abort(404)
-
-    ccv_classification = variant_obj.get("ccv_classification")
-
-    if not isinstance(ccv_classification, int):
-        return False
-
-    institute_obj, case_obj = variant_institute_and_case(
-        store,
-        variant_obj,
-        evaluation_obj["institute"]["_id"],
-        evaluation_obj["case"]["display_name"],
-    )
-    user_obj = store.user(current_user.email)
-
-    new_ccv = None
-    store.submit_ccv_evaluation(
-        variant_obj=variant_obj,
-        user_obj=user_obj,
-        institute_obj=institute_obj,
-        case_obj=case_obj,
-        link=link,
-        classification=new_ccv,
-    )
-    return True
-
-
-def variant_ccv_post(
-    store: MongoAdapter,
-    institute_id: str,
-    case_name: str,
-    variant_id: str,
-    user_email: str,
-    criteria: list,
-) -> dict:
-    """Calculate an ClinGen-CGC-VICC classification based on a list of criteria.
-
-    Args:
-        store(scout.adapter.MongoAdapter)
-        institute_id(str): institute_obj['_id']
-        case_name(str): case_obj['display_name']
-        variant_id(str): variant_obj['document_id']
-        user_mail(str)
-        criteria()
-
-    Returns:
-        data(dict): Things for the template
-
-    """
-    variant_obj = store.variant(variant_id)
-
-    if not variant_obj:
-        return abort(404)
-
-    institute_obj, case_obj = variant_institute_and_case(
-        store, variant_obj, institute_id, case_name
-    )
-
-    user_obj = store.user(user_email)
-    variant_link = url_for(
-        "variant.variant",
-        institute_id=institute_id,
-        case_name=case_name,
-        variant_id=variant_id,
-    )
-    classification = store.submit_ccv_evaluation(
-        institute_obj=institute_obj,
-        case_obj=case_obj,
-        variant_obj=variant_obj,
-        user_obj=user_obj,
-        link=variant_link,
-        criteria=criteria,
-    )
-    return classification

@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Optional
 
 import requests
 from flask import (
@@ -28,6 +27,9 @@ alignviewers_bp = Blueprint(
 
 LOG = logging.getLogger(__name__)
 
+# Seconds to wait for a remote IGV resource to connect, and then between bytes of its response
+REMOTE_CORS_TIMEOUT = (10, 60)
+
 
 @alignviewers_bp.route("/remote/cors/<path:remote_url>", methods=["OPTIONS", "GET"])
 def remote_cors(remote_url):
@@ -52,14 +54,19 @@ def remote_cors(remote_url):
         LOG.warning("Unauthorized file requested for authenticated user via remote_static")
         return abort(403)
 
-    resp = requests.request(
-        method=request.method,
-        url=remote_url,
-        headers={key: value for (key, value) in request.headers if key != "Host"},
-        data=request.get_data(),
-        cookies=request.cookies,
-        allow_redirects=True,
-    )
+    try:
+        resp = requests.request(
+            method=request.method,
+            url=remote_url,
+            headers={key: value for (key, value) in request.headers if key != "Host"},
+            data=request.get_data(),
+            cookies=request.cookies,
+            allow_redirects=True,
+            timeout=REMOTE_CORS_TIMEOUT,
+        )
+    except requests.RequestException as error:
+        LOG.warning(f"Could not fetch remote IGV resource {remote_url}: {type(error).__name__}")
+        return abort(502)
 
     excluded_headers = [
         "content-encoding",
@@ -116,8 +123,8 @@ def remote_static():
 def sashimi_igv(
     institute_id: str,
     case_name: str,
-    variant_id: Optional[str] = None,
-    omics_variant_id: Optional[str] = None,
+    variant_id: str | None = None,
+    omics_variant_id: str | None = None,
 ):
     """Visualize splice junctions on igv.js sashimi-like viewer for one or more individuals of a case.
     wiki: https://github.com/igvteam/igv.js/wiki/Splice-Junctions
@@ -153,12 +160,12 @@ def sashimi_igv(
 def igv(
     institute_id: str,
     case_name: str,
-    variant_id: Optional[str] = None,
-    omics_variant_id: Optional[str] = None,
-    chrom: Optional[str] = None,
-    end_chrom: Optional[str] = None,
-    start: Optional[int] = None,
-    stop: Optional[int] = None,
+    variant_id: str | None = None,
+    omics_variant_id: str | None = None,
+    chrom: str | None = None,
+    end_chrom: str | None = None,
+    start: int | None = None,
+    stop: int | None = None,
 ) -> Response:
     """Visualize BAM alignments using igv.js (https://github.com/igvteam/igv.js)."""
     _, case_obj = institute_and_case(

@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import Optional
 
 from scout.constants import SO_TERMS
 from scout.utils.convert import call_safe
@@ -388,7 +387,7 @@ def set_variant_frequencies(transcript, entry):
         LOG.warning("Only decomposed/split and normalised VEP v90+ frequencies are supported")
 
 
-def get_highest_float_score_in_string(value: str) -> Optional[float]:
+def get_highest_float_score_in_string(value: str) -> float | None:
     """Return the highest float from a string with numbers possibly separated by '&'."""
     if not value:
         return None

@@ -1,6 +1,5 @@
 import logging
 from datetime import datetime
-from typing import Optional
 
 import requests
 from flask import Response, current_app, flash, redirect, session, url_for
@@ -67,7 +66,7 @@ def users(store):
     return {"users": sorted(user_objs, key=lambda user: -user["events"]), "form": new_user_form}
 
 
-def user_has_consented(user_consent: Optional[str]) -> bool:
+def user_has_consented(user_consent: str | None) -> bool:
     """Check if user has given consent for activity logging."""
     if not current_app.config.get("USERS_ACTIVITY_LOG_PATH"):
         return True
@@ -81,7 +80,7 @@ def user_has_consented(user_consent: Optional[str]) -> bool:
     return True
 
 
-def ldap_login(ldap_user: Optional[str], ldap_password: Optional[str]) -> Optional[str]:
+def ldap_login(ldap_user: str | None, ldap_password: str | None) -> str | None:
     """Authenticate user via LDAP and return user ID if authorized."""
 
     if not ldap_user or not ldap_password:
@@ -95,7 +94,7 @@ def ldap_login(ldap_user: Optional[str], ldap_password: Optional[str]) -> Option
     flash("User not authorized by LDAP server", "warning")
 
 
-def google_login() -> Optional[Response]:
+def google_login() -> Response | None:
     """Authenticate user via Google OIDC and redirect to the redirect URI. The name of this endpoint should be present on the Google login settings."""
     if "email" in session:
         return redirect(url_for("public.login"))  # Redirect to the login route with session info
@@ -112,7 +111,7 @@ def google_login() -> Optional[Response]:
         return None
 
 
-def keycloak_login() -> Optional[Response]:
+def keycloak_login() -> Response | None:
     """Authenticate user via Keycloak OIDC and redirect to the redirect URI. The name of this endpoint should be present on the Keycloak login settings."""
 
     redirect_uri: str = url_for("login.authorized", _external=True)
@@ -123,14 +122,14 @@ def keycloak_login() -> Optional[Response]:
         return None
 
 
-def database_login(user_mail: Optional[str]) -> Optional[str]:
+def database_login(user_mail: str | None) -> str | None:
     """Authenticate user against the Scout database and return email if successful."""
     return user_mail
 
 
-def validate_and_login_user(user_mail: Optional[str], user_id: Optional[str]) -> Response:
+def validate_and_login_user(user_mail: str | None, user_id: str | None) -> Response:
     """Validate user in Scout database and log them in."""
-    user_obj: Optional[dict] = store.user(email=user_mail, user_id=user_id)
+    user_obj: dict | None = store.user(email=user_mail, user_id=user_id)
 
     if user_obj is None:
         flash("User not found in Scout database", "warning")

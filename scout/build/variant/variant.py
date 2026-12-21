@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import logging
-from typing import List
 
 from scout.utils.convert import call_safe
 from scout.utils.dict_utils import remove_nonetype
@@ -323,7 +322,7 @@ def add_clnsig_objects(variant_obj, clnsig_list):
         variant_obj["clnsig"] = clnsig_objects
 
 
-def add_clnsig_onc_objects(variant_obj: dict, onc_clnsig: List[dict]):
+def add_clnsig_onc_objects(variant_obj: dict, onc_clnsig: list[dict]):
     if onc_clnsig:
         variant_obj["clnsig_onc"] = onc_clnsig
 

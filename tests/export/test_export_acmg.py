@@ -73,6 +73,7 @@ def add_evaluation(
     criteria: list | None = None,
     institute_id: str = "cust000",
     user_name: str = "Jane Doe",
+    classification_type: str | None = None,
 ):
     """Insert an ACMG evaluation of a variant."""
     adapter.acmg_collection.insert_one(
@@ -86,6 +87,7 @@ def add_evaluation(
             "user_name": user_name,
             "created_at": created_at,
             "criteria": criteria or [],
+            "classification_type": classification_type,
         }
     )
 
@@ -309,7 +311,7 @@ def test_export_acmg_skips_unexportable(adapter):
     add_case(adapter, "case_ok")
     add_evaluation(adapter, add_variant(adapter, "case_ok", position=1), "benign", created_at)
     # AND evaluations without classification, without creation date, of a removed variant,
-    # of a GRCh37 case, of a structural variant, and of a deleted case
+    # of a GRCh37 case, of a structural variant, of a deleted case
     add_evaluation(adapter, add_variant(adapter, "case_ok", position=2), "", created_at)
     add_evaluation(adapter, add_variant(adapter, "case_ok", position=3), "benign", None)
     removed = add_variant(adapter, "case_ok", position=4)
@@ -322,6 +324,15 @@ def test_export_acmg_skips_unexportable(adapter):
     add_evaluation(adapter, sv, "pathogenic", created_at)
     orphan = {"_id": "gone", "variant_id": "gone", "case_id": "deleted_case"}
     add_evaluation(adapter, orphan, "pathogenic", created_at)
+    # AND a CNV classification (Riggs et al. 2020) saved on a small variant
+    add_evaluation(
+        adapter,
+        add_variant(adapter, "case_ok", position=5),
+        "pathogenic",
+        created_at,
+        criteria=[{"term": "1A", "points": 0}],
+        classification_type="cnv_loss",
+    )
 
     # THEN only the exportable evaluation is exported
     variants = export_acmg_classifications(adapter)["variants"]

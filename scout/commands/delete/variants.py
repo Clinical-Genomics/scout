@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, TextIO, Tuple
+from typing import TextIO
 
 import click
 from flask import current_app, url_for
@@ -30,11 +30,11 @@ OUTLIERS_CTG = ["outlier"]
 
 def handle_delete_variants(
     store: MongoAdapter,
-    remove_ctg: List[str],
-    outlier_remove_ctg: List[str],
+    remove_ctg: list[str],
+    outlier_remove_ctg: list[str],
     dry_run: bool,
     variants_query: dict,
-) -> Tuple[int, int]:
+) -> tuple[int, int]:
     """
     Handle variant removal for a case.
 
@@ -61,7 +61,7 @@ def _create_delete_variants_event(
     institute_id: str,
     display_name: str,
     rank_threshold: int,
-    variants_threshold: Optional[int],
+    variants_threshold: int | None,
 ) -> None:
     institute_obj = store.institute(institute_id)
     with current_app.test_request_context("/cases"):
@@ -71,7 +71,7 @@ def _create_delete_variants_event(
             case_name=display_name,
         )
 
-        threshold_parts: List[str] = []
+        threshold_parts: list[str] = []
         threshold_parts.append(f"Rank-score threshold:{rank_threshold}")
         if variants_threshold is not None:
             threshold_parts.append(f"case n. variants threshold:{variants_threshold}")
@@ -87,16 +87,16 @@ def _create_delete_variants_event(
 
 
 def _process_cases(
-    cases: List[dict],
-    user_obj: Dict,
+    cases: list[dict],
+    user_obj: dict,
     rank_threshold: int | None,
     variants_threshold: int | None,
     institute: str | None,
     status: str | None,
     older_than: int | None,
     analysis_type: list | None,
-    remove_ctg: List[str],
-    outlier_remove_ctg: List[str],
+    remove_ctg: list[str],
+    outlier_remove_ctg: list[str],
     dry_run: bool,
     output_file: TextIO,
     delete_stats: dict,
@@ -154,8 +154,8 @@ def _process_single_case(
     user_obj: dict,
     rank_threshold: int | None,
     variants_threshold: int | None,
-    remove_ctg: List[str],
-    outlier_remove_ctg: List[str],
+    remove_ctg: list[str],
+    outlier_remove_ctg: list[str],
     dry_run: bool,
     output_file: TextIO,
     delete_stats=dict,
@@ -223,7 +223,7 @@ def _process_single_case(
     store.case_variants_count(case["_id"], case["owner"], True)
 
 
-def get_case_ids(case_file: Optional[str], case_id: Optional[List[str]]) -> List[str]:
+def get_case_ids(case_file: str | None, case_id: list[str] | None) -> list[str]:
     """Fetch the _id of the cases to remove variants from."""
     if case_file and case_id:
         click.echo(
@@ -238,8 +238,8 @@ def get_case_ids(case_file: Optional[str], case_id: Optional[List[str]]) -> List
 
 
 def _set_remove_ctg(
-    keep_ctg: Optional[Tuple[str, ...]],
-    rm_ctg: Optional[Tuple[str, ...]],
+    keep_ctg: tuple[str, ...] | None,
+    rm_ctg: tuple[str, ...] | None,
 ) -> tuple[list[str], list[str]]:
     """Define the categories of variants that should be removed.
 
@@ -320,17 +320,17 @@ def _set_remove_ctg(
 def variants(
     user: str,
     rank_threshold: int,
-    case_id: Optional[Tuple[str, ...]] = None,
-    case_file: Optional[str] = None,
-    institute: Optional[str] = None,
-    status: Optional[Tuple[str, ...]] = None,
-    older_than: Optional[int] = None,
-    analysis_type: Optional[Tuple[str, ...]] = None,
-    variants_threshold: Optional[int] = None,
-    rm_ctg: Optional[Tuple[str, ...]] = None,
-    keep_ctg: Optional[Tuple[str, ...]] = None,
+    case_id: tuple[str, ...] | None = None,
+    case_file: str | None = None,
+    institute: str | None = None,
+    status: tuple[str, ...] | None = None,
+    older_than: int | None = None,
+    analysis_type: tuple[str, ...] | None = None,
+    variants_threshold: int | None = None,
+    rm_ctg: tuple[str, ...] | None = None,
+    keep_ctg: tuple[str, ...] | None = None,
     dry_run: bool = False,
-    out_file: Optional[str] = None,
+    out_file: str | None = None,
 ) -> None:
     """Delete variants for one or more cases"""
 

@@ -4,7 +4,7 @@ https://raw.githubusercontent.com/obophenotype/human-phenotype-ontology/master/h
 """
 
 import logging
-from typing import Iterable
+from collections.abc import Iterable
 
 LOG = logging.getLogger(__name__)
 

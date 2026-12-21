@@ -11,6 +11,7 @@ from scout.server.blueprints.variant.utils import (
     frequencies,
     frequency,
     get_str_mc,
+    get_str_mc_allele,
     is_affected,
     populate_dismiss_variant_choices,
     predictions,
@@ -74,6 +75,46 @@ def test_get_str_mc_returns_largest_count_among_samples():
     }
 
     assert get_str_mc(variant) == 60
+
+
+@pytest.mark.parametrize(
+    "genotype_call, expected_mc, expected_allele",
+    [
+        ("0/0", 5, "CCCGCGGCTGCAGCC"),
+        ("0/.", 5, "CCCGCGGCTGCAGCC"),
+        ("0/1", 7, "CCCGCGGCTGCAGCCGCTGCGG"),
+        ("./.", None, "CCCGCGGCTGCAGCCGCTGCGG"),
+    ],
+)
+def test_get_str_mc_allele_follows_the_counted_allele(genotype_call, expected_mc, expected_allele):
+    """The allele shown with the repeat count is REF when the count is a reference count."""
+    # GIVEN a TRGT-like STR with REF and ALT sequences, and both repeat counts for the sample
+    variant = {
+        "reference": "CCCGCGGCTGCAGCC",
+        "alternative": "CCCGCGGCTGCAGCCGCTGCGG",
+        "samples": [{"genotype_call": genotype_call, "ref_mc": 5, "alt_mc": 7}],
+    }
+
+    # WHEN getting the repeat count and its allele
+    mc, allele = get_str_mc_allele(variant)
+
+    # THEN the count is the called one, and the allele is the one the count was taken from
+    assert mc == expected_mc
+    assert allele == expected_allele
+
+
+@pytest.mark.parametrize("sample", [{"genotype_call": None}, {}])
+def test_get_str_mc_allele_handles_missing_genotype_call(sample):
+    """Samples of non-STR variants, such as cancer SVs, may have no or a null genotype call."""
+    # GIVEN a variant with a sample lacking a genotype call
+    variant = {"alternative": "<DEL>", "samples": [sample]}
+
+    # WHEN getting the repeat count and its allele
+    mc, allele = get_str_mc_allele(variant)
+
+    # THEN no count is found, nothing is raised, and the allele is the ALT
+    assert mc is None
+    assert allele == "<DEL>"
 
 
 def test_sort_compounds_for_sv_uses_compound_variant_rank_score():
@@ -357,6 +398,37 @@ def test_evaluation(real_variant_database):
     updated_eval = evaluation(store, eval_obj)
     ## THEN assert that the correct information was added to display evaluation
     assert updated_eval["institute"] == institute
+
+
+def test_evaluation_cnv(real_variant_database):
+    """Test that a CNV evaluation is decorated with its points rather than a SNV temperature."""
+    ## GIVEN a populated database
+    store = real_variant_database
+    var = store.variant_collection.find_one()
+    user = store.user_collection.find_one()
+    institute = store.institute_collection.find_one()
+    case = store.case_collection.find_one()
+
+    ## WHEN adding a CNV loss evaluation
+    store.submit_evaluation(
+        var,
+        user,
+        institute,
+        case,
+        "a link",
+        criteria=[{"term": "2A", "points": 1.0}, {"term": "5B", "points": -0.45}],
+        classification_type="cnv_loss",
+    )
+    eval_obj = store.acmg_collection.find_one({"classification_type": "cnv_loss"})
+
+    ## THEN the classification is given by the points
+    assert eval_obj["classification"] == "uncertain_significance"
+
+    ## THEN the evaluation is shown with its CNV points
+    updated_eval = evaluation(store, eval_obj)
+    assert updated_eval["cnv_acmg"]["points"] == 0.55
+    assert "bayesian_acmg" not in updated_eval
+    assert updated_eval["classification"]["short"] == "VUS"
 
 
 def test_ccv_evaluation(real_variant_database):

@@ -1,5 +1,5 @@
 import logging
-from typing import Dict, List, Optional, Set
+from collections.abc import Iterable
 
 import intervaltree
 from pymongo.errors import BulkWriteError, DuplicateKeyError
@@ -45,8 +45,8 @@ class GeneHandler(object):
         return result
 
     def hgnc_gene_caption(
-        self, hgnc_identifier: Optional[int] = None, build: Optional[str] = None
-    ) -> Optional[dict]:
+        self, hgnc_identifier: int | None = None, build: str | None = None
+    ) -> dict | None:
         """Fetch the current hgnc gene symbol and similar caption info for a gene in a lightweight dict
         Avoid populating transcripts, exons etc that would be added on a full gene object. Use hgnc_gene() if
         you need to use those.
@@ -72,6 +72,32 @@ class GeneHandler(object):
             projection[item] = 1
 
         return self.hgnc_collection.find_one(query, projection)
+
+    def hgnc_genes_by_id(
+        self, hgnc_ids: Iterable[int], build: str = "37", fields: Iterable[str] | None = None
+    ) -> dict[int, dict]:
+        """Fetch several hgnc genes in one query, without transcripts.
+
+        Args:
+            hgnc_ids: HGNC ids of the genes to fetch
+            build: "37" or "38", defaults to "37" for other values
+            fields: gene fields to return, all fields if None. The hgnc_id is always included.
+
+        Returns:
+            A dict with hgnc_id as key and the gene document as value
+        """
+        build = str(build) if str(build) in ["37", "38"] else "37"
+        hgnc_ids = list(set(hgnc_ids))
+        if not hgnc_ids:
+            return {}
+        projection = None
+        if fields is not None:
+            projection = {field: 1 for field in fields}
+            projection["hgnc_id"] = 1
+        genes = self.hgnc_collection.find(
+            {"hgnc_id": {"$in": hgnc_ids}, "build": build}, projection
+        )
+        return {gene["hgnc_id"]: gene for gene in genes}
 
     def hgnc_gene(self, hgnc_identifier, build="37"):
         """Fetch a hgnc gene
@@ -124,7 +150,7 @@ class GeneHandler(object):
 
         return None
 
-    def hgnc_ids(self) -> Set[int]:
+    def hgnc_ids(self) -> set[int]:
         """Returns all HGNC IDs present in the hgnc_gene collection."""
         return set(self.hgnc_collection.distinct("hgnc_id"))
 
@@ -242,7 +268,7 @@ class GeneHandler(object):
             LOG.info("Dropping the hgnc_gene collection")
             self.hgnc_collection.drop()
 
-    def hgncid_to_gene(self, build: str, genes: Optional[List[dict]] = None) -> Dict[int, dict]:
+    def hgncid_to_gene(self, build: str, genes: list[dict] | None = None) -> dict[int, dict]:
         """Return a dictionary with hgnc_id as key and gene_obj as value."""
         hgnc_dict = {}
         LOG.info("Building hgncid_to_gene")
@@ -298,7 +324,7 @@ class GeneHandler(object):
 
         return self.gene_aliases(symbol, build=build)
 
-    def aliases_for_symbol(self, symbol: str) -> Optional[list[str]]:
+    def aliases_for_symbol(self, symbol: str) -> list[str] | None:
         """Return unique aliases for the provided symbol across builds 37 and 38.
 
         Args:
@@ -345,6 +371,20 @@ class GeneHandler(object):
             )
         )
 
+    def genes_by_interval(self, chromosome: str, start: int, end: int, build: str = "37") -> list:
+        """Return genes overlapping an interval, wholly or partially."""
+
+        return list(
+            self.hgnc_collection.find(
+                {
+                    "build": str(build),
+                    "chromosome": chromosome,
+                    "start": {"$lte": end},
+                    "end": {"$gte": start},
+                }
+            ).sort("start", 1)
+        )
+
     def genes_by_alias(self, build=None, genes=None):
         """Return a dictionary with hgnc symbols as keys and a list of hgnc ids
              as value.
@@ -384,7 +424,7 @@ class GeneHandler(object):
 
         return alias_genes
 
-    def ensembl_to_hgnc_id_mapping(self) -> Dict[str, int]:
+    def ensembl_to_hgnc_id_mapping(self) -> dict[str, int]:
         """Return a dictionary with Ensembl ids as keys and hgnc_ids as values
 
         Returns:
@@ -399,7 +439,7 @@ class GeneHandler(object):
         mapping = {res["ensembl_id"]: res["hgnc_id"] for res in result}
         return mapping
 
-    def hgnc_symbol_ensembl_id_mapping(self) -> Dict[str, str]:
+    def hgnc_symbol_ensembl_id_mapping(self) -> dict[str, str]:
         """Return a dictionary with HGNC symbols as keys and Ensembl ids as values.
 
         Returns:

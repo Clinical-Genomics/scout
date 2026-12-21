@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
 import os.path
-from typing import Dict, List, Optional
 
 from flask import flash
 from flask_login import current_user
@@ -213,7 +212,7 @@ def get_display_chromosome(chrom: str | None, variant_obj: dict | None = None) -
 
 def get_loci_from_coords(
     chromosome: str | None, start: int | None, stop: int | None, end_chrom: str | None
-) -> List[str]:
+) -> list[str]:
     """Return list of loci strings for DNA variants. If end_chrom is set, return two loci
     for a split view."""
     loci = ["All"]
@@ -232,12 +231,12 @@ def get_loci_from_coords(
 
 def make_igv_tracks(
     case_obj: dict,
-    variant_id: Optional[str] = None,
-    chrom: Optional[str] = None,
-    start: Optional[int] = None,
-    stop: Optional[int] = None,
-    end_chrom: Optional[str] = None,
-    omics_variant_id: Optional[str] = None,
+    variant_id: str | None = None,
+    chrom: str | None = None,
+    start: int | None = None,
+    stop: int | None = None,
+    end_chrom: str | None = None,
+    omics_variant_id: str | None = None,
 ) -> dict:
     """Create a dictionary containing the required tracks for displaying IGV tracks for case or a group of cases
 
@@ -314,7 +313,7 @@ def get_display_build(case_obj: dict, chromosome: str) -> str:
 
 
 def make_sashimi_tracks(
-    case_obj: dict, variant_id: Optional[str] = None, omics_variant_id: Optional[str] = None
+    case_obj: dict, variant_id: str | None = None, omics_variant_id: str | None = None
 ):
     """Create a dictionary containing the required tracks for a splice junction plot
     If a regular variant_id is passed, set display to a particular gene locus.
@@ -397,7 +396,7 @@ def make_merged_splice_track(ind: dict) -> dict:
 
 
 def get_locus_from_variant(
-    variant_obj: Dict, case_obj: Dict, display_build: str | None = None
+    variant_obj: dict, case_obj: dict, display_build: str | None = None
 ) -> tuple:
     """
     Check if variant coordinates are in display genome build (typically 38), otherwise do variant coords liftover.
@@ -441,14 +440,14 @@ def get_locus_from_variant(
     return (variant_obj["chromosome"], locus_start_coord, locus_end_coord)
 
 
-def make_locus_from_variant(variant_obj: Dict, case_obj: Dict, display_build: str) -> str:
+def make_locus_from_variant(variant_obj: dict, case_obj: dict, display_build: str) -> str:
     """Given a variant obj, construct a locus string across variant plus a percent size offset around the variant."""
 
     chrom, locus_start, locus_end = get_locus_from_variant(variant_obj, case_obj, display_build)
     return f"{chrom}:{locus_start}-{locus_end}"
 
 
-def make_locus_from_gene(variant_obj: Dict, case_obj: Dict, build: str) -> str:
+def make_locus_from_gene(variant_obj: dict, case_obj: dict, build: str) -> str:
     """Given a variant obj, construct a locus string across any gene touched for IGV to display.
     Initialize locus coordinates with variant coordinates so it won't crash if variant gene(s) no longer exist in database.
     Check if variant coordinates are in genome build 38, otherwise do variant coords liftover.
@@ -475,7 +474,7 @@ def make_locus_from_gene(variant_obj: Dict, case_obj: Dict, build: str) -> str:
     return f"{chrom}:{locus_start}-{locus_end}"
 
 
-def get_tracks(name_list: list, file_list: list) -> List[Dict]:
+def get_tracks(name_list: list, file_list: list) -> list[dict]:
     """Return a list of dict according to IGV track format.
 
     If an index can be found (e.g. for bam, cram files), use it explicitly.
@@ -509,14 +508,9 @@ def set_common_tracks(display_obj, build):
     user_obj = store.user(email=current_user.email)
 
     # Set up IGV tracks that are common for all cases:
-    if hasattr(config_igv_tracks, "custom_reference"):
-        display_obj["reference_track"] = config_igv_tracks.custom_reference.get(build)
-        display_obj["chromosomeOrder"] = config_igv_tracks.custom_reference.get(build).get(
-            "chromosomeOrder"
-        )
-    else:
-        display_obj["reference_track"] = HUMAN_REFERENCE[build]  # Human reference is always present
-        display_obj["chromosomeOrder"] = HUMAN_REFERENCE.get("chromosomeOrder")
+    # The config reference, when given, holds the defaults for any keys it doesn't set
+    references = getattr(config_igv_tracks, "custom_reference", HUMAN_REFERENCE)
+    display_obj["reference_track"] = references[build]
 
     # if user settings for igv tracks exist -> use these settings, otherwise display default tracks ---> Genes, ClinVar and ClinVar CNVs
     custom_tracks_names = (
