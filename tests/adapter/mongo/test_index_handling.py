@@ -60,3 +60,29 @@ def test_evaluation_lookups_use_index(real_adapter):
             ## THEN the lookup uses an index and needs no in-memory sort
             assert "IXSCAN" in str(plan)
             assert "SORT" not in str(plan).replace("SORT_KEY", "")
+
+
+def test_case_clinvar_lookups_use_index(real_adapter):
+    """The caseS page looks up the ClinVar submission variants of each case it shows; the lookups
+    should use an index rather than a collection scan."""
+    adapter = real_adapter
+    ## GIVEN a database with indexes
+    adapter.load_indexes()
+
+    lookups = [
+        (adapter.clinvar_collection, {"case_id": "a_case", "csv_type": "variant"}),
+        (
+            adapter.clinvar_submission_collection,
+            {"type": "germline", "germlineSubmission.case_id": "a_case"},
+        ),
+        (
+            adapter.clinvar_submission_collection,
+            {"type": "oncogenicity", "oncogenicitySubmission.case_id": "a_case"},
+        ),
+    ]
+    for collection, query in lookups:
+        ## WHEN planning the lookup of the ClinVar variants of a case
+        plan = collection.find(query).explain()["queryPlanner"]["winningPlan"]
+        ## THEN the lookup uses an index
+        assert "IXSCAN" in str(plan)
+        assert "COLLSCAN" not in str(plan)
