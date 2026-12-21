@@ -16,7 +16,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
-- JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6856)
+- JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
 
 ## [4.117.2]
 ### Fixed

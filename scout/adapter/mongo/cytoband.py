@@ -6,7 +6,8 @@ import pymongo
 LOG = logging.getLogger(__name__)
 
 # The mitochondrial chromosome is the same in both builds, but the GRCh37 cytobands lack it and the
-# GRCh38 ones name it "M", while Scout uses "MT"
+# GRCh38 ones name it "M", while Scout uses "MT". It has a single band spanning the whole chromosome
+# (16569 bp), with 1-based coordinates like the cytobands saved by load_cytobands
 MT_CYTOBANDS = {"cytobands": [{"band": "", "chrom": "MT", "start": "1", "stop": "16570"}]}
 
 
