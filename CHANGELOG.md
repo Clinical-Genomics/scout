@@ -13,6 +13,9 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
 - Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
 - Numerous genes or HPO terms of a diagnosis on the Diagnoses page are folded away behind a "+N more" link (#6851)
+- Research variants lists load faster: the matching clinical variant of each row is found by its indexed `variant_id`, and without gene information
+- Case page looks up the commented variants of a case with an indexed query
+- Updating variant ranks when loading variants reads only the variant ids, not the whole documents
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)

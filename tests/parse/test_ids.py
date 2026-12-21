@@ -4,6 +4,7 @@ from scout.parse.variant.ids import (
     parse_ids,
     parse_simple_id,
     parse_variant_id,
+    variant_id_from_simple_id,
 )
 from scout.utils.md5 import generate_md5_key
 
@@ -79,3 +80,23 @@ def test_parse_ids():
     # THEN we should get a dictionary with all ids back
     assert isinstance(variant_ids, dict)
     assert variant_ids["simple_id"] == "_".join([chrom, str(pos), ref, alt])
+
+
+def test_variant_id_from_simple_id():
+    """The variant_id is rebuilt from a simple id, also when the alternative contains underscores."""
+    for chrom, pos, ref, alt in [("1", "880086", "T", "C"), ("X", "500", "N", "<INS:ME_ALU>")]:
+        ## GIVEN a simple id built from chromosome, position and alleles
+        simple_id = parse_simple_id(chrom, pos, ref, alt)
+        for variant_type in ["clinical", "research"]:
+            ## THEN the variant_id is the same as the one built from the parts
+            assert variant_id_from_simple_id(simple_id, variant_type) == parse_variant_id(
+                chrom, pos, ref, alt, variant_type
+            )
+
+
+def test_variant_id_from_simple_id_not_parsable():
+    """No variant_id is returned for a simple id that is missing or doesn't split into its parts."""
+    assert variant_id_from_simple_id(None, "clinical") is None
+    assert variant_id_from_simple_id("no_position_here", "clinical") is None
+    ## A contig name with underscores is left to the simple id search
+    assert variant_id_from_simple_id("chr1_KI270706v1_random_1000_A_AT", "clinical") is None

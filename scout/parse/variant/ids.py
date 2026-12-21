@@ -92,3 +92,16 @@ def parse_document_id(chrom, pos, ref, alt, variant_type, case_id):
         document_id(str): The unique document id in an md5 string
     """
     return generate_md5_key([chrom, pos, ref, alt, variant_type, case_id])
+
+
+def variant_id_from_simple_id(simple_id: str, variant_type: str) -> str | None:
+    """Return the variant_id (md5) of the variant with a simple id, for one variant type.
+
+    Both ids are built from the same chromosome, position and alleles, so the indexed variant_id
+    can be searched instead of the simple id. Returns None when the simple id doesn't split into
+    chrom_pos_ref_alt, e.g. for a contig name with underscores.
+    """
+    parts = (simple_id or "").split("_", 3)
+    if len(parts) != 4 or not parts[1].isdigit():
+        return None
+    return parse_variant_id(*parts, variant_type=variant_type)

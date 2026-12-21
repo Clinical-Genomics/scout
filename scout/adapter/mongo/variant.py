@@ -9,6 +9,7 @@ from typing import Any
 # Third party modules
 import pymongo
 
+from scout.parse.variant.ids import variant_id_from_simple_id
 from scout.server.utils import get_case_genome_build
 
 # Local modules
@@ -306,10 +307,15 @@ class VariantHandler(VariantLoader):
             query["case_id"] = case_id
             query["variant_id"] = document_id
         elif case_id and simple_id:
-            # search for a variant in a case by its simple_id
+            # search for a variant in a case by its simple_id, using the indexed variant_id
+            # built from the same parts whenever possible
             query["case_id"] = case_id
-            query["simple_id"] = simple_id
-            query["variant_type"] = variant_type
+            variant_id = variant_id_from_simple_id(simple_id, variant_type)
+            if variant_id:
+                query["variant_id"] = variant_id
+            else:
+                query["simple_id"] = simple_id
+                query["variant_type"] = variant_type
         else:
             # search with a unique id
             query["_id"] = document_id
@@ -989,11 +995,18 @@ class VariantHandler(VariantLoader):
             )
 
         # Collect all variant comments from the case
-        event_query = {"$and": [{"case": case_id}, {"category": "variant"}, {"verb": "comment"}]}
+        # Naming the institute lets the query use the institute and case event index
+        event_query = {
+            "institute": institute_id,
+            "case": case_id,
+            "category": "variant",
+            "verb": "comment",
+        }
 
         # Get all variant ids for commented variants
         comment_variants = {
-            event["variant_id"] for event in self.event_collection.find(event_query)
+            event["variant_id"]
+            for event in self.event_collection.find(event_query, {"variant_id": 1})
         }
 
         # Get the variant objects for commented variants not already added, if they exist.
