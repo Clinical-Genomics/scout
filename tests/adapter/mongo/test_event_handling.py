@@ -556,6 +556,33 @@ def test_filter_stash(adapter, institute_obj, case_obj, user_obj, filter_obj):
     assert sum(1 for _ in filters) == 0
 
 
+def test_stash_filter_skips_form_fields(adapter, institute_obj, case_obj, user_obj, filter_obj):
+    """Test that form fields that are not search terms, and empty values, are not saved with a
+    filter."""
+    # GIVEN a filter form that, besides the search terms, posts the save button, the selected
+    # filter, the CSRF token, the page, the scroll position and an empty value
+    skipped_fields = ["save_filter", "filters", "csrf_token", "page", "scroll_pos", "empty_value"]
+    filter_obj.add("filters", "some_filter_id")
+    filter_obj.add("csrf_token", "a_token")
+    filter_obj.add("page", "2")
+    filter_obj.add("scroll_pos", "350")
+
+    # WHEN storing the filter
+    filter_id = adapter.stash_filter(
+        filter_obj, institute_obj, case_obj, user_obj, "snv", link="mock_link"
+    )
+
+    # THEN the search terms and display name are saved. Read the stored document directly, since
+    # retrieve_filter adds the filter's own id as "filters" to preselect it in the form.
+    saved_filter = adapter.filter_collection.find_one({"_id": filter_id})
+    assert saved_filter["variant_type"] == ["clinical"]
+    assert saved_filter["region_annotations"] == ["exonic", "splicing"]
+    assert saved_filter["display_name"] == "clinical-exonic-splicing"
+    # THEN none of the other form fields are
+    for field in skipped_fields:
+        assert field not in saved_filter
+
+
 def test_filter_lock(adapter, institute_obj, case_obj, user_obj, filter_obj):
     # GIVEN a case, institute and user in a store
     adapter.case_collection.insert_one(case_obj)

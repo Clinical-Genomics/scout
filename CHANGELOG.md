@@ -11,6 +11,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Dashboard time period filter and a case flow chart: cases loaded, first assigned, solved and archived (also cumulative), the outcome of the cases loaded each period (solved, archived, open and assigned, or never assigned), and the days until first assignment and until solved or archived, per month or year (#6860)
 ### Changed
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
+- Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
 - Faster dashboard: case statistics are counted in a single database aggregation, and the case search query is built once (#6860)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
