@@ -9,7 +9,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
 - Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
 - Faster caseS page: indexes for looking up the ClinVar submission variants of a case. Run `scout index --update` to add them (#6862)
-- `CUSTOM_REFERENCE` settings for the IGV reference genome can give only the files they change, e.g. a local cytoband file, and keep the defaults for the rest (#XXXX)
+- `CUSTOM_REFERENCE` settings for the IGV reference genome can give only the files they change, e.g. a local cytoband file, and keep the defaults for the rest (#6866)
 ### Changed
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
 - Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
@@ -17,7 +17,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
-- IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#XXXX)
+- IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#6866)
 
 ## [4.117.2]
 ### Fixed
