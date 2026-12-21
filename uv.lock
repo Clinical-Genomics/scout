@@ -2856,7 +2856,7 @@ wheels = [
 
 [[package]]
 name = "scout-browser"
-version = "4.117.2"
+version = "4.118"
 source = { editable = "." }
 dependencies = [
     { name = "anytree" },
