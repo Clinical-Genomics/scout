@@ -41,7 +41,6 @@ function populateCytobands(cytobands) {
 	chromosome = chrom[0]
 
 	console.log("Add chr " + chromosome + "("+ typeof (chromosome)+")")
-	var chrom_cytobands = cytobands[chromosome]["cytobands"]; // chromosome-specific cytobands
 
 	for (elem of [cytoStart, cytoEnd]) {
 		elem.options.length = 0; //remove previous select options
@@ -51,6 +50,13 @@ function populateCytobands(cytobands) {
 		emptyStart.value = "";
 		elem.appendChild(emptyStart); //Add an empty (blank) option to the select
 	}
+
+	// Some chromosomes (for instance MT) have no cytobands: leave the selects empty
+	if (!cytobands[chromosome]) {
+		console.log("No cytobands for chr " + chromosome)
+		return
+	}
+	var chrom_cytobands = cytobands[chromosome]["cytobands"]; // chromosome-specific cytobands
 
 	for (var i = 0; i < chrom_cytobands.length; i++) {
 		var opt = chrom_cytobands[i]
