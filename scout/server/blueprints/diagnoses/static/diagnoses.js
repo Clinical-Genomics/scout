@@ -120,6 +120,8 @@ function addHpoOrGeneLinks(parentNode, target, data) {
             }
             containerElement.append(newLinkElement)
         });
+        //Remove the empty template link, which would otherwise leave a blank space before the first item
+        containerElement.querySelector("span").remove()
         if (data.length > MAX_VISIBLE_LINKS) {
             containerElement.append(createFoldToggle(containerElement, data.length - MAX_VISIBLE_LINKS))
         }
@@ -169,9 +171,6 @@ function initialiseTable(data) {
         data: data,
         paging: true,
         autoWidth: false,
-        columnDefs: [
-            { targets: [4, 5], width: '25%' }
-        ],
         layout: {
 					topStart: 'buttons',
 					topEnd: {

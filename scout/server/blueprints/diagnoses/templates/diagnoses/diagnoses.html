@@ -5,18 +5,18 @@
 {{ super() }}
   {{ db_table_external_stylesheets() }}
   <style>
+    /* Fixed layout with a width for every column (summing to 100%), so that the genes and HPO terms
+       columns are equally wide whatever their content and the browser */
     #diagnoses_table { table-layout: fixed !important; width: 100% !important; }
-    #diagnoses_table th:nth-child(5),
-    #diagnoses_table td:nth-child(5),
-    #diagnoses_table th:nth-child(6),
-    #diagnoses_table td:nth-child(6),
-    #diagnoses_table col:nth-child(5),
-    #diagnoses_table col:nth-child(6) {
-      width: 25% !important;
-      min-width: 25% !important;
-      max-width: 25% !important;
-      overflow-wrap: anywhere;
-    }
+    #diagnoses_table th, #diagnoses_table td { overflow-wrap: anywhere; box-sizing: border-box; }
+    #diagnoses_table th:nth-child(1), #diagnoses_table td:nth-child(1) { width: 13% !important; }
+    #diagnoses_table th:nth-child(2), #diagnoses_table td:nth-child(2) { width: 5% !important; }
+    #diagnoses_table th:nth-child(3), #diagnoses_table td:nth-child(3) { width: 22% !important; }
+    #diagnoses_table th:nth-child(4), #diagnoses_table td:nth-child(4) { width: 10% !important; }
+    #diagnoses_table th:nth-child(5), #diagnoses_table td:nth-child(5),
+    #diagnoses_table th:nth-child(6), #diagnoses_table td:nth-child(6) { width: 25% !important; }
+    /* Genes get a fixed width, so that they are spread over more lines, like the HPO terms */
+    #diagnoses_table a.gene-link { display: inline-block; width: 6.5rem; }
     /* Text of the link folding away numerous genes or HPO terms, kept out of the table content */
     .fold-toggle::before { content: attr(data-more); }
     .fold-toggle[aria-expanded="true"]::before { content: attr(data-less); }
@@ -107,7 +107,7 @@
     </td><!--end of inheritance-->
     <td id="gene-container">
       <span class="text-body">
-        <a id="gene-link" class="me-2" href="{{ url_for('genes.gene', hgnc_id='0') }}" target="_blank" rel="noopener" ></a>
+        <a id="gene-link" class="gene-link me-2" href="{{ url_for('genes.gene', hgnc_id='0') }}" target="_blank" rel="noopener" ></a>
       </span>
     </td>
     <td id="hpo-container">
