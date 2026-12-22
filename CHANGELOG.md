@@ -5,6 +5,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Changed
+- Moved the causatives and verified variants queries to a dedicated `InstituteVariantHandler` adapter mixin, out of the variant adapter (#6829)
+### Fixed
+- `scout export causatives --within-days` returns the causatives marked within the given number of days, as its help says, instead of all causatives of cases with any causative event in that time (#6829)
 
 ## [4.118]
 ### Added
@@ -114,7 +118,6 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Manual gene fields on gene panels are no longer cleared when a gene symbol is updated from HGNC (#6822)
 - Distinguish reference and missing STR calls when estimating repeat counts (#6786)
 - On the STR variants list, the repeat count tooltip shows the reference allele when the count is for a reference-only call (#6828)
-- `scout export causatives --within-days` returns the causatives marked within the given number of days, as its help says, instead of all causatives of cases with any causative event in that time (#6829)
 
 ## [4.116]
 ### Added
