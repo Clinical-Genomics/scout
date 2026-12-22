@@ -139,6 +139,8 @@ def parse_transcripts(raw_transcripts):
             transcript["clinvar_clnvid"] = entry.get("CLINVAR_CLNVID", entry.get("CLINVAR"))
             transcript["clinvar_clnsig"] = entry.get("CLINVAR_CLNSIG").lower()
             transcript["clinvar_revstat"] = entry.get("CLINVAR_CLNREVSTAT").lower()
+            if entry.get("CLINVAR_CLNSIGCONF"):
+                transcript["clinvar_clnsigconf"] = entry["CLINVAR_CLNSIGCONF"]
 
         clnsig = entry.get("CLIN_SIG", entry.get("ClinVar_CLNSIG"))
         if clnsig:

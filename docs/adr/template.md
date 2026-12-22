@@ -16,3 +16,9 @@ What we do, concretely: name the functions, modules or settings that implement i
 ## Consequences
 
 What follows from the decision, including limitations we accept and follow-up work.
+
+## History
+
+Earlier versions of this record are in the git history of this file.
+
+- YYYY-MM-DD: what was decided or changed (#PR).

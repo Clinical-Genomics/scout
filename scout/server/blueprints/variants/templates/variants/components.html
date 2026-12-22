@@ -279,6 +279,9 @@
               <strong>{{clinsig.human}}</strong>
               {% if clinsig.revstat %}{{ clinsig.revstat|replace("_", " ")|replace(",", ", ") }} {% endif %}
               {% if clinsig.accession %}{{ clinsig.accession }}{% else %}no accnr{% endif %}
+              {% if clinsig.conflicts %}
+                <br>{% for conflict in clinsig.conflicts %}{{ conflict.abbreviation }} ({{ conflict.count }}){% if not loop.last %}, {% endif %}{% endfor %}
+              {% endif %}
             </li>
           {% endfor %}
           </ul>

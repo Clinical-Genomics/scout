@@ -170,6 +170,33 @@ def test_clinsig_human():
     assert clinsig_obj["link"] == "https://www.ncbi.nlm.nih.gov/clinvar/variation/335067"
 
 
+def test_clinsig_human_conflicts():
+    """Test that the classifications behind a ClinVar conflict are added to the conflicting entry."""
+    ## GIVEN a variant with a conflicting ClinVar classification and the conflicting submissions
+    var_obj = {
+        "clnsig": [
+            {
+                "value": 8,
+                "accession": 12345,
+                "revstat": "criteria_provided,conflicting_classifications",
+            },
+            {"value": 255, "accession": 12345},
+        ],
+        "clnsig_conflicts": [{"value": 0, "count": 1}, {"value": 2, "count": 2}],
+    }
+    ## WHEN getting the readable clinsig
+    clinsigs = list(clinsig_human(variant_obj=var_obj, clnsig_key="clnsig"))
+
+    ## THEN the conflicting entry lists the submitted classifications, with short forms
+    assert clinsigs[0]["human"] == "Conflicting classifications of pathogenicity"
+    assert clinsigs[0]["conflicts"] == [
+        {"value": 0, "count": 1, "human": "Uncertain significance", "abbreviation": "VUS"},
+        {"value": 2, "count": 2, "human": "Benign", "abbreviation": "B"},
+    ]
+    ## THEN other entries don't
+    assert "conflicts" not in clinsigs[1]
+
+
 def test_clinsig_human_no_accession():
     ## GIVEN a variant with clinsig info wothout accession number
     var_obj = {

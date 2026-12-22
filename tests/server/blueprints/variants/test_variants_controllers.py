@@ -373,6 +373,41 @@ def test_hide_compounds_follow_filter_clnsig(app, variant_obj):
     assert compounds[0]["is_dismissed"] is False
 
 
+def test_hide_compounds_follow_filter_clnsig_conflicts(app, variant_obj):
+    """Test that compounds conflicting in ClinVar with a matching submission follow "Include conflicts"."""
+
+    # GIVEN a compound conflicting in ClinVar, with a likely pathogenic submission
+    compound_variant_obj = {
+        "_id": "a_compound",
+        "case_id": variant_obj["case_id"],
+        "chromosome": variant_obj["chromosome"],
+        "position": variant_obj["position"] + 3,
+        "end": variant_obj["position"] + 3,
+        "reference": "A",
+        "alternative": "G",
+        "clnsig": [{"value": 8, "accession": 12345, "revstat": "criteria_provided"}],
+        "clnsig_conflicts": [{"value": 4, "count": 1}, {"value": 0, "count": 2}],
+    }
+    store.variant_collection.insert_one(compound_variant_obj)
+
+    # GIVEN a variant with the other variant as an only compound
+    variant_obj["compounds"] = [{"variant": "a_compound", "is_dismissed": False}]
+
+    # WHEN hiding compounds following a P/LP filter that includes conflicts
+    query_form = {"clinsig": [4, 5], "clinsig_conflicts": True, "compound_follow_filter": True}
+    hide_compounds_query(store, variant_obj, query_form)
+
+    # THEN the compound is kept
+    assert variant_obj["compounds"][0]["is_dismissed"] is False
+
+    # WHEN hiding compounds following a P/LP filter without conflicts
+    variant_obj["compounds"] = [{"variant": "a_compound", "is_dismissed": False}]
+    hide_compounds_query(store, variant_obj, {"clinsig": [4, 5], "compound_follow_filter": True})
+
+    # THEN the compound is hidden
+    assert variant_obj["compounds"][0]["is_dismissed"] is True
+
+
 def test_hide_compounds_query_rank(app, variant_obj):
     """Test hiding compounds from view given a compound rank score filter option"""
 

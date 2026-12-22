@@ -36,5 +36,8 @@ follow.
 2. Fill in status, date, references, context, decision and consequences. Keep it short.
 3. Add the record to the table above and to the `nav` section of `mkdocs.yml`.
 
-Records are not rewritten when a decision changes. Add a new record instead, and set the old
-one's status to `Superseded by NNNN`.
+When a decision changes, update its record so that it describes the current decision, and add a
+line to its `History` section: the date, what changed and the pull request. Earlier versions stay
+in the git history of the file. This keeps one record per topic instead of chains of amendments.
+Add a new record for a new topic, and when a new decision replaces a whole topic, set the old
+record's status to `Superseded by NNNN`.

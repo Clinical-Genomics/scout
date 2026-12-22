@@ -11,6 +11,7 @@ variant = dict(
     ccv_classification=str,  # choices=CCV_TERMS
     chromosome=str,  # required
     clnsig=list,  # list of <clinsig>
+    clnsig_conflicts=list,  # ClinVar CLNSIGCONF: list of {"value": <CLINSIG_MAP int>, "count": int}
     compounds=list,  # sorted list of <compound> ordering='combined_score'
     custom_images=list,  # list of custom image dictionaries
     dbsnp_id=str,

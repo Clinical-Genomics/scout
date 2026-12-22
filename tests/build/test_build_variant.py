@@ -26,6 +26,25 @@ def test_build_minimal(case_obj, cyvcf2_variant):
     assert variant_obj["_id"] == parsed_variant["ids"]["document_id"]
 
 
+def test_build_clnsig_conflicts(case_obj, cyvcf2_variant):
+    """Test that ClinVar conflicts (CLNSIGCONF) end up in the variant document."""
+    ## GIVEN a variant with a conflicting ClinVar classification
+    cyvcf2_variant.INFO["CLNVID"] = "12345"
+    cyvcf2_variant.INFO["CLNSIG"] = "Conflicting_classifications_of_pathogenicity"
+    cyvcf2_variant.INFO["CLNSIGCONF"] = "Likely_pathogenic(2)|Uncertain_significance(1)"
+    parsed_variant = parse_variant(cyvcf2_variant, case_obj)
+
+    ## WHEN building the variant document
+    variant_obj = build_variant(parsed_variant, INSTITUTE_ID)
+
+    ## THEN the clnsig is stored as conflicting, with the conflicting classifications next to it
+    assert variant_obj["clnsig"][0]["value"] == 8
+    assert variant_obj["clnsig_conflicts"] == [
+        {"value": 4, "count": 2},
+        {"value": 0, "count": 1},
+    ]
+
+
 def test_build_with_gene_info(parsed_variant):
     ## GIVEN information about a variant
 
