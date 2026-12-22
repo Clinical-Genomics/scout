@@ -1,4 +1,4 @@
-{% from "alignviewers/utils.html" import get_custom_track_url, igv_script %}
+{% from "alignviewers/utils.html" import igv_common_tracks, igv_reference, igv_sample_tracks, igv_script %}
 
 <!DOCTYPE html>
 
@@ -44,45 +44,12 @@
                     {% else %}
                       showCenterGuide: false,
                     {% endif %}
-                    reference: {
-                        id: "{{ reference_track.id }}",
-                        {% if reference_track.ucscID %}ucscID: "{{ reference_track.ucscID }}",{% endif %}
-                        name: "{{ reference_track.name }}",
-                        {{- get_custom_track_url("fastaURL", reference_track.fastaURL, institute_id, case_display_name) -}}
-                        {{- get_custom_track_url("indexURL", reference_track.indexURL, institute_id, case_display_name) -}}
-                        {{- get_custom_track_url("cytobandURL", reference_track.cytobandURL, institute_id, case_display_name) -}}
-                        {{- get_custom_track_url("aliasURL", reference_track.aliasURL, institute_id, case_display_name) -}}
-                        {%  if reference_track.height %}height: {{ reference_track.height }},{% endif %}
-                        {% if reference_track.chromosomeOrder %}chromosomeOrder: "{{ reference_track.chromosomeOrder }}",{% endif %}
-                    },
+                    reference: {{ igv_reference(reference_track, institute_id, case_display_name) }},
                     {% if loci %}
                     locus: {% if loci|length > 1 %}[{% for locus in loci %}"{{locus}}",{% endfor %}]{% else %} "{{ loci[0] }}"{% endif %},
                     {% endif %}
                     tracks: [
-                      {% for custTrack in custom_tracks %}
-                          {
-                              name: "{{ custTrack.name }}",
-                              type: "{{ custTrack.type }}",
-                              format: "{{ custTrack.format }}",
-                              {% if custTrack.sourceType %}
-                              sourceType: "{{ custTrack.sourceType }}",
-                              {% endif %}
-                              url: "{{ custTrack.url|replace('%2F','/') }}",
-                              {% if custTrack.displayMode %}
-                              displayMode: "{{ custTrack.displayMode }}",
-                              {% endif %}
-                              visibilityWindow: {{ custTrack.visibilityWindow }},
-                              order: Number.MIN_VALUE,
-                              {% if custTrack.height %}height: {{ custTrack.height }},{% endif %}
-                              {% if custTrack.min is defined %}min: {{ custTrack.min|tojson }},{% endif %}
-                              {% if custTrack.max is defined %}max: {{ custTrack.max|tojson }},{% endif %}
-                              {% if custTrack.autoscale is defined %}autoscale: {{ custTrack.autoscale|tojson }},{% endif %}
-                              {% if custTrack.color %}color: {{ custTrack.color|tojson }},{% endif %}
-                              {% if custTrack.name == "Genes" %}
-                                  indexURL: "{{ custTrack.indexURL|replace('%2F','/') }}",
-                              {% endif %}
-                          },
-                      {% endfor %}
+                      {{ igv_common_tracks(custom_tracks) }}
                       {% for custTrack in config_custom_tracks %}
                         {
                           name: "{{ custTrack.name }}",
@@ -133,21 +100,7 @@
                         sourceType: 'file'
                       },
                       {% endfor %}
-                      {% for track in sample_tracks %}
-                      {
-                        name: "{{ track.name }}",
-                        type: "alignment",
-                        url: "{{ url_for('alignviewers.remote_static', file=track.url, institute_id=institute_id, case_name=case_display_name) | safe }}",
-                        indexURL: "{{ url_for('alignviewers.remote_static', file=track.indexURL, institute_id=institute_id, case_name=case_display_name) | safe }}",
-                        sourceType: "file",
-                        groupBy: "tag:HP",
-                        showInsertionText: true,
-                        showDeletionText: true,
-                        showSoftClips: {{track.show_soft_clips | lower }},
-                        format: "{{ track.format }}",
-                        height: "{{track.height}}"
-                      },
-                      {% endfor %}
+                      {{ igv_sample_tracks(sample_tracks, institute_id, case_display_name) }}
                       {% for ttrack in tiddit_coverage_wigs %}
                       {
                         type: "wig",

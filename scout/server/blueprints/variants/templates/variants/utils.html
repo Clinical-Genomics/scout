@@ -1408,68 +1408,197 @@
 {% endmacro %}
 
 {% macro enable_variants_hotkeys() %}
-  <script src="https://cdn.jsdelivr.net/npm/mousetrap@1.6.5/mousetrap.min.js" integrity="sha512-+Jg3Ynmj9hse704K48H6rBBI3jdNBjReRGBCxUWFfOz3yVurnJFWtAWssDAsGtzWYw89xFWPxShuj2T6E9EOpg==" crossorigin="anonymous"></script>
-
   <script>
-    // Hotkeys
-    // - "d" for checking dismiss checkbox on current row
-    // - "v" for opening a variant (opening the href in target, typically _blank) on current row
-    // - "c" - clinical filter
-    // - "f" - filter variants
-    // - "g" - focus input on the gene symbol field, un-collapsing filter if needed
-    // - "b" - toggle dismiss bar
+    // Variants list shortcuts, listed in the summary opened by "?" (see keyboard_shortcuts.js).
+    // "d" and "v" act on the row under the mouse pointer.
 
     let elementUnderMouse = null;
     document.addEventListener("mousemove", function(event) {
       elementUnderMouse = event.target;
     });
 
-    document.addEventListener("keydown", async(event) => {
-      if (event.key === "d" && elementUnderMouse) {
-        let row = elementUnderMouse.closest("tr");
-        if (row) {
-          const checkbox = row.querySelector('input[type="checkbox"]');
-          if (checkbox) {
-            checkbox.checked = !checkbox.checked;
-          }
-        }
-      }
-      if (event.key === "v" && elementUnderMouse) {
-        let row = elementUnderMouse.closest("tr");
-        if (row) {
-          const url = row.dataset.href;
-          const target = row.dataset.target || "_self";
-          // respect ctrl/cmd for manual background open
-          if (event.metaKey || event.ctrlKey) {
-            window.open(url, "_blank");
-          } else {
-            window.open(url, target);
-          }
-        }
+    function rowUnderMouse() {
+      return elementUnderMouse ? elementUnderMouse.closest("tr") : null;
+    }
+
+    ScoutShortcuts.add("d", "Toggle the dismiss checkbox of the row under the mouse pointer", function() {
+      const row = rowUnderMouse();
+      const checkbox = row ? row.querySelector('input[type="checkbox"]') : null;
+      if (checkbox) {
+        checkbox.click(); // runs the checkbox's own handlers, unlike setting checked
       }
     });
 
-    Mousetrap.bind("c", function() {
-      clinical_filter_input = document.getElementById('clinical_filter')
-      clinical_filter_input.click()
+    ScoutShortcuts.add("v", "Open the variant under the mouse pointer", function() {
+      const row = rowUnderMouse();
+      if (row && row.dataset.href) {
+        window.open(row.dataset.href.trim(), row.dataset.target || "_self");
+        return false;
+      }
     });
 
-    Mousetrap.bind("f", function() {
-      filter_input = document.getElementById('filter_variants')
-      filter_input.click()
-    });
+    // Floating variant preview: a variant-centric IGV with key metrics, see variant.variant_preview
+    const ScoutVariantPreview = (function() {
+      let panel = null;
+      let frame = null;
+      let title = null;
+      let newTabLink = null;
 
-    Mousetrap.bind("g", function() {
-      $('#collapseFilters').collapse('show');
-      hgnc_symbols = document.getElementById('hgnc_symbols')
-      hgnc_symbols.focus()
-      return false;
-    });
+      function build() {
+        panel = document.createElement("div");
+        panel.id = "variant-preview-panel";
+        panel.className = "card shadow-lg";
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-label", "Variant preview");
+        // resize: both gives a resize handle in the bottom right corner, kept clear of the iframe by the padding
+        panel.style.cssText = "position: fixed; right: 1rem; bottom: 1rem; z-index: 1055;" +
+          "width: min(1150px, calc(100vw - 2rem)); height: min(760px, calc(100vh - 6rem));" +
+          "min-width: 320px; min-height: 200px; resize: both; overflow: hidden;" +
+          "display: none; flex-direction: column; padding-bottom: 12px;";
+        panel.innerHTML = `
+          <div class="card-header d-flex align-items-center gap-2 py-1" style="cursor: move; user-select: none;">
+            <span class="fa fa-magnifying-glass"></span>
+            <span class="preview-title text-truncate">Variant preview</span>
+            <span class="ms-auto text-muted small text-nowrap">drag to move, <kbd>Esc</kbd> to close</span>
+            <a class="btn btn-sm btn-link preview-new-tab" target="_blank" rel="noopener" title="Open the preview in a new tab"><span class="fa fa-up-right-from-square"></span></a>
+            <button type="button" class="btn-close" aria-label="Close"></button>
+          </div>
+          <iframe title="Variant preview" style="flex: 1; width: 100%; border: 0;"></iframe>`;
+        document.body.append(panel);
 
-    Mousetrap.bind("b", function() {
-      $('#dismiss_bar').toggle();
-      fetch("{{ url_for('variants.toggle_show_dismiss_block') }}");
-    });
+        frame = panel.querySelector("iframe");
+        title = panel.querySelector(".preview-title");
+        newTabLink = panel.querySelector(".preview-new-tab");
+        panel.querySelector(".btn-close").addEventListener("click", close);
+        frame.addEventListener("load", function() {
+          const heading = frame.contentDocument && frame.contentDocument.getElementById("preview-title");
+          title.textContent = heading ? heading.textContent : "Variant preview";
+        });
 
+        // The iframe swallows mouse events, so it ignores them while the panel is moved or resized
+        function track(onMove) {
+          frame.style.pointerEvents = "none";
+          function up() {
+            frame.style.pointerEvents = "";
+            document.removeEventListener("mousemove", onMove);
+            document.removeEventListener("mouseup", up);
+          }
+          if (onMove) {
+            document.addEventListener("mousemove", onMove);
+          }
+          document.addEventListener("mouseup", up);
+        }
+        panel.querySelector(".card-header").addEventListener("mousedown", function(event) {
+          if (event.target.closest("a, button")) {
+            return;
+          }
+          const rect = panel.getBoundingClientRect();
+          const offsetX = event.clientX - rect.left;
+          const offsetY = event.clientY - rect.top;
+          event.preventDefault();
+          track(function(moveEvent) {
+            panel.style.left = Math.min(Math.max(0, moveEvent.clientX - offsetX), window.innerWidth - 80) + "px";
+            panel.style.top = Math.min(Math.max(0, moveEvent.clientY - offsetY), window.innerHeight - 40) + "px";
+            panel.style.right = "auto";
+            panel.style.bottom = "auto";
+          });
+        });
+        panel.addEventListener("mousedown", function(event) {
+          if (event.target === panel) {
+            track(null); // the resize handle
+          }
+        });
+      }
+
+      function open(url) {
+        if (panel === null) {
+          build();
+        }
+        title.textContent = "Loading preview…";
+        frame.src = url;
+        newTabLink.href = url;
+        panel.style.display = "flex";
+      }
+
+      function close() {
+        if (panel !== null && isOpen()) {
+          panel.style.display = "none";
+          frame.src = "about:blank"; // stop IGV from fetching alignments
+        }
+      }
+
+      function isOpen() {
+        return panel !== null && panel.style.display !== "none";
+      }
+
+      return { open: open, close: close, isOpen: isOpen };
+    })();
+    window.ScoutVariantPreview = ScoutVariantPreview; // the preview page closes the panel on Escape
+
+    if (document.querySelector("tr[data-preview-href]")) {
+      // "1" opens the IGV preview of the row under the mouse pointer, as "1" opens IGV on the case and variant pages.
+      // Pressed again it switches to another row's preview, or closes it over the same row or outside the rows.
+      let previewHref = null;
+      ScoutShortcuts.add("1", "Preview the variant under the mouse pointer: IGV, genotype calls, predictions. Press again to close", function() {
+        const row = rowUnderMouse();
+        const href = row && row.dataset.previewHref ? row.dataset.previewHref : null;
+        if (ScoutVariantPreview.isOpen() && (href === null || href === previewHref)) {
+          ScoutVariantPreview.close();
+          return false;
+        }
+        if (href !== null) {
+          previewHref = href;
+          ScoutVariantPreview.open(href);
+          return false;
+        }
+      });
+      ScoutShortcuts.add("escape", "Close the variant preview", function() {
+        ScoutVariantPreview.close();
+      });
+    }
+
+    function addClickShortcut(keys, elementId, description) {
+      const element = document.getElementById(elementId);
+      if (element) {
+        ScoutShortcuts.add(keys, description, function() {
+          element.click();
+          return false;
+        });
+      }
+    }
+
+    addClickShortcut("c", "clinical_filter", "Apply the clinical filter");
+    addClickShortcut("f", "filter_variants", "Filter variants with the current form");
+
+    if (document.getElementById("hgnc_symbols")) {
+      ScoutShortcuts.add("g", "Focus the gene symbol field, opening the filters if needed", function() {
+        $('#collapseFilters').collapse('show');
+        document.getElementById("hgnc_symbols").focus();
+        return false;
+      });
+    }
+
+    if (document.getElementById("dismiss_bar")) {
+      ScoutShortcuts.add("b", "Toggle the dismiss bar", function() {
+        $('#dismiss_bar').toggle();
+        fetch("{{ url_for('variants.toggle_show_dismiss_block') }}");
+      });
+    }
+
+    function addPageShortcut(key, labelFor, description) {
+      ScoutShortcuts.add(key, description, function() {
+        // Only present when that page exists, see pagination_footer
+        const label = document.querySelector(`label[for="${labelFor}"]`);
+        if (label) {
+          label.click();
+          return false;
+        }
+      });
+    }
+
+    if (document.querySelector('label[for^="paginate-"]')) {
+      addPageShortcut("x", "paginate-next", "Next page of variants");
+      addPageShortcut("z", "paginate-previous", "Previous page of variants");
+    }
   </script>
 {% endmacro %}

@@ -309,6 +309,30 @@ def test_variant_by_document_id(app, variant_obj):
         assert resp.status_code == 200
 
 
+def test_variant_preview(app, institute_obj, case_obj, variant_obj):
+    """Test the variant-centric IGV preview opened from the variants lists"""
+    # GIVEN an initialized app
+    with app.test_client() as client:
+        # GIVEN that the user could be logged in
+        resp = client.get(url_for("auto_login"))
+        assert resp.status_code == 200
+
+        # WHEN sending a request (GET) to the variant preview
+        resp = client.get(
+            url_for(
+                "variant.variant_preview",
+                institute_id=institute_obj["internal_id"],
+                case_name=case_obj["display_name"],
+                variant_id=variant_obj["_id"],
+            )
+        )
+        # THEN it should return a page with the genotype calls of the variant
+        assert resp.status_code == 200
+        dta = resp.get_data(as_text=True)
+        assert "GT call" in dta
+        assert variant_obj["display_name"] in dta
+
+
 def test_cancer_variant(app, cancer_case_obj, cancer_variant_obj):
     # GIVEN a cancer case object with a variant saved in database
     assert store.case_collection.insert_one(cancer_case_obj)

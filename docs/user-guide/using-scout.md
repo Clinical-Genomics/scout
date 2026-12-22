@@ -27,3 +27,32 @@ Variants are added to the database in the following way:
 - The remaining variants are stored in loqusdb
 
 Each time the user looks at a variant scout will ask locusdb how many times it has been seen across *all* cases from all institutes (obs.), how many times it has been seen in a homozygous state (homo.) and how many cases these numbers are based on (tot.).
+
+# Keyboard shortcuts
+
+Press `?` on any page to list the keyboard shortcuts available there, or choose **Keyboard shortcuts** in the main menu (☰).
+Shortcuts are inactive while you type in a text field.
+Most keys sit under a resting left hand, leaving the right hand on the mouse. The number keys open the viewers in the order the case sidebar lists them.
+
+| Page | Key | Action |
+|------|-----|--------|
+| All pages | `?` | Show the keyboard shortcuts |
+| Cases | `/` or `s` | Search cases |
+| Case | `s` | Open the clinical SNVs and indels (somatic SNVs for cancer cases) |
+| Case | `v` | Open the clinical structural variants (somatic SVs for cancer cases) |
+| Case | `r` | Open the clinical STR variants |
+| Case | `d` | Open SMN and dark regions |
+| Case | `e` | Edit the synopsis |
+| Case | `t` | Search phenotype (HPO) terms to add |
+| Case | `g` | Search for a gene to add to the dynamic panel |
+| Case | `q` | Show the chromograph images of the affected individual |
+| Case | `1` | Open the case in IGV |
+| Case | `2` | Open the mitochondrial DNA in IGV |
+| Case | `3` | Open the RNA splice junctions in IGV |
+| Case | `4` | Open the full case in Gens |
+| Case, variant | `c` | Write a comment |
+| Variant | `a` | Classify the variant with ACMG criteria (CNV criteria for copy number variants) |
+| Variant | `s` | Classify the variant with ClinGen-CGC-VICC (somatic oncogenicity) criteria (cancer cases) |
+| Variant | `1` | Open the variant in IGV |
+
+The variants lists have their own [shortcuts](variants.md#keyboard-shortcuts-on-the-variants-pages).

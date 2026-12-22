@@ -22,6 +22,7 @@ from scout.constants import (
     ACMG_MAP,
     CCV_MAP,
 )
+from scout.server.blueprints.alignviewers.controllers import make_igv_preview_tracks
 from scout.server.blueprints.variant.controllers import (
     get_gene_has_full_coverage,
     observations,
@@ -131,6 +132,27 @@ def variant_observations(institute_id, case_name, variant_id):
         observations=obs_data,
         messages=get_flashed_messages(with_categories=True),
     )
+
+
+@variant_bp.route("/<institute_id>/<case_name>/<variant_id>/preview")
+def variant_preview(institute_id: str, case_name: str, variant_id: str) -> str:
+    """Show a compact, variant-centric IGV view with genotype calls, predictions and frequencies.
+
+    Opened in a floating panel from the variants lists, for a quick look at a variant's read support.
+    """
+    data = variant_controller(
+        store=store,
+        variant_id=variant_id,
+        institute_id=institute_id,
+        case_name=case_name,
+        add_other=False,
+        get_overlapping=False,
+    )
+    if not data:
+        return abort(404)
+
+    data.update(make_igv_preview_tracks(data["case"], data["variant"]))
+    return render_template("variant/variant_preview.html", **data)
 
 
 @variant_bp.route("/<institute_id>/<case_name>/cancer/<variant_id>")

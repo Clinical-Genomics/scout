@@ -1,0 +1,101 @@
+{% extends "bootstrap_global.html" %}
+{% from "alignviewers/utils.html" import igv_common_tracks, igv_keep_light, igv_reference, igv_sample_tracks, igv_script %}
+{% from "variant/variant_details.html" import frequencies, gtcall_panel, severity_list %}
+{% from "variants/utils.html" import variant_link_href %}
+
+{#
+  Variant-centric IGV with genotype calls, predictions and frequencies, for a quick look at a variant.
+  Opened in a floating panel from the variants lists (shortcut "i"), and usable as a page of its own.
+#}
+
+{% block css_style %}
+  <title>Preview - {{ variant.display_name }} - Scout</title>
+  <style>
+    body { font-size: 0.875rem; }
+    .preview-layout { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
+    @media (min-width: 900px) {
+      .preview-layout { grid-template-columns: minmax(0, 1fr) 360px; }
+    }
+    .preview-layout .card { margin-bottom: 0.5rem; }
+    .preview-layout .table { margin-bottom: 0; }
+    #igvDiv { border: 1px solid lightgray; background-color: #fff; }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="container-fluid py-2">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <strong id="preview-title">{{ variant.display_name|truncate(50, True) }}</strong>
+      {% if variant.hgnc_symbols %}
+        <span class="text-muted">{{ variant.hgnc_symbols|join(", ")|truncate(60, True) }}</span>
+      {% endif %}
+      <span class="ms-auto">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ variant_link_href(variant, institute, case) }}" target="_blank" rel="noopener">
+          <span class="fa fa-up-right-from-square me-1"></span>Variant page
+        </a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('alignviewers.igv', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" target="_blank" rel="noopener">
+          <span class="fa fa-magnifying-glass me-1"></span>Full IGV
+        </a>
+      </span>
+    </div>
+
+    <div class="preview-layout">
+      <div>
+        {% if sample_tracks %}
+          <div id="igvDiv"></div>
+        {% else %}
+          <div class="alert alert-warning">No alignment files for this case.</div>
+        {% endif %}
+      </div>
+      <div>
+        {{ gtcall_panel(variant, case) }}
+        {% if variant.category in ("snv", "cancer") %}
+          {{ severity_list(variant) }}
+        {% endif %}
+        {{ frequencies(variant) }}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  {{ igv_script() }}
+  <script>
+    // In the floating panel, the panel header already names the variant
+    if (window.parent !== window) {
+      document.getElementById("preview-title").classList.add("d-none");
+    }
+
+    // Escape or "1" closes the floating panel also when focus is inside this page
+    document.addEventListener("keydown", function (event) {
+      const typing = event.target instanceof Element && event.target.matches("input, textarea, select, [contenteditable]");
+      const closeKey = event.key === "Escape" || (event.key === "1" && !typing);
+      if (closeKey && window.parent !== window && window.parent.ScoutVariantPreview) {
+        event.preventDefault();
+        window.parent.ScoutVariantPreview.close();
+      }
+    });
+
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (element) {
+      new bootstrap.Tooltip(element);
+    });
+
+    {% if sample_tracks %}
+      igv.createBrowser(document.getElementById("igvDiv"), {
+        loadDefaultGenomes: false,
+        showNavigation: true,
+        showRuler: true,
+        showCenterGuide: {{ display_center_guide|tojson }},
+        reference: {{ igv_reference(reference_track, institute_id, case_display_name) }},
+        locus: {{ (loci if loci|length > 1 else loci[0])|tojson }},
+        tracks: [
+          {{ igv_common_tracks(custom_tracks) }}
+          {{ igv_sample_tracks(sample_tracks, institute_id, case_display_name) }}
+        ],
+      });
+      // This page follows a dark system theme, IGV stays light
+      {{ igv_keep_light("igvDiv") }}
+    {% endif %}
+  </script>
+{% endblock %}

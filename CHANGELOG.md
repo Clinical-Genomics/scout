@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Added
+- Keyboard shortcut summary, opened with `?` or from the main menu, and new shortcuts, mostly reachable by a resting left hand: `z`/`x` for variants list pages, `/` or `s` to search cases, `s`, `v`, `r` and `d` for a case's clinical SNVs, SVs, STRs and dark regions, `e`, `t`, `g` and `q` on the case page for the synopsis, HPO and gene search and chromograph, `1`-`4` for IGV DNA, mtDNA, RNA and Gens, `c` to comment, and `a`, `s` and `1` on the variant page for classification and IGV (#6855)
+- Variant preview from the variants lists: `1` on a row opens a floating window with a variant-centric IGV view of the case's alignments, next to the genotype calls, predictions and frequencies (#6855)
+### Fixed
+- Variants list shortcuts `d` and `v` no longer fire while typing in a filter field (#6855)
 
 ## [4.118]
 ### Added
