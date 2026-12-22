@@ -11,7 +11,7 @@ from scout.constants import HUMAN_REFERENCE
 from scout.constants.igv_tracks import HG38CYTOBAND_URL, PEXT_MEAN_TRACK_NAME
 from scout.resources import cytobands_38_path
 from scout.server.app import create_app
-from scout.server.blueprints.alignviewers.views import COMMON_TRACK_CACHE_SECONDS
+from scout.server.blueprints.alignviewers.views import REMOTE_CORS_CACHE_SECONDS
 from scout.server.blueprints.login.models import LoginUser
 from scout.server.extensions import config_igv_tracks, store
 from scout.utils.broad_liftover_client import LIFTOVER_URL
@@ -169,7 +169,7 @@ def test_remote_cors_common_track_cacheable(app):
         # THEN it should be successful, with a single public Cache-Control header
         assert resp.status_code == 200
         assert resp.headers.getlist("Cache-Control") == [
-            f"public, max-age={COMMON_TRACK_CACHE_SECONDS}"
+            f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"
         ]
 
 
@@ -245,6 +245,9 @@ def test_remote_cors(real_database_name, user_obj):
 
             # THEN response should be successful
             assert resp.status_code == 200
+
+            # THEN the configured track may be cached, as it is the same for all users
+            assert resp.headers["Cache-Control"] == f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"
 
 
 def test_igv_not_authorized(app, user_obj, case_obj, variant_obj):

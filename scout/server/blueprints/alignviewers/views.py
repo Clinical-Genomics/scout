@@ -29,8 +29,8 @@ LOG = logging.getLogger(__name__)
 
 # Seconds to wait for a remote IGV resource to connect, and then between bytes of its response
 REMOTE_CORS_TIMEOUT = (10, 60)
-# Seconds that browsers and shared proxies may cache successful responses for common tracks
-COMMON_TRACK_CACHE_SECONDS = 86400
+# Seconds that browsers and shared proxies may cache successful responses for remote IGV resources
+REMOTE_CORS_CACHE_SECONDS = 86400
 
 
 @alignviewers_bp.route("/remote/cors/<path:remote_url>", methods=["OPTIONS", "GET"])
@@ -82,10 +82,11 @@ def remote_cors(remote_url):
         if name.lower() not in excluded_headers
     ]
 
-    # Common tracks and reference files are the same for all users: let them be cached
-    if resp.status_code in (200, 206) and controllers.authorize_common_tracks(remote_url):
+    # Only common and admin configured tracks and references are proxied (see above), and they are
+    # the same for all users: let successful responses be cached
+    if resp.status_code in (200, 206):
         headers = [(name, value) for (name, value) in headers if name.lower() != "cache-control"]
-        headers.append(("Cache-Control", f"public, max-age={COMMON_TRACK_CACHE_SECONDS}"))
+        headers.append(("Cache-Control", f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"))
 
     response = Response(resp.content, resp.status_code, headers)
     return response
