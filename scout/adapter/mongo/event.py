@@ -12,6 +12,12 @@ from .variant_events import VariantEventHandler
 
 COMMENT_LEVELS = ["global", "specific"]
 
+# Event verbs that can set a case to a finished status
+STATUS_EVENT_VERBS = {
+    "solved": ["status", "mark_causative"],
+    "archived": ["status", "archive"],
+}
+
 LOG = logging.getLogger(__name__)
 
 
@@ -249,6 +255,82 @@ class EventHandler(CaseEventHandler, VariantEventHandler):
             "verb": verb,
         }
         return self.event_collection.find(query).sort("updated_at", pymongo.DESCENDING)
+
+    def latest_status_change_dates(
+        self,
+        institute_ids: list[str],
+        case_ids: list[str] | None = None,
+        since: datetime | None = None,
+    ) -> dict[str, dict[str, datetime | None]]:
+        """Return when cases last had an event that could set them to solved or archived.
+
+        A case can be solved by a status update or by marking a causative variant, and archived
+        by a status update or by archiving it. Status update events don't store the new status,
+        so callers should combine these dates with the current status of each case.
+
+        Args:
+            institute_ids: institutes of the cases
+            case_ids: only return these cases. Leave out to return all cases of the institutes,
+                which is quicker than a long list of cases.
+            since: only consider events created at or after this time
+
+        Returns:
+            {case _id: {"solved": date or None, "archived": date or None}}, only for cases with
+            at least one such event
+        """
+
+        match: dict = {
+            "$or": [
+                {"category": "case", "verb": {"$in": ["status", "archive"]}},
+                {"category": "variant", "verb": "mark_causative"},
+            ],
+            "institute": {"$in": institute_ids},
+        }
+        if case_ids is not None:
+            match["case"] = {"$in": case_ids}
+        if since:
+            match["created_at"] = {"$gte": since}
+
+        def latest_of(verbs: list[str]) -> dict:
+            return {"$max": {"$cond": [{"$in": ["$verb", verbs]}, "$created_at", None]}}
+
+        pipeline = [
+            {"$match": match},
+            {
+                "$group": {
+                    "_id": "$case",
+                    **{status: latest_of(verbs) for status, verbs in STATUS_EVENT_VERBS.items()},
+                }
+            },
+        ]
+        return {
+            group["_id"]: {status: group[status] for status in STATUS_EVENT_VERBS}
+            for group in self.event_collection.aggregate(pipeline)
+        }
+
+    def first_case_event_dates(
+        self, category: str, verb: str, institute_ids: list[str], case_ids: list[str] | None = None
+    ) -> dict[str, datetime]:
+        """Return when each case first had an event with a given verb, for instance "assign".
+
+        Args:
+            category: "case" or "variant"
+            verb: an event verb
+            institute_ids: institutes of the cases
+            case_ids: only return these cases. Leave out to return all cases of the institutes,
+                which is quicker than a long list of cases.
+
+        Returns:
+            {case _id: date of the first such event}, only for cases with such an event
+        """
+        match: dict = {"institute": {"$in": institute_ids}, "category": category, "verb": verb}
+        if case_ids is not None:
+            match["case"] = {"$in": case_ids}
+        pipeline = [
+            {"$match": match},
+            {"$group": {"_id": "$case", "first": {"$min": "$created_at"}}},
+        ]
+        return {group["_id"]: group["first"] for group in self.event_collection.aggregate(pipeline)}
 
     def case_events_by_verb(
         self, category: str, institute: dict, case: dict, verb: str

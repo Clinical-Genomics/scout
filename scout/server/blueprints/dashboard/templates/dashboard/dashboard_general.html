@@ -16,13 +16,20 @@
       <!--filter panel -->
       <div>
         {{ cases_search_form(dashboard_form, url_for('dashboard.index'), url_for('dashboard.index'), urlnone) }}
-        {% if total_cases == 0 %}
+        {% if total_cases == 0 and not case_flow.months %}
           <div class="alert alert-danger mt-3">Your search didn't return any results!</div>
-        {% elif not total_cases %}
+        {% elif total_cases is not defined %}
             <div class="alert alert-info mt-3">Use the form above to restrict your search</div>
         {% else %}
-          {{ general_stats_panels() }}
-          {{ cases_stats_panels() }}
+          {% if case_flow.months %}
+            {{ case_flow_panel() }}
+          {% endif %}
+          {% if total_cases %}
+            {{ general_stats_panels() }}
+            {{ cases_stats_panels() }}
+          {% else %}
+            <div class="alert alert-info mt-3">No cases were loaded during this period.</div>
+          {% endif %}
         {% endif %}
       </div>
 
@@ -30,32 +37,70 @@
 {% endblock %}
 
 
-{% macro dashboard_search_form() %}
-<div class="card">
-  <form class="mt-3 ms-3 form-horizontal" id='form' method='POST' action="{{ url_for('dashboard.index') }}" accept-charset="utf-8">
-      <div class="row align-items-center mb-3">
-        <!--Search institute select-->
-        <div class="col-2 ms-3">
-          {{ dashboard_form.search_institute.label(class="control-label") }}
-          {{ dashboard_form.search_institute(class="form-control") }}
+{% macro case_flow_panel() %}
+<div class="card mt-3" id="case-flow">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <h4 class="mb-0">Case flow <small class="text-body-secondary">{{ case_flow.period|lower }}</small></h4>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Case flow view">
+          <input type="radio" class="btn-check" name="case-flow-view" id="case-flow-view-flow" value="flow" autocomplete="off" checked>
+          <label class="btn btn-outline-secondary" for="case-flow-view-flow" title="Cases loaded, solved and archived">Cases</label>
+          <input type="radio" class="btn-check" name="case-flow-view" id="case-flow-view-outcome" value="outcome" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="case-flow-view-outcome" title="What has happened to the cases loaded each period">Outcome</label>
+          <input type="radio" class="btn-check" name="case-flow-view" id="case-flow-view-durations" value="durations" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="case-flow-view-durations" title="Days from loading a case until it was first assigned, and until it was solved or archived">Time open</label>
         </div>
-        <!--Search type select field-->
-        <div class="col-3 ms-3">
-          {{ dashboard_form.search_type.label(class="control-label") }}
-          {{ dashboard_form.search_type(class="form-control", id="search_type") }}
+        <div class="form-check form-switch mb-0" id="case-flow-cumulative-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="case-flow-cumulative">
+          <label class="form-check-label" for="case-flow-cumulative">Cumulative</label>
         </div>
-        <!--Search term textfield-->
-        <div class="col-4 ms-3">
-          <label class="control-label" for="search_term">Search term</label>
-          <input class="form-control" id="search_term" name="search_term" placeholder="Search term" type="text" pattern="[^<>?!=\\/]*" title="Characters ^<>?!=\/ are not allowed">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Group case flow by">
+          <input type="radio" class="btn-check" name="case-flow-granularity" id="case-flow-month" value="month" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="case-flow-month">Per month</label>
+          <input type="radio" class="btn-check" name="case-flow-granularity" id="case-flow-year" value="year" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="case-flow-year">Per year</label>
         </div>
-        <!--Search term textfield-->
-        <div class="col-1 ms-3 mt-4">
-          {{ dashboard_form.search(class="form-control") }}
-        </div>
-      </div> <!--end of class="row align-items-center"-->
-    </form>
+      </div>
+    </div>
+    <div class="row mt-2">
+      <div class="col-md-9" style="height: 320px;">
+        <canvas id="case-flow-chart" role="img" aria-label="Case flow chart"></canvas>
+      </div>
+      <div class="col-md-3">
+        <table class="table table-sm text-start" aria-label="Case flow totals for the period">
+          <tr><td>Cases loaded</td><td>{{ case_flow.totals.loaded }}</td></tr>
+          <tr><td>Cases first assigned</td><td>{{ case_flow.totals.assigned }}</td></tr>
+          <tr><td>Cases solved</td><td>{{ case_flow.totals.solved }}</td></tr>
+          <tr><td>Cases archived</td><td>{{ case_flow.totals.archived }}</td></tr>
+        </table>
+        <p class="small text-body-secondary" data-case-flow-view="flow">
+          Loaded cases are counted by the date they were first loaded into Scout, and assigned cases by the
+          date they were first assigned to a user. Solved and archived cases are counted by the date of their
+          latest status change{% if case_flow.undated.solved or case_flow.undated.archived %}.
+          {{ case_flow.undated.solved }} solved and {{ case_flow.undated.archived }} archived cases have no recorded status change and are not shown{% endif %}.
+        </p>
+        <p class="small text-body-secondary" data-case-flow-view="outcome">
+          What has happened to the cases loaded in each period: solved, archived, still open but assigned to a
+          user at some point, or never assigned. Recent periods have more open cases, since their cases have had
+          less time to be solved or archived.
+        </p>
+        <p class="small text-body-secondary" data-case-flow-view="durations">
+          Median days from loading a case until it was first assigned, and until it was solved or archived,
+          by the period when that happened. The tooltip and table show the middle half (25th–75th percentile)
+          and the number of cases.
+        </p>
+        <a class="small" data-bs-toggle="collapse" href="#case-flow-table" role="button" aria-expanded="false" aria-controls="case-flow-table">Show as table</a>
+      </div>
+    </div>
+    <div class="collapse mt-2" id="case-flow-table">
+      <table class="table table-sm table-striped">
+        <thead><tr></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
   </div>
+</div>
 {% endmacro %}
 
 {% macro general_stats_panels() %}
@@ -151,6 +196,40 @@
         advSearchBlock.hide();
       }
     })
+
+    {% if case_flow and case_flow.months %}
+      ;(function () {
+        var flow = {{ case_flow|tojson }};
+        var state = {view: "flow", granularity: flow.months.length > 36 ? "year" : "month", cumulative: false};
+        document.getElementById("case-flow-" + state.granularity).checked = true;
+        var canvas = document.getElementById("case-flow-chart");
+        var table = document.getElementById("case-flow-table");
+        var chart = null;
+
+        function render() {
+          // A view can change the chart type, so the chart is created again
+          if (chart) chart.destroy();
+          chart = new Chart(canvas, caseFlowChart(flow, state.view, state.granularity, state.cumulative));
+          updateCaseFlowTable(table, flow, state.view, state.granularity, state.cumulative);
+          document.getElementById("case-flow-cumulative-switch").classList.toggle("d-none", state.view !== "flow");
+          document.querySelectorAll("[data-case-flow-view]").forEach(function (note) {
+            note.classList.toggle("d-none", note.dataset.caseFlowView !== state.view);
+          });
+        }
+
+        document.querySelectorAll("input[name='case-flow-view']").forEach(function (input) {
+          input.addEventListener("change", function () { state.view = this.value; render(); });
+        });
+        document.querySelectorAll("input[name='case-flow-granularity']").forEach(function (input) {
+          input.addEventListener("change", function () { state.granularity = this.value; render(); });
+        });
+        document.getElementById("case-flow-cumulative").addEventListener("change", function () {
+          state.cumulative = this.checked;
+          render();
+        });
+        render();
+      })();
+    {% endif %}
 
     {% if cases %}
       //create analysis type chart ===> general stats

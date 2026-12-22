@@ -5,6 +5,13 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Added
+- Dashboard time period filter and a case flow chart: cases loaded, first assigned, solved and archived (also cumulative), the outcome of the cases loaded each period (solved, archived, open and assigned, or never assigned), and the days until first assignment and until solved or archived, per month or year (#6860)
+### Changed
+- Faster dashboard: case statistics are counted in a single database aggregation, and the case search query is built once (#6860)
+### Fixed
+- Dashboard showed statistics for an institute the user can't access, after the warning (#6860)
+- Dashboard case statistics bar chart skipped every other label, so bars were next to the wrong labels (#6860)
 
 ## [4.118]
 ### Added
