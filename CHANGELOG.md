@@ -23,6 +23,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#6866)
 - JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
 - Default GRCh38 IGV cytoband URL, which returned 403, now points to the UCSC `cytoBandIdeo.txt.gz` file (#6872)
+- IGV remote file proxy no longer passes the user's Scout session cookie and other request headers on to the remote hosts, only the byte range and cache headers, and no longer passes remote cookies back. It reuses connections to the remote hosts, retries a failed connection once, and names Scout as the client (#6874)
 - IGV viewer shows custom tracks from the config file with their `displayMode`, `visibilityWindow` and `sourceType` settings, which #6844 kept but the viewer did not pass on (#6867)
 
 ## [4.117.2]
