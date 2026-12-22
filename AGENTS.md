@@ -78,11 +78,12 @@ For documentation changes, use `uv run --frozen --group docs zensical build --st
 
 ## Configuration
 
-- Flask defaults are in `scout/server/config.py`. Use a Python config file with uppercase settings
+- The fallback configuration is `scout/server/config.py`. Use a Python config file with uppercase settings
   via `scout --flask-config /absolute/path/scoutconfig.py ...`.
-- `scout/utils/config.py` merges defaults < Python config < legacy YAML CLI config < non-None
-  CLI options. `scout/commands/base.py` prepares these inputs; `create_app` overlays the result
-  onto Flask defaults. Legacy `scout --config` YAML settings are deprecated but still supported.
+- `scout/utils/config.py` reads exactly one file: the explicit Python config, or
+  `scout/server/config.py` when none is provided. Non-None CLI options override that file's
+  settings. `create_app` applies the result to Flask's built-in defaults. YAML startup
+  configuration and the former `scout --config` option are no longer supported.
 - YAML **case load configs** remain supported by `scout load case`; they are separate from server
   configuration. Validate these through `scout/parse/case.py` and the case loading models.
 - The MongoDB extension also reads `MONGO_*` environment variables, which override corresponding

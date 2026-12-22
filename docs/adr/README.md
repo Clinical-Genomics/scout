@@ -19,6 +19,7 @@ Scout: what was decided, why, and what follows from it. They complement the
 | [0008](0008-representative-transcript-hgvs.md) | Representative transcript and the HGVS reference sequence | Accepted |
 | [0009](0009-brief-hgvs.md) | Brief HGVS shows p. for protein-altering variants, c. otherwise | Accepted |
 | [0010](0010-variants-by-id-lookup.md) | Look up variants by id separately from the filtered variants query | Accepted |
+| [0011](0011-single-startup-config.md) | Load one Python startup configuration file | Accepted |
 | [0013](0013-tab-navigation.md) | Links from hub pages open in a new tab, menus navigate in the same tab | Accepted |
 | [0014](0014-classification-export-cli.md) | Classification exports: `scout export classification <kind> --type <variant type>` | Accepted |
 | [0015](0015-cnv-classification-in-acmg-collection.md) | CNV classification (Riggs et al. 2020) stored as ACMG evaluations | Accepted |

@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
 {% from "overview/institute_sidebar.html" import institute_actionbar %}
-{% from "clinvar/components.html" import action_modal, no_submissions_found, render_dict_array, submissions_filter, submission_panel, submit_modal, update_submission_status_form, variant_submission_table %}
+{% from "clinvar/components.html" import no_submissions_found, submissions_filter, submission_panel %}
 {% from "clinvar/clinvar_howto.html" import clinvar_howto_modal %}
-{% from "variants/utils.html" import pagination_hidden_div, pagination_footer, current_page_anchor %}
+{% from "variants/utils.html" import pagination_hidden_div, pagination_footer %}
 
 {% block title %}
   {{ super() }} - {{ institute.display_name }}
