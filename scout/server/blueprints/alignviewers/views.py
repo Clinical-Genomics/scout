@@ -32,6 +32,8 @@ LOG = logging.getLogger(__name__)
 
 # Seconds to wait for a remote IGV resource to connect, and then between bytes of its response
 REMOTE_CORS_TIMEOUT = (10, 60)
+# Seconds that browsers and shared proxies may cache successful responses for remote IGV resources
+REMOTE_CORS_CACHE_SECONDS = 86400
 # Request headers that igv.js needs passed on to the remote host: byte ranges and cache validation.
 # Nothing else, in particular not the Scout session cookie or any Authorization header
 REMOTE_CORS_FORWARDED_HEADERS = ("Range", "If-Range", "If-None-Match", "If-Modified-Since")
@@ -68,6 +70,11 @@ def remote_cors(remote_url):
     """Proxy a remote URL.
     Useful to e.g. eliminate CORS issues when the remote site does not
         communicate CORS headers well, as in cloud tracks on figshare for IGV.js.
+
+    Only common and admin configured tracks and references are proxied, and they are the same for
+    all users. Successful responses are therefore sent with a public Cache-Control header, so that
+    browsers and shared proxies may cache them. "public" is intended: shared proxies may serve
+    these without a login, as they are not case or user specific.
 
     Based on code from answers to this thread:
         https://stackoverflow.com/questions/6656363/proxying-to-another-web-service-with-flask/
@@ -107,6 +114,10 @@ def remote_cors(remote_url):
         for (name, value) in resp.raw.headers.items()
         if name.lower() not in REMOTE_CORS_EXCLUDED_RESPONSE_HEADERS
     ]
+
+    if resp.status_code in (200, 206):
+        headers = [(name, value) for (name, value) in headers if name.lower() != "cache-control"]
+        headers.append(("Cache-Control", f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"))
 
     response = Response(resp.content, resp.status_code, headers)
     return response
