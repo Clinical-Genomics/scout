@@ -134,6 +134,7 @@ nav:
 
   - Blog:
       - Breaking: 'admin-guide/breaking.md'
+      - Whats new in 4.118?: 'blog/new-4.118.md'
       - Whats new in 4.117?: 'blog/new-4.117.md'
       - Whats new in 4.116?: 'blog/new-4.116.md'
       - Whats new in 4.115?: 'blog/new-4.115.md'

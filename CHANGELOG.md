@@ -6,15 +6,21 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
 ### Added
-- Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
-- Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
-- Faster caseS page: indexes for looking up the ClinVar submission variants of a case. Run `scout index --update` to add them (#6862)
-- `CUSTOM_REFERENCE` settings for the IGV reference genome can give only the files they change, e.g. a local cytoband file, and keep the defaults for the rest (#6866)
 - Backend for pinning and commenting "findings", pinnable items that are not variant documents (e.g. SMN and Paraphase dark region results). Pinned findings are embedded in the case under `pinned_findings`, separate from `suspects`, and their events use the new `finding` event category. The finding type is an open string, so new types need no change to storage or events (#6772)
 - Registry of finding types in `scout.utils.findings`, with types for SMN copy number and Paraphase dark regions. Findings are pinned at case level, like variants: SMN copy number is one finding for the case, with the values of each sample. A type describes how to read a finding from the case data, so a pin can be checked against the data, and shown as changed or missing after a case reload (#6772)
 - Documented pinned findings in the case user guide, and the decision in ADR 0011 (#6772)
 - Pin SMN copy number results and Paraphase dark regions from the dark regions page, comment on pinned findings, and see them in a "Findings pinned" panel on the case page and in a "Pinned Findings" section of the case report (#6772)
 - Findings can have a subtype, a list of HGNC ids and a position, which are not part of their id. SMN and Paraphase findings get the HGNC ids of their genes when pinned, and the case search "Pinned gene" also finds cases with a pinned finding of the gene. The Paraphase snapshot keeps whether each sample was affected (#6772)
+### Fixed
+- Dark regions page: a Paraphase region with an unknown status value no longer raises an error, and the reason shown for a region status always comes from the individual that gave the status, not from a less severe one. The case level status is now decided by the same function as for pinned findings (#6772)
+
+## [4.118]
+### Added
+- Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
+- Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
+- Faster caseS page: indexes for looking up the ClinVar submission variants of a case. Run `scout index --update` to add them (#6862)
+- `CUSTOM_REFERENCE` settings for the IGV reference genome can give only the files they change, e.g. a local cytoband file, and keep the defaults for the rest (#6866)
+- A custom IGV track from the config file with the name of a default track, such as gnomAD pext mean, replaces it, e.g. to serve a local copy (#6867)
 ### Changed
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
 - Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
@@ -27,7 +33,8 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#6866)
 - JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
 - Default GRCh38 IGV cytoband URL, which returned 403, now points to the UCSC `cytoBandIdeo.txt.gz` file (#6872)
-- Dark regions page: a Paraphase region with an unknown status value no longer raises an error, and the reason shown for a region status always comes from the individual that gave the status, not from a less severe one. The case level status is now decided by the same function as for pinned findings (#6772)
+- IGV remote file proxy no longer passes the user's Scout session cookie and other request headers on to the remote hosts, only the byte range and cache headers, and no longer passes remote cookies back. It reuses connections to the remote hosts, retries a failed connection once, and names Scout as the client (#6874)
+- IGV viewer shows custom tracks from the config file with their `displayMode`, `visibilityWindow` and `sourceType` settings, which #6844 kept but the viewer did not pass on (#6867)
 
 ## [4.117.2]
 ### Fixed
