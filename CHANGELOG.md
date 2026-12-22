@@ -20,6 +20,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
 - IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#6866)
 - JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
+- Default GRCh38 IGV cytoband URL, which returned 403, now points to the UCSC `cytoBandIdeo.txt.gz` file (#6872)
 
 ## [4.117.2]
 ### Fixed
