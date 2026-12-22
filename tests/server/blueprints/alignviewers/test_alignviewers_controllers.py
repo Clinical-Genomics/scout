@@ -197,6 +197,36 @@ def test_make_igv_tracks(app, case_obj, variant_obj):
         assert display_obj["loci"] == ["chr1:100-101"]
 
 
+def test_make_igv_tracks_config_track_replaces_built_in(app, case_obj, variant_obj, monkeypatch):
+    """Test that a config custom track with the name of a built-in track replaces the built-in one."""
+
+    # GIVEN a config custom track named like the built-in pext mean track, with a local file
+    local_pext = {
+        "name": PEXT_MEAN_TRACK_NAME,
+        "type": "wig",
+        "format": "bigwig",
+        "url": "/local/path/hg19_mean_proportion.bw",
+    }
+    monkeypatch.setattr(config_igv_tracks, "tracks", {"37": [local_pext], "38": []}, raising=False)
+    case_obj["genome_build"] = "37"
+
+    with app.test_client() as client:
+        # GIVEN a logged in user who shows the pext mean track
+        client.get(url_for("auto_login"))
+        store.user_collection.find_one_and_update(
+            {"email": current_user.email}, {"$set": {"igv_tracks": [PEXT_MEAN_TRACK_NAME]}}
+        )
+
+        # WHEN making igv tracks
+        display_obj = controllers.make_igv_tracks(
+            case_obj=case_obj, variant_id=variant_obj["_id"], chrom="1", start=100, stop=101
+        )
+
+    # THEN the track is shown once, from the config
+    assert PEXT_MEAN_TRACK_NAME not in [track["name"] for track in display_obj["custom_tracks"]]
+    assert display_obj["config_custom_tracks"] == [local_pext]
+
+
 def test_get_locus_from_omics_variant(app, case_obj):
     """Test getting locus string components for an omics variant zoom in given a case"""
 

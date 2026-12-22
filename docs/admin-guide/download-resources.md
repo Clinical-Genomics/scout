@@ -45,7 +45,7 @@ The IGV alignment viewer loads reference and annotation files from several hosts
 | Files | Fetched by | Local copies with | Defined in |
 |-------|------------|-------------------|------------|
 | Reference genome: FASTA and its index, cytobands, chromosome aliases | Scout server (proxy) | `CUSTOM_REFERENCE` | `HUMAN_REFERENCE` in `scout/constants/igv_tracks.py` |
-| Default tracks: Genes, MANE Transcripts, gnomAD pext mean, gnomAD missense constraint, UniProt domains, ClinVar, ClinVar SVs, Predicted NMD escape | User's browser | `COMMON_IGV_TRACKS` | `IGV_TRACKS` in `scout/constants/igv_tracks.py` |
+| Default tracks: Genes, MANE Transcripts, gnomAD pext mean, gnomAD missense constraint, UniProt domains, ClinVar, ClinVar SVs, Predicted NMD escape | User's browser | `CUSTOM_IGV_TRACKS`, with a track of the same name | `IGV_TRACKS` in `scout/constants/igv_tracks.py` |
 | Custom tracks given as URLs | Scout server (proxy) | `CUSTOM_IGV_TRACKS`, with a file path instead of the URL | Scout configuration file |
 
 The default reference files are:
@@ -59,4 +59,4 @@ The default reference files are:
 | GRCh38 | Cytobands | `https://igv-genepattern-org.s3.amazonaws.com/genomes/hg38/cytoBandIdeo.txt.gz` |
 | GRCh38 | Chromosome aliases | `https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg38/hg38_alias.tab` |
 
-The default tracks, with their files for each build, are listed in [Local copies of the default tracks](igv-settings.md#local-copies-of-the-default-tracks). Case files, such as alignments and coverage tracks, are always served by Scout from the paths stored on the case.
+The default track files for each build are listed in `IGV_TRACKS` in `scout/constants/igv_tracks.py`. See [Custom tracks](igv-settings.md#custom-tracks) for replacing one with a local copy. Case files, such as alignments and coverage tracks, are always served by Scout from the paths stored on the case.

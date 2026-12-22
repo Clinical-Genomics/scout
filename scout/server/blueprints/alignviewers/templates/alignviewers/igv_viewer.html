@@ -1,4 +1,4 @@
-{% from "alignviewers/utils.html" import common_track_url, get_custom_track_url, igv_script %}
+{% from "alignviewers/utils.html" import get_custom_track_url, igv_script %}
 
 <!DOCTYPE html>
 
@@ -67,7 +67,7 @@
                               {% if custTrack.sourceType %}
                               sourceType: "{{ custTrack.sourceType }}",
                               {% endif %}
-                              {{- common_track_url("url", custTrack.url, institute_id, case_display_name) -}}
+                              url: "{{ custTrack.url|replace('%2F','/') }}",
                               {% if custTrack.displayMode %}
                               displayMode: "{{ custTrack.displayMode }}",
                               {% endif %}
@@ -78,8 +78,8 @@
                               {% if custTrack.max is defined %}max: {{ custTrack.max|tojson }},{% endif %}
                               {% if custTrack.autoscale is defined %}autoscale: {{ custTrack.autoscale|tojson }},{% endif %}
                               {% if custTrack.color %}color: {{ custTrack.color|tojson }},{% endif %}
-                              {% if custTrack.indexURL %}
-                                  {{- common_track_url("indexURL", custTrack.indexURL, institute_id, case_display_name) -}}
+                              {% if custTrack.name == "Genes" %}
+                                  indexURL: "{{ custTrack.indexURL|replace('%2F','/') }}",
                               {% endif %}
                           },
                       {% endfor %}

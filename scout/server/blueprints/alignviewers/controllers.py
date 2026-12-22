@@ -23,14 +23,9 @@ from scout.utils.broad_liftover_client import BroadLiftoverApiClient
 LOG = logging.getLogger(__name__)
 
 
-def get_common_tracks() -> dict[str, list[dict]]:
-    """Return the built-in IGV tracks per genome build, with any COMMON_IGV_TRACKS config settings."""
-    return getattr(config_igv_tracks, "common_tracks", IGV_TRACKS)
-
-
 def authorize_common_tracks(resource: str) -> bool:
     """Check if requested resource is in static common annotation tracks."""
-    for igv_tracks in get_common_tracks().values():
+    for igv_tracks in IGV_TRACKS.values():
         if resource in [
             url
             for track in igv_tracks
@@ -301,6 +296,12 @@ def make_igv_tracks(
     # Set up custom cloud public tracks, if available
     set_config_custom_tracks(display_obj, display_build)
 
+    # A config track with the name of a built-in track replaces it, e.g. a local copy of its file
+    config_track_names = {track["name"] for track in display_obj.get("config_custom_tracks", [])}
+    display_obj["custom_tracks"] = [
+        track for track in display_obj["custom_tracks"] if track["name"] not in config_track_names
+    ]
+
     display_obj["display_center_guide"] = True
 
     return display_obj
@@ -523,7 +524,7 @@ def set_common_tracks(display_obj, build):
     )
 
     display_obj["custom_tracks"] = []
-    for track in get_common_tracks()[build]:
+    for track in IGV_TRACKS[build]:
         # if track is selected, add it to track display object
         if track["name"] in custom_tracks_names:
             display_obj["custom_tracks"].append(track)
