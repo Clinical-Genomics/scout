@@ -178,12 +178,33 @@ def test_remote_cors_forwarded_headers(app):
         # BUT no credentials: neither the Scout cookies, the remote host's own cookie nor Authorization
         assert "Cookie" not in sent_headers
         assert "Authorization" not in sent_headers
+        # AND it is asked for the file as it is, by a client named Scout
+        assert sent_headers["Accept-Encoding"] == "identity"
+        assert sent_headers["User-Agent"].startswith("Scout/")
 
     # THEN the browser gets the partial content, without the remote host's cookie
     assert resp.status_code == 206
     assert resp.data == b"chr1"
     assert resp.headers["Content-Range"] == "bytes 0-3/100"
     assert "Set-Cookie" not in resp.headers
+
+
+@responses.activate
+def test_remote_cors_options_answered_locally(app):
+    """Test that an OPTIONS request to the proxy is answered by Scout, not passed on to the remote host"""
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint gets an OPTIONS request for a default reference file
+        resp = client.options(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+    # THEN Scout answers it
+    assert resp.status_code == 200
+    assert "GET" in resp.headers["Allow"]
+    # AND the remote host is not contacted
+    assert len(responses.calls) == 0
 
 
 @responses.activate

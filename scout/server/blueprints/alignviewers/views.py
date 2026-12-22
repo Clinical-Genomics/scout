@@ -14,6 +14,7 @@ from flask_login import current_user
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from scout import __version__
 from scout.server.extensions import store
 from scout.server.utils import institute_and_case
 
@@ -32,6 +33,9 @@ LOG = logging.getLogger(__name__)
 
 # Seconds to wait for a remote IGV resource to connect, and then between bytes of its response
 REMOTE_CORS_TIMEOUT = (10, 60)
+# Connections kept open per remote host and worker process. Each thread uses at most one at a time,
+# so this covers up to 20 gunicorn threads per worker; beyond that, extra connections are closed after use
+REMOTE_CORS_POOL_SIZE = 20
 # Seconds that browsers and shared proxies may cache successful responses for remote IGV resources
 REMOTE_CORS_CACHE_SECONDS = 86400
 # Request headers that igv.js needs passed on to the remote host: byte ranges and cache validation.
@@ -50,13 +54,22 @@ REMOTE_CORS_EXCLUDED_RESPONSE_HEADERS = (
 
 def _remote_cors_session() -> requests.Session:
     """A session shared by all proxied requests, reusing connections to the remote hosts.
-    It keeps no cookies, so that nothing a remote host sets is sent on behalf of another user,
-    and it retries once if the connection fails, e.g. when a host refuses one connection of many.
+    It keeps no cookies, so that nothing a remote host sets is sent on behalf of another user.
+    It retries a GET once if the connection fails, e.g. when a host refuses one connection of many
+    or closes an idle kept-alive connection as it is reused.
+    It names Scout as the client, and asks for files as they are: decompressing a gzip encoded
+    response would break byte ranges.
     """
     session = requests.Session()
     session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
-    retries = Retry(total=1, connect=1, read=0, status=0, other=0, backoff_factor=0.5)
-    adapter = HTTPAdapter(max_retries=retries)
+    session.headers.update(
+        {
+            "User-Agent": f"Scout/{__version__} (+https://github.com/Clinical-Genomics/scout)",
+            "Accept-Encoding": "identity",
+        }
+    )
+    retries = Retry(total=1, connect=1, read=1, status=0, other=0)
+    adapter = HTTPAdapter(max_retries=retries, pool_maxsize=REMOTE_CORS_POOL_SIZE)
     session.mount("https://", adapter)
     session.mount("http://", adapter)
     return session
@@ -65,7 +78,7 @@ def _remote_cors_session() -> requests.Session:
 REMOTE_CORS_SESSION = _remote_cors_session()
 
 
-@alignviewers_bp.route("/remote/cors/<path:remote_url>", methods=["OPTIONS", "GET"])
+@alignviewers_bp.route("/remote/cors/<path:remote_url>", methods=["GET"])
 def remote_cors(remote_url):
     """Proxy a remote URL.
     Useful to e.g. eliminate CORS issues when the remote site does not
@@ -98,9 +111,9 @@ def remote_cors(remote_url):
             method=request.method,
             url=remote_url,
             headers={
-                name: request.headers[name]
+                name: value
                 for name in REMOTE_CORS_FORWARDED_HEADERS
-                if name in request.headers
+                if (value := request.headers.get(name)) is not None
             },
             allow_redirects=True,
             timeout=REMOTE_CORS_TIMEOUT,
