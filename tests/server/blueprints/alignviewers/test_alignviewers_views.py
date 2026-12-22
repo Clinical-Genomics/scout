@@ -11,6 +11,7 @@ from scout.constants import HUMAN_REFERENCE
 from scout.constants.igv_tracks import HG38CYTOBAND_URL, PEXT_MEAN_TRACK_NAME
 from scout.resources import cytobands_38_path
 from scout.server.app import create_app
+from scout.server.blueprints.alignviewers.views import REMOTE_CORS_CACHE_SECONDS
 from scout.server.blueprints.login.models import LoginUser
 from scout.server.extensions import config_igv_tracks, store
 from scout.utils.broad_liftover_client import LIFTOVER_URL
@@ -146,6 +147,110 @@ def test_remote_cors_remote_unavailable(app):
         assert resp.status_code == 502
 
 
+@responses.activate
+def test_remote_cors_forwarded_headers(app):
+    """Test that the proxy passes on only the byte range and cache headers, and no cookies, either way"""
+
+    # GIVEN a default reference file whose host answers a range request and sets a cookie
+    responses.add(
+        responses.GET,
+        HG38CYTOBAND_URL,
+        body=b"chr1",
+        status=206,
+        headers={"Content-Range": "bytes 0-3/100", "Set-Cookie": "remote_session=abc"},
+    )
+
+    with app.test_client() as client:
+        # GIVEN a logged in user, with a Scout session cookie
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked twice with that file, a range and credentials
+        for _ in range(2):
+            resp = client.get(
+                url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL),
+                headers={"Range": "bytes=0-3", "Authorization": "Bearer a-token"},
+            )
+
+    # THEN the remote host gets the range
+    for call in responses.calls:
+        sent_headers = call.request.headers
+        assert sent_headers["Range"] == "bytes=0-3"
+        # BUT no credentials: neither the Scout cookies, the remote host's own cookie nor Authorization
+        assert "Cookie" not in sent_headers
+        assert "Authorization" not in sent_headers
+        # AND it is asked for the file as it is, by a client named Scout
+        assert sent_headers["Accept-Encoding"] == "identity"
+        assert sent_headers["User-Agent"].startswith("Scout/")
+
+    # THEN the browser gets the partial content, without the remote host's cookie
+    assert resp.status_code == 206
+    assert resp.data == b"chr1"
+    assert resp.headers["Content-Range"] == "bytes 0-3/100"
+    assert "Set-Cookie" not in resp.headers
+
+
+@responses.activate
+def test_remote_cors_options_answered_locally(app):
+    """Test that an OPTIONS request to the proxy is answered by Scout, not passed on to the remote host"""
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint gets an OPTIONS request for a default reference file
+        resp = client.options(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+    # THEN Scout answers it
+    assert resp.status_code == 200
+    assert "GET" in resp.headers["Allow"]
+    # AND the remote host is not contacted
+    assert len(responses.calls) == 0
+
+
+@responses.activate
+def test_remote_cors_common_track_cacheable(app):
+    """Test that a successful response for a common reference file may be cached"""
+
+    # GIVEN a default reference file that can be fetched
+    responses.add(
+        responses.GET,
+        HG38CYTOBAND_URL,
+        body=b"cytobands",
+        status=200,
+        headers={"Cache-Control": "no-cache"},
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked with that file
+        resp = client.get(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+        # THEN it should be successful, with a single public Cache-Control header
+        assert resp.status_code == 200
+        assert resp.headers.getlist("Cache-Control") == [
+            f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"
+        ]
+
+
+@responses.activate
+def test_remote_cors_error_not_cacheable(app):
+    """Test that an error response for a common reference file is not marked as cacheable"""
+
+    # GIVEN a default reference file that the remote host answers with an error for
+    responses.add(responses.GET, HG38CYTOBAND_URL, body=b"", status=503)
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked with that file
+        resp = client.get(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+        # THEN the error is passed on without a public Cache-Control header
+        assert resp.status_code == 503
+        assert "public" not in resp.headers.get("Cache-Control", "")
+
+
 def test_remote_cors(real_database_name, user_obj):
     """Test endpoint that serves as a proxy to the actual remote track on the cloud"""
 
@@ -201,6 +306,9 @@ def test_remote_cors(real_database_name, user_obj):
             # THEN response should be successful
             assert resp.status_code == 200
 
+            # THEN the configured track may be cached, as it is the same for all users
+            assert resp.headers["Cache-Control"] == f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"
+
 
 def test_igv_not_authorized(app, user_obj, case_obj, variant_obj):
     """Test view requests and produces igv alignments, when the user dosn't have access to the case"""
@@ -250,6 +358,50 @@ def test_igv_authorized(app, user_obj, case_obj, variant_obj):
         assert "gnomAD pext mean" in html
         assert "autoscale: false" in html
         assert 'color: "rgb(0, 90, 160)"' in html
+
+
+def test_igv_config_track_replaces_built_in(app, case_obj, variant_obj, monkeypatch):
+    """Test that a config track replacing a built-in track keeps its display settings and place"""
+
+    # GIVEN a config custom track named like the built-in pext mean track, with display settings
+    local_pext = {
+        "name": PEXT_MEAN_TRACK_NAME,
+        "type": "wig",
+        "format": "bigwig",
+        "url": "/local/path/mean_proportion.bw",
+        "sourceType": "file",
+        "displayMode": "SQUISHED",
+        "visibilityWindow": 300000,
+    }
+    monkeypatch.setattr(
+        config_igv_tracks, "tracks", {"37": [local_pext], "38": [local_pext]}, raising=False
+    )
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+
+        # WHEN the igv page is shown
+        resp = client.get(
+            url_for(
+                "alignviewers.igv",
+                institute_id=case_obj["owner"],
+                case_name=case_obj["display_name"],
+                variant_id=variant_obj["_id"],
+            )
+        )
+
+    # THEN the track is shown once, from the local file
+    assert resp.status_code == 200
+    html = resp.data.decode()
+    assert html.count(f'name: "{PEXT_MEAN_TRACK_NAME}"') == 1
+    track = html[html.index(f'name: "{PEXT_MEAN_TRACK_NAME}"') :].split("},", 1)[0]
+    assert "remote/static" in track
+    # THEN with its display settings, among the built-in tracks
+    assert 'sourceType: "file"' in track
+    assert 'displayMode: "SQUISHED"' in track
+    assert "visibilityWindow: 300000" in track
+    assert "order: Number.MIN_VALUE" in track
 
 
 @responses.activate
