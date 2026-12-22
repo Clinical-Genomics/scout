@@ -8,6 +8,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 ### Added
 - Causatives and verified variants pages are paginated on the server, with full variant details fetched only for the variants shown. Filters for institutes, variant category, clinical or research, analysis type, case name, genes, ACMG classification, verification status and dates replace the table search, and each variant shows when and by whom it was marked causative or verified (#6830)
 - Score, annotation, inheritance model, variant quality, caller and gene panel filters on the causatives and verified variants pages (#6831)
+- ClinVar submission status column and filter on the causatives and verified variants pages (#6832)
 ### Changed
 - Moved the causatives and verified variants queries to a dedicated `InstituteVariantHandler` adapter mixin, out of the variant adapter (#6829)
 ### Fixed
