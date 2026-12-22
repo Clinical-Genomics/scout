@@ -6,7 +6,7 @@
 
 {%- macro get_custom_track_url(label, url, institute_id, case_display_name) %}
   {%- if "http" in url %}
-    {{ label }}: "{{ url_for('alignviewers.remote_cors', remote_url=url, institute_id=institute_id, case_name=case_display_name) | safe }}",
+    {{ label }}: "{{ url_for('alignviewers.remote_cors', remote_url=url) | safe }}",
   {% else %}
     {{ label }}: "{{ url_for('alignviewers.remote_static', file=url, institute_id=institute_id, case_name=case_display_name) | safe }}",
   {% endif -%}

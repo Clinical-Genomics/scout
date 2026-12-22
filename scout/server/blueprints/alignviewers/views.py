@@ -83,7 +83,8 @@ def remote_cors(remote_url):
     ]
 
     # Only common and admin configured tracks and references are proxied (see above), and they are
-    # the same for all users: let successful responses be cached
+    # the same for all users: let successful responses be cached. "public" is intended, shared
+    # proxies may serve these without a login, as they are not case or user specific
     if resp.status_code in (200, 206):
         headers = [(name, value) for (name, value) in headers if name.lower() != "cache-control"]
         headers.append(("Cache-Control", f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"))
