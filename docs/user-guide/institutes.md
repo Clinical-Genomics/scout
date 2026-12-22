@@ -22,9 +22,14 @@ Filter the list with the form above it:
 
 - **Institutes**: users with access to several institutes can list variants from more than one at a time.
 - **Variant and case**: category (SNV, SV, STR, ...), clinical or research, analysis type of the case (WES, WGS,
-  WGS-LR, ...), case name, and genes given as HGNC symbols.
+  WGS-LR, ...), case name, and genes given as HGNC symbols or in gene panels.
 - **Classification and follow-up**: ACMG classification, verification status, and the dates it was marked between,
   given as YYYY-MM-DD (YYYYMMDD and YYMMDD also work).
+- **Scores**: minimum rank score, CADD, REVEL and SpliceAI, maximum gnomAD frequency, functional and region
+  annotations and inheritance models.
+- **Quality**: QUAL, genotype quality (GQ) and read depth of the samples carrying the variant, VCF FILTER PASS, and
+  callers that passed the variant. "Passing all thresholds" lists variants meeting every quality threshold set;
+  "Failing any threshold" lists those below at least one. Variants without a value are treated as passing.
 
 Admins can download all variants matching the filters, not only the current page, as a managed variants infile.
 
@@ -33,6 +38,7 @@ Admins can download all variants matching the filters, not only the current page
 The verified page lists variants with a verification (e.g. Sanger) status set, by default true and false positives.
 It has the same filters, pagination and exports as the causatives page, and shows when and by whom the verification
 status was last set. The bar above the list counts true positives, false positives and other statuses among the
-variants matching the filters other than verification status.
+variants matching the filters other than verification status. With the quality filters, this shows how many false
+positives remain above given quality thresholds.
 
 

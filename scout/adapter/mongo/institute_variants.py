@@ -9,13 +9,70 @@ from pymongo import ASCENDING, DESCENDING
 
 from scout.server.utils import get_case_genome_build
 
-from .variant import CASE_CAUSATIVES_PROJECTION
+from .variant import CARRIER, CASE_CAUSATIVES_PROJECTION
 
 LOG = logging.getLogger(__name__)
 
 CAUSATIVE_VERBS = ["mark_causative", "mark_partial_causative"]
 VALIDATION_VERB = "validate"
 VERIFIED_STATUSES = ["True positive", "False positive"]
+
+# Filters handled by QueryHandler.secondary_query, used as they are on the variants pages
+SHARED_SECONDARY_CRITERIA = [
+    "cadd_score",
+    "cadd_inclusive",
+    "functional_annotations",
+    "genetic_models",
+    "gnomad_frequency",
+    "rank_score",
+    "region_annotations",
+    "revel",
+    "spliceai_score",
+]
+
+
+def _carrier_value_below(field: str, threshold: float) -> dict:
+    """Return an elemMatch on samples that carry the variant with a known value below a threshold.
+
+    Negative values are how missing GQ and depth values are stored, so they are left out.
+    """
+    return {
+        "samples": {
+            "$elemMatch": {
+                "genotype_call": {"$regex": CARRIER},
+                field: {"$gte": 0, "$lt": threshold},
+            }
+        }
+    }
+
+
+def quality_query(query: dict) -> dict | None:
+    """Build the variant quality part of an institute variants query.
+
+    Variants lacking a value are treated as passing that threshold. With the "fail" selector,
+    variants failing any of the given thresholds are returned instead of those passing all of them.
+
+    Args:
+        query: filter values; reads qual, gq, depth, filter_pass and quality_selector
+
+    Returns:
+        a mongo query clause, or None when no quality filter is set
+    """
+    failing: list[dict] = []
+    if query.get("qual") is not None:
+        failing.append({"quality": {"$lt": float(query["qual"])}})
+    if query.get("gq") is not None:
+        failing.append(_carrier_value_below("genotype_quality", float(query["gq"])))
+    if query.get("depth") is not None:
+        failing.append(_carrier_value_below("read_depth", float(query["depth"])))
+    if query.get("filter_pass"):
+        failing.append({"filters": {"$exists": True, "$nin": ["PASS"]}})
+
+    if not failing:
+        return None
+    if query.get("quality_selector") == "fail":
+        return {"$or": failing}
+    return {"$nor": failing}
 
 
 class InstituteVariantHandler:
@@ -163,14 +220,26 @@ class InstituteVariantHandler:
             mongo_query["category"] = {"$in": query["category"]}
         if query.get("variant_type"):
             mongo_query["variant_type"] = {"$in": query["variant_type"]}
-        if query.get("hgnc_symbols"):
-            # Genes given as symbols, as on the variants pages
+        if query.get("hgnc_symbols") or query.get("gene_panels"):
+            # Genes given as symbols or in gene panels, as on the variants pages
             mongo_query["hgnc_ids"] = {"$in": self.gene_filter(query)}
         if query.get("acmg_classification"):
             mongo_query["acmg_classification"] = {
                 "$in": [int(code) for code in query["acmg_classification"]]
             }
 
+        secondary_query = {
+            key: query[key] for key in SHARED_SECONDARY_CRITERIA if query.get(key) is not None
+        }
+        and_clauses = self.secondary_query(secondary_query) if secondary_query else []
+
+        for caller in query.get("callers") or []:
+            and_clauses.append({caller: "Pass"})
+        if quality_clause := quality_query(query):
+            and_clauses.append(quality_clause)
+
+        if and_clauses:
+            mongo_query["$and"] = and_clauses
         return mongo_query
 
     def institute_causatives(
