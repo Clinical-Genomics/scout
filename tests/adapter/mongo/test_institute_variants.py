@@ -10,6 +10,29 @@ def _set_event_dates(adapter, variant: dict, date: datetime.datetime):
     )
 
 
+def test_institute_variants_query(adapter, variant_obj):
+    """Test building a query from the institute variants page filters."""
+
+    # GIVEN a gene and variants in different genes and categories
+    adapter.hgnc_collection.insert_one({"hgnc_id": 17284, "hgnc_symbol": "POT1", "build": "37"})
+    adapter.variant_collection.insert_many(
+        [
+            dict(variant_obj, _id="hit", category="snv", hgnc_ids=[17284]),
+            dict(variant_obj, _id="sv", category="sv", hgnc_ids=[17284]),
+            dict(variant_obj, _id="other_gene", category="snv", hgnc_ids=[11592]),
+            dict(variant_obj, _id="not_listed", category="snv", hgnc_ids=[17284]),
+        ]
+    )
+
+    # WHEN querying among some of them, by category and gene symbol
+    query = adapter.institute_variants_query(
+        ["hit", "sv", "other_gene"], {"category": ["snv"], "hgnc_symbols": ["POT1"]}
+    )
+
+    # THEN only the variant matching all filters is returned
+    assert [var["_id"] for var in adapter.variant_collection.find(query)] == ["hit"]
+
+
 def test_institute_causative_records(adapter, institute_obj, case_obj, user_obj, variant_obj):
     """Test collecting causatives with the date and user that last marked them."""
 
