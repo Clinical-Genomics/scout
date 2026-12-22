@@ -44,7 +44,7 @@ event = dict(
     case=str,  # case_id, required
     link=str,  # url link, required
     # All events has to have a category
-    category=str,  # choices = ('case', 'variant', 'panel'), required
+    category=str,  # choices = ('case', 'variant', 'panel', 'finding'), required
     # All events will have an author
     user_id=str,  # user email, required
     user_name=str,  # user name
@@ -54,6 +54,8 @@ event = dict(
     level=str,  # choices=('global', 'specific', 'internal'), default='specific'
     # An event can belong to a variant. This is the id that looks like 1_34253_A_C.
     variant_id=str,  # A variant id
+    # An event can belong to a finding, a pinnable item that is not a variant, e.g. "paraphase|pms2"
+    finding_id=str,  # A finding id, see scout.build.finding
     panel_name=str,  # A gene panel
     # This is the content of a comment
     content=str,

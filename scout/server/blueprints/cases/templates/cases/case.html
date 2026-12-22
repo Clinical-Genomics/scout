@@ -3,6 +3,7 @@
 {% from "utils.html" import comments_panel, activity_panel, pedigree_panel %}
 {% from "cases/utils.html" import causatives_list, suspects_list, remove_form, matching_causatives, matching_managed_variants, beacon_modal, matchmaker_modal, filter_audits %}
 {% from "cases/individuals_table.html" import cancer_individuals_table, individuals_table %}
+{% from "findings/macros.html" import pinned_findings_panel %}
 {% from "cases/phenotype.html" import hpo_item, cohort_panel, diagnosis_phenotypes, phenotype_groups_panel, add_phenotype_terms_panel, hpo_panel %}
 {% from "cases/gene_panel.html" import genepanels_table, hpo_genelist_panel %}
 {% from "phenomodels/utils.html" import model_preview %}
@@ -147,6 +148,12 @@
           <div class="col">{{ suspects_list(suspects, institute, case, sanger_options) }}</div>
           <!-- end of data sharing panels -->
         </div>
+
+        {% if findings_overview %}
+          <div class="row">
+            <div class="col">{{ pinned_findings_panel(institute, case, findings_overview, current_user) }}</div>
+          </div>
+        {% endif %}
 
         <div class="row">
           {% if case.track == 'cancer' %}

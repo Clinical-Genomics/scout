@@ -21,6 +21,7 @@ from .blueprints import (
     clinvar,
     dashboard,
     diagnoses,
+    findings,
     genes,
     institutes,
     login,
@@ -227,6 +228,7 @@ def register_blueprints(app):
     app.register_blueprint(institutes.overview)
     app.register_blueprint(managed_variants.managed_variants_bp)
     app.register_blueprint(omics_variants.omics_variants_bp)
+    app.register_blueprint(findings.findings_bp)
 
 
 def register_tests(app):
