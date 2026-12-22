@@ -39,6 +39,11 @@ def remote_cors(remote_url):
     Useful to e.g. eliminate CORS issues when the remote site does not
         communicate CORS headers well, as in cloud tracks on figshare for IGV.js.
 
+    Only common and admin configured tracks and references are proxied, and they are the same for
+    all users. Successful responses are therefore sent with a public Cache-Control header, so that
+    browsers and shared proxies may cache them. "public" is intended: shared proxies may serve
+    these without a login, as they are not case or user specific.
+
     Based on code from answers to this thread:
         https://stackoverflow.com/questions/6656363/proxying-to-another-web-service-with-flask/
     """
@@ -82,9 +87,6 @@ def remote_cors(remote_url):
         if name.lower() not in excluded_headers
     ]
 
-    # Only common and admin configured tracks and references are proxied (see above), and they are
-    # the same for all users: let successful responses be cached. "public" is intended, shared
-    # proxies may serve these without a login, as they are not case or user specific
     if resp.status_code in (200, 206):
         headers = [(name, value) for (name, value) in headers if name.lower() != "cache-control"]
         headers.append(("Cache-Control", f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"))
