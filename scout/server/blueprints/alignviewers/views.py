@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
+from http.cookiejar import DefaultCookiePolicy
 
 import requests
 from flask import (
@@ -10,6 +11,8 @@ from flask import (
     request,
 )
 from flask_login import current_user
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from scout.server.extensions import store
 from scout.server.utils import institute_and_case
@@ -29,6 +32,35 @@ LOG = logging.getLogger(__name__)
 
 # Seconds to wait for a remote IGV resource to connect, and then between bytes of its response
 REMOTE_CORS_TIMEOUT = (10, 60)
+# Request headers that igv.js needs passed on to the remote host: byte ranges and cache validation.
+# Nothing else, in particular not the Scout session cookie or any Authorization header
+REMOTE_CORS_FORWARDED_HEADERS = ("Range", "If-Range", "If-None-Match", "If-Modified-Since")
+# Response headers not passed back to the browser.
+# Set-Cookie would set the remote host's cookies on Scout's domain
+REMOTE_CORS_EXCLUDED_RESPONSE_HEADERS = (
+    "content-encoding",
+    "content-length",
+    "transfer-encoding",
+    "connection",
+    "set-cookie",
+)
+
+
+def _remote_cors_session() -> requests.Session:
+    """A session shared by all proxied requests, reusing connections to the remote hosts.
+    It keeps no cookies, so that nothing a remote host sets is sent on behalf of another user,
+    and it retries once if the connection fails, e.g. when a host refuses one connection of many.
+    """
+    session = requests.Session()
+    session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+    retries = Retry(total=1, connect=1, read=0, status=0, other=0, backoff_factor=0.5)
+    adapter = HTTPAdapter(max_retries=retries)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+REMOTE_CORS_SESSION = _remote_cors_session()
 
 
 @alignviewers_bp.route("/remote/cors/<path:remote_url>", methods=["OPTIONS", "GET"])
@@ -55,12 +87,14 @@ def remote_cors(remote_url):
         return abort(403)
 
     try:
-        resp = requests.request(
+        resp = REMOTE_CORS_SESSION.request(
             method=request.method,
             url=remote_url,
-            headers={key: value for (key, value) in request.headers if key != "Host"},
-            data=request.get_data(),
-            cookies=request.cookies,
+            headers={
+                name: request.headers[name]
+                for name in REMOTE_CORS_FORWARDED_HEADERS
+                if name in request.headers
+            },
             allow_redirects=True,
             timeout=REMOTE_CORS_TIMEOUT,
         )
@@ -68,16 +102,10 @@ def remote_cors(remote_url):
         LOG.warning(f"Could not fetch remote IGV resource {remote_url}: {type(error).__name__}")
         return abort(502)
 
-    excluded_headers = [
-        "content-encoding",
-        "content-length",
-        "transfer-encoding",
-        "connection",
-    ]
     headers = [
         (name, value)
         for (name, value) in resp.raw.headers.items()
-        if name.lower() not in excluded_headers
+        if name.lower() not in REMOTE_CORS_EXCLUDED_RESPONSE_HEADERS
     ]
 
     response = Response(resp.content, resp.status_code, headers)

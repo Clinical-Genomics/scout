@@ -146,6 +146,45 @@ def test_remote_cors_remote_unavailable(app):
         assert resp.status_code == 502
 
 
+@responses.activate
+def test_remote_cors_forwarded_headers(app):
+    """Test that the proxy passes on only the byte range and cache headers, and no cookies, either way"""
+
+    # GIVEN a default reference file whose host answers a range request and sets a cookie
+    responses.add(
+        responses.GET,
+        HG38CYTOBAND_URL,
+        body=b"chr1",
+        status=206,
+        headers={"Content-Range": "bytes 0-3/100", "Set-Cookie": "remote_session=abc"},
+    )
+
+    with app.test_client() as client:
+        # GIVEN a logged in user, with a Scout session cookie
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked twice with that file, a range and credentials
+        for _ in range(2):
+            resp = client.get(
+                url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL),
+                headers={"Range": "bytes=0-3", "Authorization": "Bearer a-token"},
+            )
+
+    # THEN the remote host gets the range
+    for call in responses.calls:
+        sent_headers = call.request.headers
+        assert sent_headers["Range"] == "bytes=0-3"
+        # BUT no credentials: neither the Scout cookies, the remote host's own cookie nor Authorization
+        assert "Cookie" not in sent_headers
+        assert "Authorization" not in sent_headers
+
+    # THEN the browser gets the partial content, without the remote host's cookie
+    assert resp.status_code == 206
+    assert resp.data == b"chr1"
+    assert resp.headers["Content-Range"] == "bytes 0-3/100"
+    assert "Set-Cookie" not in resp.headers
+
+
 def test_remote_cors(real_database_name, user_obj):
     """Test endpoint that serves as a proxy to the actual remote track on the cloud"""
 
