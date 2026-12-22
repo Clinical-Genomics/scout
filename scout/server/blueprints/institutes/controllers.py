@@ -20,7 +20,6 @@ from scout.constants import (
     VARIANTS_TARGET_FROM_CATEGORY,
 )
 from scout.constants.managed_variant import MANAGED_VARIANTS_INFILE_HEADER
-from scout.server.blueprints.cases.controllers import set_case_clinvar_submission_variants
 from scout.server.blueprints.variant.utils import (
     predictions,
     update_representative_gene,
@@ -673,6 +672,7 @@ def get_and_set_cases_by_status(
 
     # Group cases by status
     case_groups = {status: [] for status in CASE_STATUSES}
+    displayed_cases = []
 
     for status in status_show_all_cases:
         cases_in_status = store.cases_by_status(
@@ -680,7 +680,7 @@ def get_and_set_cases_by_status(
         )
         cases_in_status = _sort_cases(data, request, cases_in_status)
         for case_obj in cases_in_status:
-            populate_case_obj(case_obj, store)
+            displayed_cases.append(case_obj)
             case_obj["dimmed_in_search"] = True
             case_groups[status].append(case_obj)
             nr_cases_showall_statuses += 1
@@ -718,15 +718,17 @@ def get_and_set_cases_by_status(
     for case_obj in previous_query_result_cases:
         if case_obj["status"] in status_show_all_cases:
             if specific_query_asked:
-                for group_case in case_groups[status]:
+                for group_case in case_groups[case_obj["status"]]:
                     if group_case["_id"] == case_obj["_id"]:
                         group_case["dimmed_in_search"] = False
         elif nr_name_query_matching_displayed_cases == limit:
             break
         else:
-            populate_case_obj(case_obj, store)
+            displayed_cases.append(case_obj)
             case_groups[case_obj["status"]].append(case_obj)
             nr_name_query_matching_displayed_cases += 1
+
+    populate_case_objs(displayed_cases, store)
 
     data["found_cases"] = nr_name_query_matching_displayed_cases + nr_cases_showall_statuses
     data["limit"] = limit
@@ -803,13 +805,33 @@ def case_has_rna(case: dict) -> bool:
     return False
 
 
-def populate_case_obj(case_obj: dict, store: MongoAdapter):
+def populate_case_objs(case_objs: list[dict], store: MongoAdapter):
+    """Add the information shown on the caseS page to the displayed cases.
+
+    Assignees and ClinVar submissions are looked up for all cases at once rather than case by
+    case, since the page can show hundreds of cases.
+    """
+    users_by_id = store.users_by_id(
+        {user_id for case_obj in case_objs for user_id in case_obj.get("assignees", [])}
+    )
+    case_ids = {
+        "oncogenicity": [c["_id"] for c in case_objs if c.get("track") == "cancer"],
+        "germline": [c["_id"] for c in case_objs if c.get("track") != "cancer"],
+    }
+    case_ids_with_clinvar_variants = set().union(
+        *(store.case_ids_with_clinvar_variants(ids, type=type) for type, ids in case_ids.items())
+    )
+    for case_obj in case_objs:
+        populate_case_obj(case_obj, users_by_id, case_ids_with_clinvar_variants)
+
+
+def populate_case_obj(
+    case_obj: dict, users_by_id: dict[str, dict], case_ids_with_clinvar_variants: set[str]
+):
     """Helper function to populate additional case information."""
     set_case_analysis_type(case_obj)
 
-    case_obj["assignees"] = [
-        store.user(user_id=user_id) for user_id in case_obj.get("assignees", [])
-    ]
+    case_obj["assignees"] = [users_by_id.get(user_id) for user_id in case_obj.get("assignees", [])]
 
     last_analysis_date = case_obj.get("analysis_date", datetime.datetime.now())
     all_analyses_dates = {
@@ -820,7 +842,7 @@ def populate_case_obj(case_obj: dict, store: MongoAdapter):
         all_analyses_dates
     )
 
-    set_case_clinvar_submission_variants(store, case_obj)
+    case_obj["has_clinvar_variants"] = case_obj["_id"] in case_ids_with_clinvar_variants
 
     case_obj["display_track"] = TRACKS.get(case_obj.get("track", "rare"))
     case_obj["has_rna"] = case_has_rna(case_obj)

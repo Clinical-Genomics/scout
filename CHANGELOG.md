@@ -5,6 +5,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Changed
+- Faster caseS page: assignees and ClinVar submissions are looked up for all shown cases at once, instead of case by case. The institute cases API returns `has_clinvar_variants` instead of each case's ClinVar submission variants (#6863)
+### Fixed
+- CaseS page search kept found cases dimmed when an institute shows all cases of more than one status, except in the last of those statuses (#6863)
 
 ## [4.118]
 ### Added

@@ -144,3 +144,20 @@ def test_get_nonexisting_user(adapter):
     user_obj = adapter.user(email="john.doe@mail.com")
     ## THEN assert the user is None
     assert user_obj is None
+
+
+def test_users_by_id(adapter, user_obj):
+    """Test fetching several users by _id in one query."""
+    ## GIVEN an adapter with a user
+    adapter.add_user(user_obj)
+
+    ## WHEN fetching that user and a user that doesn't exist
+    users = adapter.users_by_id([user_obj["_id"], "not_a_user"])
+
+    ## THEN only the existing user is returned, keyed by _id
+    assert list(users) == [user_obj["_id"]]
+    assert users[user_obj["_id"]]["name"] == user_obj["name"]
+
+    ## WHEN fetching no users
+    ## THEN no users are returned
+    assert adapter.users_by_id([]) == {}
