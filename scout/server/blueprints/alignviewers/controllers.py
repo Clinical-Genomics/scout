@@ -296,6 +296,16 @@ def make_igv_tracks(
     # Set up custom cloud public tracks, if available
     set_config_custom_tracks(display_obj, display_build)
 
+    # A config track with the name of a built-in track replaces it, e.g. a local copy of its file.
+    # The template keeps the replacing tracks among the built-in tracks, at the top of the track list
+    config_track_names = {track["name"] for track in display_obj.get("config_custom_tracks", [])}
+    display_obj["replaced_track_names"] = config_track_names & {
+        track["name"] for track in display_obj["custom_tracks"]
+    }
+    display_obj["custom_tracks"] = [
+        track for track in display_obj["custom_tracks"] if track["name"] not in config_track_names
+    ]
+
     display_obj["display_center_guide"] = True
 
     return display_obj
