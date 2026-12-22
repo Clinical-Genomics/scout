@@ -56,7 +56,7 @@ The default reference files are:
 | GRCh37 | Cytobands | `https://raw.githubusercontent.com/Clinical-Genomics/reference-files/refs/heads/master/rare-disease/region/grch37_cytoband.bed` |
 | GRCh37 | Chromosome aliases | `https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg19/hg19_alias.tab` |
 | GRCh38 | FASTA and index | `https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa{,.fai}` |
-| GRCh38 | Cytobands | `https://igv-genepattern-org.s3.amazonaws.com/genomes/hg38/cytoBandIdeo.txt.gz` |
+| GRCh38 | Cytobands | `https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz` |
 | GRCh38 | Chromosome aliases | `https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg38/hg38_alias.tab` |
 
 The default track files for each build are listed in `IGV_TRACKS` in `scout/constants/igv_tracks.py`. See [Custom tracks](igv-settings.md#custom-tracks) for replacing one with a local copy. Case files, such as alignments and coverage tracks, are always served by Scout from the paths stored on the case.
