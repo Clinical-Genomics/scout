@@ -32,7 +32,12 @@ CUSTOM_REFERENCE = {
 }
 ```
 
-The cytoband files are small and change rarely. Download them from UCSC, at `https://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/cytoBand.txt.gz` and `https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBand.txt.gz`, and give them names that keep the two builds apart. Scout checks that local files exist when it starts.
+The cytoband files are small and change rarely. Give them names that keep the two builds apart. Scout checks that local files exist when it starts.
+
+The chromosome names in a cytoband file must be the same as in the reference FASTA: IGV doesn't apply the alias file to them, and shows no cytobands for chromosomes it can't match. The default GRCh38 FASTA names chromosomes `chr1`, as UCSC does, but the default GRCh37 FASTA (hs37d5) names them `1`. So:
+
+- GRCh38: download `https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBand.txt.gz` as it is.
+- GRCh37: download Scout's default, `https://raw.githubusercontent.com/Clinical-Genomics/reference-files/refs/heads/master/rare-disease/region/grch37_cytoband.bed`, which has the same bands as UCSC's hg19 file without the `chr` prefix. Or strip the prefix from the UCSC file: `curl -s https://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/cytoBand.txt.gz | gunzip | sed 's/^chr//' | gzip > hg19_cytoBand.txt.gz`.
 
 A local mirror of the whole reference sets all the keys, and the name and id that IGV shows:
 

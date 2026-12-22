@@ -148,6 +148,66 @@ def test_remote_cors_remote_unavailable(app):
 
 
 @responses.activate
+def test_remote_cors_forwarded_headers(app):
+    """Test that the proxy passes on only the byte range and cache headers, and no cookies, either way"""
+
+    # GIVEN a default reference file whose host answers a range request and sets a cookie
+    responses.add(
+        responses.GET,
+        HG38CYTOBAND_URL,
+        body=b"chr1",
+        status=206,
+        headers={"Content-Range": "bytes 0-3/100", "Set-Cookie": "remote_session=abc"},
+    )
+
+    with app.test_client() as client:
+        # GIVEN a logged in user, with a Scout session cookie
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked twice with that file, a range and credentials
+        for _ in range(2):
+            resp = client.get(
+                url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL),
+                headers={"Range": "bytes=0-3", "Authorization": "Bearer a-token"},
+            )
+
+    # THEN the remote host gets the range
+    for call in responses.calls:
+        sent_headers = call.request.headers
+        assert sent_headers["Range"] == "bytes=0-3"
+        # BUT no credentials: neither the Scout cookies, the remote host's own cookie nor Authorization
+        assert "Cookie" not in sent_headers
+        assert "Authorization" not in sent_headers
+        # AND it is asked for the file as it is, by a client named Scout
+        assert sent_headers["Accept-Encoding"] == "identity"
+        assert sent_headers["User-Agent"].startswith("Scout/")
+
+    # THEN the browser gets the partial content, without the remote host's cookie
+    assert resp.status_code == 206
+    assert resp.data == b"chr1"
+    assert resp.headers["Content-Range"] == "bytes 0-3/100"
+    assert "Set-Cookie" not in resp.headers
+
+
+@responses.activate
+def test_remote_cors_options_answered_locally(app):
+    """Test that an OPTIONS request to the proxy is answered by Scout, not passed on to the remote host"""
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint gets an OPTIONS request for a default reference file
+        resp = client.options(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+    # THEN Scout answers it
+    assert resp.status_code == 200
+    assert "GET" in resp.headers["Allow"]
+    # AND the remote host is not contacted
+    assert len(responses.calls) == 0
+
+
+@responses.activate
 def test_remote_cors_common_track_cacheable(app):
     """Test that a successful response for a common reference file may be cached"""
 
