@@ -11,6 +11,7 @@ from scout.constants import HUMAN_REFERENCE
 from scout.constants.igv_tracks import HG38CYTOBAND_URL, PEXT_MEAN_TRACK_NAME
 from scout.resources import cytobands_38_path
 from scout.server.app import create_app
+from scout.server.blueprints.alignviewers.views import COMMON_TRACK_CACHE_SECONDS
 from scout.server.blueprints.login.models import LoginUser
 from scout.server.extensions import config_igv_tracks, store
 from scout.utils.broad_liftover_client import LIFTOVER_URL
@@ -144,6 +145,50 @@ def test_remote_cors_remote_unavailable(app):
 
         # THEN it should return bad gateway (502) rather than fail with a server error
         assert resp.status_code == 502
+
+
+@responses.activate
+def test_remote_cors_common_track_cacheable(app):
+    """Test that a successful response for a common reference file may be cached"""
+
+    # GIVEN a default reference file that can be fetched
+    responses.add(
+        responses.GET,
+        HG38CYTOBAND_URL,
+        body=b"cytobands",
+        status=200,
+        headers={"Cache-Control": "no-cache"},
+    )
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked with that file
+        resp = client.get(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+        # THEN it should be successful, with a single public Cache-Control header
+        assert resp.status_code == 200
+        assert resp.headers.getlist("Cache-Control") == [
+            f"public, max-age={COMMON_TRACK_CACHE_SECONDS}"
+        ]
+
+
+@responses.activate
+def test_remote_cors_error_not_cacheable(app):
+    """Test that an error response for a common reference file is not marked as cacheable"""
+
+    # GIVEN a default reference file that the remote host answers with an error for
+    responses.add(responses.GET, HG38CYTOBAND_URL, body=b"", status=503)
+
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+
+        # WHEN the remote cors endpoint is invoked with that file
+        resp = client.get(url_for("alignviewers.remote_cors", remote_url=HG38CYTOBAND_URL))
+
+        # THEN the error is passed on without a public Cache-Control header
+        assert resp.status_code == 503
+        assert "public" not in resp.headers.get("Cache-Control", "")
 
 
 def test_remote_cors(real_database_name, user_obj):
