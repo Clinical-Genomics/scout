@@ -104,6 +104,11 @@ def test_get_commented(real_variant_database):
     ## WHEN also adding a comment for a variant no longer in the case (e.g. after a rerun)
     gone_comment = {key: value for key, value in comment.items() if key != "_id"}
     adapter.event_collection.insert_one(dict(gone_comment, variant_id="not_in_case"))
+    ## WHEN another case has a comment on one of the variants of this case
+    other_variant = adapter.variant_collection.find_one({"variant_id": {"$ne": var_id}})
+    adapter.event_collection.insert_one(
+        dict(gone_comment, case="another_case", variant_id=other_variant["variant_id"])
+    )
 
     evaluated_variants, _ = adapter.evaluated_variants(case_id, institute_id)
 

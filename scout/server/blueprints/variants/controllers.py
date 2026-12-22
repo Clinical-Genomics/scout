@@ -225,6 +225,7 @@ def variants(
                 case_id=case_obj["_id"],
                 simple_id=variant_obj["simple_id"],
                 variant_type="clinical",
+                with_gene_info=False,
             )
 
         variant_obj["clinical_assessments"] = get_manual_assessments(clinical_var_obj)
@@ -275,6 +276,7 @@ def _get_group_assessments(store, case_obj, variant_obj):
                 case_id=group_case_id,
                 simple_id=variant_obj["simple_id"],
                 variant_type=variant_obj["variant_type"],
+                with_gene_info=False,
             )
             group_assessments.extend(get_manual_assessments(cohort_var_obj))
 
@@ -404,6 +406,7 @@ def sv_mei_variants(
                 case_id=case_obj["_id"],
                 simple_id=variant_obj["simple_id"],
                 variant_type="clinical",
+                with_gene_info=False,
             )
         if clinical_var_obj is not None:
             variant_obj["clinical_assessments"] = get_manual_assessments(clinical_var_obj)
@@ -486,6 +489,7 @@ def fusion_variants(store, institute_obj, case_obj, variants_query, page=1, per_
                 case_id=case_obj["_id"],
                 simple_id=variant_obj["simple_id"],
                 variant_type="clinical",
+                with_gene_info=False,
             )
         if clinical_var_obj is not None:
             variant_obj["clinical_assessments"] = get_manual_assessments(clinical_var_obj)

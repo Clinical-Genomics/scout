@@ -5,6 +5,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Changed
+- Research variants lists load faster: the matching clinical variant of each row is found by its indexed `variant_id`, and without gene information (#6865)
+- Case page looks up the commented variants of a case with an indexed query (#6865)
+- Updating variant ranks when loading variants reads only the variant ids, not the whole documents (#6865)
 
 ## [4.118]
 ### Added

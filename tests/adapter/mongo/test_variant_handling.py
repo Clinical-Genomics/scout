@@ -43,6 +43,43 @@ def test_variant(real_variant_database, variant_objs, case_obj):
     assert variant_c == variant_a
 
 
+def test_variant_by_simple_id_and_variant_type(real_variant_database, case_obj):
+    """A variant is found by simple id for the requested variant type only."""
+    adapter = real_variant_database
+    ## GIVEN a clinical variant in a case
+    test_variant = adapter.variant_collection.find_one({"variant_type": "clinical"})
+
+    ## WHEN searching by simple id for the clinical variant, the default
+    found = adapter.variant(
+        simple_id=test_variant["simple_id"], case_id=case_obj["_id"], with_gene_info=False
+    )
+    ## THEN the variant is returned as stored
+    assert found == test_variant
+
+    ## WHEN searching by simple id for a research variant that isn't loaded
+    ## THEN nothing is returned
+    assert (
+        adapter.variant(
+            simple_id=test_variant["simple_id"], case_id=case_obj["_id"], variant_type="research"
+        )
+        is None
+    )
+
+
+def test_variant_by_simple_id_not_parsable(real_variant_database, case_obj):
+    """A simple id that can't be split into its parts is still searched as it is."""
+    adapter = real_variant_database
+    ## GIVEN a variant with a simple id without a position
+    test_variant = adapter.variant_collection.find_one({"variant_type": "clinical"})
+    adapter.variant_collection.update_one(
+        {"_id": test_variant["_id"]}, {"$set": {"simple_id": "odd_id"}}
+    )
+    ## WHEN searching by that simple id
+    found = adapter.variant(simple_id="odd_id", case_id=case_obj["_id"], with_gene_info=False)
+    ## THEN the variant is found
+    assert found["_id"] == test_variant["_id"]
+
+
 def test_load_variants(real_populated_database, variant_objs, case_obj):
     """Test to load variants into a mongo database"""
     adapter = real_populated_database

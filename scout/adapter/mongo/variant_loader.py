@@ -14,7 +14,7 @@ from intervaltree import IntervalTree
 from pymongo.errors import BulkWriteError, DuplicateKeyError
 
 from scout.build import build_variant
-from scout.constants import CHROMOSOMES, ORDERED_FILE_TYPE_MAP
+from scout.constants import CHROMOSOMES, ID_PROJECTION, ORDERED_FILE_TYPE_MAP
 from scout.exceptions import IntegrityError
 from scout.parse.variant import parse_variant
 from scout.parse.variant.clnsig import is_pathogenic
@@ -68,13 +68,14 @@ class VariantLoader(object):
             case_obj(Case)
             variant_type(str)
         """
-        # Get all variants sorted by rank score
+        # Get the ids of all variants sorted by rank score. Only the _id is needed here
         variants = self.variant_collection.find(
             {
                 "case_id": case_obj["_id"],
                 "category": category,
                 "variant_type": variant_type,
-            }
+            },
+            ID_PROJECTION,
         ).sort("rank_score", pymongo.DESCENDING)
 
         LOG.info("Updating variant_rank for all variants")
