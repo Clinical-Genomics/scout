@@ -7,7 +7,10 @@ from flask import url_for
 from werkzeug.datastructures import MultiDict
 
 from scout.constants.managed_variant import MANAGED_VARIANTS_INFILE_HEADER
-from scout.server.blueprints.institutes.controllers import institute_variants
+from scout.server.blueprints.institutes.controllers import (
+    _institute_variants_query_values,
+    institute_variants,
+)
 from scout.server.blueprints.institutes.forms import InstituteVariantsFilterForm
 from scout.server.extensions import store
 
@@ -757,6 +760,29 @@ def test_institute_variants_filter_form_dates(app, date_input):
         form = InstituteVariantsFilterForm(formdata=MultiDict({"date_from": date_input}))
         # THEN it is read as that date
         assert form.date_from.data == datetime.date(2026, 1, 2)
+
+
+def test_institute_variants_query_values(app):
+    """Test that only the filters of the variant query are passed to it."""
+    with app.test_request_context():
+        # GIVEN a filter form with dates, a case name, a category and a sort order
+        form = InstituteVariantsFilterForm(
+            formdata=MultiDict(
+                {
+                    "date_from": "2026-01-02",
+                    "date_to": "2026-02-03",
+                    "case_name": "internal_id",
+                    "category": "snv",
+                    "sort": "rank_score",
+                }
+            )
+        )
+        query = _institute_variants_query_values(form)
+        # THEN the category is a variant query value
+        assert query["category"] == ["snv"]
+        # THEN the dates, case name and sort order are not
+        for key in ["date_from", "date_to", "case_name", "sort"]:
+            assert key not in query
 
 
 def test_verified_validation_filter(app, institute_obj, case_obj, user_obj):

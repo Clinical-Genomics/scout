@@ -204,9 +204,14 @@ def variants_to_managed_variants(
 INSTITUTE_VARIANTS_PER_PAGE = 50
 INSTITUTE_VARIANTS_EXPORT_BATCH = 1000
 INSTITUTE_VARIANT_LISTINGS = ["causatives", "verified"]
-NON_QUERY_FIELDS = [
+# Form fields left out of the variant query: institute, case name, analysis type and dates select
+# the causative/verified records before it, verification status filters after it, and search and
+# sort are not filters
+INSTITUTE_VARIANT_FILTERS_NOT_IN_MONGO_QUERY = [
     "analysis_type",
     "case_name",
+    "date_from",
+    "date_to",
     "institute",
     "search",
     "sort",
@@ -246,11 +251,14 @@ def institute_variants_filter_form(
     return form, form.institute.data
 
 
-def _form_query(form: InstituteVariantsFilterForm) -> dict:
-    """Return the variant query values of a validated filter form, with decimals as floats."""
+def _institute_variants_query_values(form: InstituteVariantsFilterForm) -> dict:
+    """Return the causatives/verified filter form values used in the variant query.
+
+    Decimals are returned as floats.
+    """
     query = {}
     for key, value in form.data.items():
-        if key in NON_QUERY_FIELDS or value in (None, "", [], False):
+        if key in INSTITUTE_VARIANT_FILTERS_NOT_IN_MONGO_QUERY or value in (None, "", [], False):
             continue
         query[key] = float(value) if isinstance(value, decimal.Decimal) else value
     return query
@@ -337,7 +345,9 @@ def _filtered_institute_variants(
         and _case_has_analysis_type(record["case_obj"], form.analysis_type.data)
         and _event_in_date_range(record.get("event"), form.date_from.data, form.date_to.data)
     ]
-    mongo_query = store.institute_variants_query(variant_ids, _form_query(form))
+    mongo_query = store.institute_variants_query(
+        variant_ids, _institute_variants_query_values(form)
+    )
     light_variants = list(
         store.variant_collection.find(
             mongo_query, projection={"rank_score": 1, "cadd_score": 1, "validation": 1}
