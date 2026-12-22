@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
+import csv
 import datetime
 import decimal
 import io
 import logging
 from collections.abc import Iterator
+from urllib.parse import unquote
 
 from flask import (
     Response,
@@ -11,6 +13,7 @@ from flask import (
     flash,
     request,
     send_file,
+    stream_with_context,
     url_for,
 )
 from flask_login import current_user
@@ -20,8 +23,13 @@ from werkzeug.datastructures import Headers, MultiDict
 
 from scout.adapter.mongo.base import MongoAdapter
 from scout.constants import (
+    ACMG_COMPLETE_MAP,
+    ACMG_MAP,
+    CALLERS,
     CANCER_PHENOTYPE_MAP,
     CASE_STATUSES,
+    CCV_COMPLETE_MAP,
+    CCV_MAP,
     DATE_DAY_FORMATTER,
     ID_PROJECTION,
     PHENOTYPE_GROUPS,
@@ -56,6 +64,16 @@ LOG = logging.getLogger(__name__)
 
 # Do not assume all cases have a valid track set
 TRACKS = {None: "Rare Disease", "rare": "Rare Disease", "cancer": "Cancer"}
+
+VARIANT_PAGE_BY_CATEGORY = {
+    "cancer": "variant.cancer_variant",
+    "cancer_sv": "variant.sv_variant",
+    "fusion": "variant.variant",
+    "mei": "variant.variant",
+    "snv": "variant.variant",
+    "str": "variant.variant",
+    "sv": "variant.sv_variant",
+}
 
 # These events are registered both for a case and a variant of the same case
 VAR_SPECIFIC_EVENTS = [
@@ -217,6 +235,40 @@ INSTITUTE_VARIANT_FILTERS_NOT_IN_MONGO_QUERY = [
     "search",
     "sort",
     "validation",
+]
+INSTITUTE_VARIANTS_CSV_HEADER = [
+    "Institute",
+    "Case",
+    "Case status",
+    "Variant",
+    "Chromosome",
+    "Position",
+    "End",
+    "Reference",
+    "Alternative",
+    "Category",
+    "Sub-category",
+    "Variant type",
+    "Genes",
+    "HGVS[c]",
+    "HGVS[p]",
+    "Functional annotation",
+    "Rank score",
+    "CADD score",
+    "REVEL score",
+    "SpliceAI DS max",
+    "QUAL",
+    "FILTER",
+    "Callers",
+    "Genotypes (GT:GQ:DP)",
+    "ACMG",
+    "ClinGen-CGC-VICC",
+    "Verification",
+    "Partial causative",
+    "ClinVar submission",
+    "Date",
+    "User",
+    "Link",
 ]
 
 
@@ -455,10 +507,118 @@ def _iter_export_variants(
         yield from _decorated_institute_variants(store, batch, records, clinvar_statuses or None)
 
 
+def _variant_callers(variant: dict) -> str:
+    """Return the callers of a variant with their filter status, e.g. "GATK:Pass"."""
+    caller_statuses = []
+    for caller in CALLERS.get(variant.get("category"), []):
+        if caller["id"] in variant:
+            caller_statuses.append(f"{caller['name']}:{variant[caller['id']]}")
+    return " | ".join(caller_statuses)
+
+
+def _variant_genotypes(variant: dict) -> str:
+    """Return the sample genotypes of a variant with genotype quality and depth."""
+    genotypes = []
+    for sample in variant.get("samples") or []:
+        genotypes.append(
+            f"{sample.get('display_name')}:{sample.get('genotype_call')}:"
+            f"{sample.get('genotype_quality', '.')}:{sample.get('read_depth', '.')}"
+        )
+    return " | ".join(genotypes)
+
+
+def _csv_value(value) -> str:
+    """Return a value as a CSV cell."""
+    if value is None:
+        return ""
+    if isinstance(value, float):
+        return str(round(value, 3))
+    return str(value)
+
+
+def institute_variant_csv_row(variant: dict) -> list:
+    """Return one CSV row for a decorated causative or verified variant."""
+    case_obj = variant["case_obj"]
+    first_rep_gene = variant.get("first_rep_gene") or {}
+    event = variant.get("listing_event") or {}
+    clinvar = variant.get("clinvar_submission") or {}
+    acmg = ACMG_MAP.get(variant.get("acmg_classification"))
+    ccv = CCV_MAP.get(variant.get("ccv_classification"))
+    page = VARIANT_PAGE_BY_CATEGORY.get(variant.get("category"), "variant.variant")
+    return [
+        _csv_value(value)
+        for value in [
+            case_obj.get("owner"),
+            case_obj.get("display_name"),
+            case_obj.get("status"),
+            variant.get("display_name"),
+            variant.get("chromosome"),
+            variant.get("position"),
+            variant.get("end"),
+            variant.get("reference"),
+            variant.get("alternative"),
+            variant.get("category"),
+            variant.get("sub_category"),
+            variant.get("variant_type"),
+            " | ".join(variant.get("hgnc_symbols") or []),
+            unquote(first_rep_gene.get("hgvs_identifier") or ""),
+            unquote(first_rep_gene.get("hgvsp_identifier") or ""),
+            " | ".join(sorted(set(variant.get("functional_annotations") or []))),
+            variant.get("rank_score"),
+            variant.get("cadd_score"),
+            variant.get("revel"),
+            " | ".join(str(score) for score in variant.get("spliceai_scores") or []),
+            variant.get("quality"),
+            " | ".join(variant.get("filters") or []),
+            _variant_callers(variant),
+            _variant_genotypes(variant),
+            ACMG_COMPLETE_MAP[acmg]["short"] if acmg else None,
+            CCV_COMPLETE_MAP[ccv]["short"] if ccv else None,
+            variant.get("validation"),
+            "yes" if variant.get("is_partial_causative") else None,
+            f"{clinvar.get('type')}:{clinvar.get('status')}" if clinvar else None,
+            event.get("date").strftime(DATE_DAY_FORMATTER) if event.get("date") else None,
+            event.get("user_name"),
+            url_for(
+                page,
+                institute_id=case_obj.get("owner"),
+                case_name=case_obj.get("display_name"),
+                variant_id=variant["_id"],
+                _external=True,
+            ),
+        ]
+    ]
+
+
 def _export_file_name(institute_ids: list[str], listing: str, extension: str) -> str:
     """Return a file name for an export of causative or verified variants."""
     today = datetime.datetime.now().strftime(DATE_DAY_FORMATTER)
     return f"{'_'.join(institute_ids)}_{today}_{listing}.{extension}"
+
+
+def export_institute_variants_csv(
+    store: MongoAdapter, listing: str, form: InstituteVariantsFilterForm, institute_ids: list[str]
+) -> Response:
+    """Stream all filtered causative or verified variants as a CSV file."""
+
+    def generate():
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(INSTITUTE_VARIANTS_CSV_HEADER)
+        for variant in _iter_export_variants(store, listing, form, institute_ids):
+            writer.writerow(institute_variant_csv_row(variant))
+            yield buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate(0)
+        yield buffer.getvalue()
+
+    headers = Headers()
+    headers.add(
+        "Content-Disposition",
+        "attachment",
+        filename=_export_file_name(institute_ids, listing, "csv"),
+    )
+    return Response(stream_with_context(generate()), mimetype="text/csv", headers=headers)
 
 
 def export_institute_variants_managed(

@@ -32,7 +32,8 @@ Filter the list with the form above it:
   callers that passed the variant. "Passing all thresholds" lists variants meeting every quality threshold set;
   "Failing any threshold" lists those below at least one. Variants without a value are treated as passing.
 
-Admins can download all variants matching the filters, not only the current page, as a managed variants infile.
+**Export CSV** downloads all variants matching the filters, not only the current page. Admins can also download them
+as a managed variants infile.
 
 ## Verified
 
