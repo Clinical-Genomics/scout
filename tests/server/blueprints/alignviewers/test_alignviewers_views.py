@@ -252,6 +252,50 @@ def test_igv_authorized(app, user_obj, case_obj, variant_obj):
         assert 'color: "rgb(0, 90, 160)"' in html
 
 
+def test_igv_config_track_replaces_built_in(app, case_obj, variant_obj, monkeypatch):
+    """Test that a config track replacing a built-in track keeps its display settings and place"""
+
+    # GIVEN a config custom track named like the built-in pext mean track, with display settings
+    local_pext = {
+        "name": PEXT_MEAN_TRACK_NAME,
+        "type": "wig",
+        "format": "bigwig",
+        "url": "/local/path/mean_proportion.bw",
+        "sourceType": "file",
+        "displayMode": "SQUISHED",
+        "visibilityWindow": 300000,
+    }
+    monkeypatch.setattr(
+        config_igv_tracks, "tracks", {"37": [local_pext], "38": [local_pext]}, raising=False
+    )
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+
+        # WHEN the igv page is shown
+        resp = client.get(
+            url_for(
+                "alignviewers.igv",
+                institute_id=case_obj["owner"],
+                case_name=case_obj["display_name"],
+                variant_id=variant_obj["_id"],
+            )
+        )
+
+    # THEN the track is shown once, from the local file
+    assert resp.status_code == 200
+    html = resp.data.decode()
+    assert html.count(f'name: "{PEXT_MEAN_TRACK_NAME}"') == 1
+    track = html[html.index(f'name: "{PEXT_MEAN_TRACK_NAME}"') :].split("},", 1)[0]
+    assert "remote/static" in track
+    # THEN with its display settings, among the built-in tracks
+    assert 'sourceType: "file"' in track
+    assert 'displayMode: "SQUISHED"' in track
+    assert "visibilityWindow: 300000" in track
+    assert "order: Number.MIN_VALUE" in track
+
+
 @responses.activate
 def test_sashimi_igv(app, user_obj, case_obj, variant_obj, broad_ucsc_liftover_response):
     """Test view requests and produces igv alignments, when the user has access to the case"""

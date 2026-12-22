@@ -225,6 +225,8 @@ def test_make_igv_tracks_config_track_replaces_built_in(app, case_obj, variant_o
     # THEN the track is shown once, from the config
     assert PEXT_MEAN_TRACK_NAME not in [track["name"] for track in display_obj["custom_tracks"]]
     assert display_obj["config_custom_tracks"] == [local_pext]
+    # THEN it is marked as replacing a built-in track, to keep its place among them
+    assert display_obj["replaced_track_names"] == {PEXT_MEAN_TRACK_NAME}
 
 
 def test_get_locus_from_omics_variant(app, case_obj):
