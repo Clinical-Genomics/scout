@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
+from http.cookiejar import DefaultCookiePolicy
 
 import requests
 from flask import (
@@ -10,7 +11,10 @@ from flask import (
     request,
 )
 from flask_login import current_user
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
+from scout import __version__
 from scout.server.extensions import store
 from scout.server.utils import institute_and_case
 
@@ -27,12 +31,63 @@ alignviewers_bp = Blueprint(
 
 LOG = logging.getLogger(__name__)
 
+# Seconds to wait for a remote IGV resource to connect, and then between bytes of its response
+REMOTE_CORS_TIMEOUT = (10, 60)
+# Connections kept open per remote host and worker process. Each thread uses at most one at a time,
+# so this covers up to 20 gunicorn threads per worker; beyond that, extra connections are closed after use
+REMOTE_CORS_POOL_SIZE = 20
+# Seconds that browsers and shared proxies may cache successful responses for remote IGV resources
+REMOTE_CORS_CACHE_SECONDS = 86400
+# Request headers that igv.js needs passed on to the remote host: byte ranges and cache validation.
+# Nothing else, in particular not the Scout session cookie or any Authorization header
+REMOTE_CORS_FORWARDED_HEADERS = ("Range", "If-Range", "If-None-Match", "If-Modified-Since")
+# Response headers not passed back to the browser.
+# Set-Cookie would set the remote host's cookies on Scout's domain
+REMOTE_CORS_EXCLUDED_RESPONSE_HEADERS = (
+    "content-encoding",
+    "content-length",
+    "transfer-encoding",
+    "connection",
+    "set-cookie",
+)
 
-@alignviewers_bp.route("/remote/cors/<path:remote_url>", methods=["OPTIONS", "GET"])
+
+def _remote_cors_session() -> requests.Session:
+    """A session shared by all proxied requests, reusing connections to the remote hosts.
+    It keeps no cookies, so that nothing a remote host sets is sent on behalf of another user.
+    It retries a GET once if the connection fails, e.g. when a host refuses one connection of many
+    or closes an idle kept-alive connection as it is reused.
+    It names Scout as the client, and asks for files as they are: decompressing a gzip encoded
+    response would break byte ranges.
+    """
+    session = requests.Session()
+    session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+    session.headers.update(
+        {
+            "User-Agent": f"Scout/{__version__} (+https://github.com/Clinical-Genomics/scout)",
+            "Accept-Encoding": "identity",
+        }
+    )
+    retries = Retry(total=1, connect=1, read=1, status=0, other=0)
+    adapter = HTTPAdapter(max_retries=retries, pool_maxsize=REMOTE_CORS_POOL_SIZE)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+REMOTE_CORS_SESSION = _remote_cors_session()
+
+
+@alignviewers_bp.route("/remote/cors/<path:remote_url>", methods=["GET"])
 def remote_cors(remote_url):
     """Proxy a remote URL.
     Useful to e.g. eliminate CORS issues when the remote site does not
         communicate CORS headers well, as in cloud tracks on figshare for IGV.js.
+
+    Only common and admin configured tracks and references are proxied, and they are the same for
+    all users. Successful responses are therefore sent with a public Cache-Control header, so that
+    browsers and shared proxies may cache them. "public" is intended: shared proxies may serve
+    these without a login, as they are not case or user specific.
 
     Based on code from answers to this thread:
         https://stackoverflow.com/questions/6656363/proxying-to-another-web-service-with-flask/
@@ -51,26 +106,31 @@ def remote_cors(remote_url):
         LOG.warning("Unauthorized file requested for authenticated user via remote_static")
         return abort(403)
 
-    resp = requests.request(
-        method=request.method,
-        url=remote_url,
-        headers={key: value for (key, value) in request.headers if key != "Host"},
-        data=request.get_data(),
-        cookies=request.cookies,
-        allow_redirects=True,
-    )
+    try:
+        resp = REMOTE_CORS_SESSION.request(
+            method=request.method,
+            url=remote_url,
+            headers={
+                name: value
+                for name in REMOTE_CORS_FORWARDED_HEADERS
+                if (value := request.headers.get(name)) is not None
+            },
+            allow_redirects=True,
+            timeout=REMOTE_CORS_TIMEOUT,
+        )
+    except requests.RequestException as error:
+        LOG.warning(f"Could not fetch remote IGV resource {remote_url}: {type(error).__name__}")
+        return abort(502)
 
-    excluded_headers = [
-        "content-encoding",
-        "content-length",
-        "transfer-encoding",
-        "connection",
-    ]
     headers = [
         (name, value)
         for (name, value) in resp.raw.headers.items()
-        if name.lower() not in excluded_headers
+        if name.lower() not in REMOTE_CORS_EXCLUDED_RESPONSE_HEADERS
     ]
+
+    if resp.status_code in (200, 206):
+        headers = [(name, value) for (name, value) in headers if name.lower() != "cache-control"]
+        headers.append(("Cache-Control", f"public, max-age={REMOTE_CORS_CACHE_SECONDS}"))
 
     response = Response(resp.content, resp.status_code, headers)
     return response

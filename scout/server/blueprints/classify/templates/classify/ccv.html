@@ -26,7 +26,7 @@
 
 {% block content_main %}
   <div class="container mt-3 mb-5">
-    <form action="{{ url_for('variant.variant_ccv', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" method="POST">
+    <form action="{{ url_for('classify.variant_ccv', institute_id=institute._id, case_name=case.display_name, variant_id=variant._id) }}" method="POST">
       <div class="card panel-default mt-3">
         <div class="card-body">
           {% if evaluation %}

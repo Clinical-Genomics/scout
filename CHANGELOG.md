@@ -6,18 +6,32 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
 ### Added
-- Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
-- Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
 - Keyboard shortcut summary, opened with `?` or from the main menu, and new shortcuts, mostly reachable by a resting left hand: `z`/`x` for variants list pages, `/` or `s` to search cases, `s`, `v`, `r` and `d` for a case's clinical SNVs, SVs, STRs and dark regions, `e`, `t`, `g` and `q` on the case page for the synopsis, HPO and gene search and chromograph, `1`-`4` for IGV DNA, mtDNA, RNA and Gens, `c` to comment, and `a`, `s` and `1` on the variant page for classification and IGV (#6855)
 - Variant preview from the variants lists: `1` on a row opens a floating window with a variant-centric IGV view of the case's alignments, next to the genotype calls, predictions and frequencies (#6855)
+### Fixed
+- Variants list shortcuts `d` and `v` no longer fire while typing in a filter field (#6855)
+
+## [4.118]
+### Added
+- Preserve `displayMode`, `sourceType` and `visibilityWindow` settings on custom IGV tracks loaded from the config file (#6844)
+- Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
+- Faster caseS page: indexes for looking up the ClinVar submission variants of a case. Run `scout index --update` to add them (#6862)
+- `CUSTOM_REFERENCE` settings for the IGV reference genome can give only the files they change, e.g. a local cytoband file, and keep the defaults for the rest (#6866)
+- A custom IGV track from the config file with the name of a default track, such as gnomAD pext mean, replaces it, e.g. to serve a local copy (#6867)
 ### Changed
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
 - Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
 - Numerous genes or HPO terms of a diagnosis on the Diagnoses page are folded away behind a "+N more" link (#6851)
+- Moved the ACMG, CNV and ClinGen-CGC-VICC classification code to a dedicated `classify` blueprint, out of the variant blueprint (#6845)
+- Successful responses for common and configured IGV tracks and reference files from the remote proxy can be cached by browsers and shared proxies for a day (#6873)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
-- Variants list shortcuts `d` and `v` no longer fire while typing in a filter field (#6855)
+- IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#6866)
+- JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
+- Default GRCh38 IGV cytoband URL, which returned 403, now points to the UCSC `cytoBandIdeo.txt.gz` file (#6872)
+- IGV remote file proxy no longer passes the user's Scout session cookie and other request headers on to the remote hosts, only the byte range and cache headers, and no longer passes remote cookies back. It reuses connections to the remote hosts, retries a failed connection once, and names Scout as the client (#6874)
+- IGV viewer shows custom tracks from the config file with their `displayMode`, `visibilityWindow` and `sourceType` settings, which #6844 kept but the viewer did not pass on (#6867)
 
 ## [4.117.2]
 ### Fixed
