@@ -32,7 +32,12 @@ CUSTOM_REFERENCE = {
 }
 ```
 
-The cytoband files are small and change rarely. Download them from UCSC, at `https://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/cytoBand.txt.gz` and `https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBand.txt.gz`, and give them names that keep the two builds apart. Scout checks that local files exist when it starts.
+The cytoband files are small and change rarely. Give them names that keep the two builds apart. Scout checks that local files exist when it starts.
+
+The chromosome names in a cytoband file must be the same as in the reference FASTA: IGV doesn't apply the alias file to them, and shows no cytobands for chromosomes it can't match. The default GRCh38 FASTA names chromosomes `chr1`, as UCSC does, but the default GRCh37 FASTA (hs37d5) names them `1`. So:
+
+- GRCh38: download `https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBand.txt.gz` as it is.
+- GRCh37: download Scout's default, `https://raw.githubusercontent.com/Clinical-Genomics/reference-files/refs/heads/master/rare-disease/region/grch37_cytoband.bed`, which has the same bands as UCSC's hg19 file without the `chr` prefix. Or strip the prefix from the UCSC file: `curl -s https://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/cytoBand.txt.gz | gunzip | sed 's/^chr//' | gzip > hg19_cytoBand.txt.gz`.
 
 A local mirror of the whole reference sets all the keys, and the name and id that IGV shows:
 
@@ -109,6 +114,10 @@ CUSTOM_IGV_TRACKS = [
     },
 ]
 ```
+
+Scout fetches custom tracks given as URLs through its server, so each user's view of the track adds requests from the Scout server to the host, and the track doesn't load while the host is down or refuses connections. Small files such as the pext bigWigs (a few MB each) are more reliable as local copies on the Scout server: download them and give their paths as `url`.
+
+A custom track with the same name as one of the default tracks replaces it for that build. For example, a track named `gnomAD pext mean` with the path to a local copy of the pext mean file is shown instead of the default track from UCSC. Give the whole track, including `type` and `format`, and any display settings the default track has that you want to keep, such as `displayMode` or `height` (see `IGV_TRACKS` in `scout/constants/igv_tracks.py`). The replacing track stays among the default tracks at the top of the track list. Users' track selections still apply, since the name is the same. The splice junction viewer keeps the default Genes and NMD escape tracks.
 
 Custom tracks can also set IGV display options such as `displayMode` and `visibilityWindow`, as well as `sourceType`. For example, annotation tracks can use `"displayMode": "EXPANDED"` and `"visibilityWindow": 300000` to show expanded features when zoomed in to 300 kb or closer. Add these keys to an individual track; Scout passes them through to the IGV browser:
 ```

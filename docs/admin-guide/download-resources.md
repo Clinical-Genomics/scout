@@ -38,4 +38,25 @@ These are requested by the running Scout server (not by `scout download`), so th
 
 Optional services configured by the admin (no fixed URL): Gens (`GENS_HOST`), Chanjo (`SQLALCHEMY_DATABASE_URI`), Chanjo2 (`CHANJO2_URL`), Scout Reviewer (`SCOUT_REVIEWER_URL`), tip2toe (`PHENOPACKET_API_URL`), Matchmaker Exchange (`MME_URL`), Beacon (`BEACON_URL`), Keycloak (`KEYCLOAK`), BioNano Access (`BIONANO_ACCESS`), and rerunner (`RERUNNER_API_ENTRYPOINT`).
 
-Remote files used by the IGV browser (reference genomes, cytobands, public tracks) are fetched by the user's browser, not the server. They are defined in `scout/constants/igv_tracks.py`.
+## Files used by the IGV browser
+
+The IGV alignment viewer loads reference and annotation files from several hosts. Some are fetched by the Scout server, through its proxy at `/remote/cors/`, and some by the user's browser, so check both when IGV fails to load a file. Each of them can be replaced with a local copy on the Scout server, which Scout then serves itself. See [IGV browser settings](igv-settings.md) for the settings.
+
+| Files | Fetched by | Local copies with | Defined in |
+|-------|------------|-------------------|------------|
+| Reference genome: FASTA and its index, cytobands, chromosome aliases | Scout server (proxy) | `CUSTOM_REFERENCE` | `HUMAN_REFERENCE` in `scout/constants/igv_tracks.py` |
+| Default tracks: Genes, MANE Transcripts, gnomAD pext mean, gnomAD missense constraint, UniProt domains, ClinVar, ClinVar SVs, Predicted NMD escape | User's browser | `CUSTOM_IGV_TRACKS`, with a track of the same name | `IGV_TRACKS` in `scout/constants/igv_tracks.py` |
+| Custom tracks given as URLs | Scout server (proxy) | `CUSTOM_IGV_TRACKS`, with a file path instead of the URL | Scout configuration file |
+
+The default reference files are:
+
+| Build | Files | URL |
+|-------|-------|-----|
+| GRCh37 | FASTA and index (hs37d5) | `https://ddbj.nig.ac.jp/public/public-human-genomes/GRCh38/fasta_old/hs37d5.fa{,.fai}` |
+| GRCh37 | Cytobands | `https://raw.githubusercontent.com/Clinical-Genomics/reference-files/refs/heads/master/rare-disease/region/grch37_cytoband.bed` |
+| GRCh37 | Chromosome aliases | `https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg19/hg19_alias.tab` |
+| GRCh38 | FASTA and index | `https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa{,.fai}` |
+| GRCh38 | Cytobands | `https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz` |
+| GRCh38 | Chromosome aliases | `https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg38/hg38_alias.tab` |
+
+The default track files for each build are listed in `IGV_TRACKS` in `scout/constants/igv_tracks.py`. See [Custom tracks](igv-settings.md#custom-tracks) for replacing one with a local copy. Case files, such as alignments and coverage tracks, are always served by Scout from the paths stored on the case.
