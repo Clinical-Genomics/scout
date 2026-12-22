@@ -5,6 +5,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Changed
+- Moved the causatives and verified variants queries to a dedicated `InstituteVariantHandler` adapter mixin, out of the variant adapter (#6829)
+### Fixed
+- `scout export causatives --within-days` returns the causatives marked within the given number of days, as its help says, instead of all causatives of cases with any causative event in that time (#6829)
 
 ## [4.118]
 ### Added
