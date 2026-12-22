@@ -5,6 +5,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Changed
+- Research variants lists load faster: the matching clinical variant of each row is found by its indexed `variant_id`, and without gene information (#6865)
+- Case page looks up the commented variants of a case with an indexed query (#6865)
+- Updating variant ranks when loading variants reads only the variant ids, not the whole documents (#6865)
 
 ## [4.118]
 ### Added
@@ -19,9 +23,6 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Numerous genes or HPO terms of a diagnosis on the Diagnoses page are folded away behind a "+N more" link (#6851)
 - Moved the ACMG, CNV and ClinGen-CGC-VICC classification code to a dedicated `classify` blueprint, out of the variant blueprint (#6845)
 - Successful responses for common and configured IGV tracks and reference files from the remote proxy can be cached by browsers and shared proxies for a day (#6873)
-- Research variants lists load faster: the matching clinical variant of each row is found by its indexed `variant_id`, and without gene information (#6865)
-- Case page looks up the commented variants of a case with an indexed query (#6865)
-- Updating variant ranks when loading variants reads only the variant ids, not the whole documents (#6865)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
