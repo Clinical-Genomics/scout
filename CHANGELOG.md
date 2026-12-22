@@ -10,6 +10,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Gene link to PanelApp Australia, next to the PanelApp UK link (#6850)
 - Faster caseS page: indexes for looking up the ClinVar submission variants of a case. Run `scout index --update` to add them (#6862)
 - `CUSTOM_REFERENCE` settings for the IGV reference genome can give only the files they change, e.g. a local cytoband file, and keep the defaults for the rest (#6866)
+- A custom IGV track from the config file with the name of a default track, such as gnomAD pext mean, replaces it, e.g. to serve a local copy (#6867)
 ### Changed
 - Documentation blog posts are listed with the latest release first in the navigation (#6852)
 - Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
@@ -23,6 +24,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
 - Default GRCh38 IGV cytoband URL, which returned 403, now points to the UCSC `cytoBandIdeo.txt.gz` file (#6872)
 - IGV remote file proxy no longer passes the user's Scout session cookie and other request headers on to the remote hosts, only the byte range and cache headers, and no longer passes remote cookies back. It reuses connections to the remote hosts, retries a failed connection once, and names Scout as the client (#6874)
+- IGV viewer shows custom tracks from the config file with their `displayMode`, `visibilityWindow` and `sourceType` settings, which #6844 kept but the viewer did not pass on (#6867)
 
 ## [4.117.2]
 ### Fixed
