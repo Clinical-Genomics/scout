@@ -20,11 +20,13 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Saved variantS filters no longer store the page and scroll position of the variantS form (#6853)
 - Numerous genes or HPO terms of a diagnosis on the Diagnoses page are folded away behind a "+N more" link (#6851)
 - Moved the ACMG, CNV and ClinGen-CGC-VICC classification code to a dedicated `classify` blueprint, out of the variant blueprint (#6845)
+- Successful responses for common and configured IGV tracks and reference files from the remote proxy can be cached by browsers and shared proxies for a day (#6873)
 ### Fixed
 - STR repeat count is only derived for STR variants, not for every variant on the variant page and variants lists, which also caused the cancer SV page failure fixed in #6841 (#6849)
 - Splice junction (sashimi) viewer not loading when a common IGV track has a boolean setting, such as the gnomAD pext track's autoscale (#6854)
 - IGV remote file proxy returns a 502 error with a one-line warning, rather than a server error with a traceback, when the remote host can't be reached, and gives up after a timeout (#6866)
 - JavaScript error on the variants list and managed variants filters when the chromosome has no cytobands. MT has a single whole-chromosome cytoband on both genome builds (#6864)
+- Default GRCh38 IGV cytoband URL, which returned 403, now points to the UCSC `cytoBandIdeo.txt.gz` file (#6872)
 - Dark regions page: a Paraphase region with an unknown status value no longer raises an error, and the reason shown for a region status always comes from the individual that gave the status, not from a less severe one. The case level status is now decided by the same function as for pinned findings (#6772)
 
 ## [4.117.2]
