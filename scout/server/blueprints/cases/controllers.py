@@ -51,7 +51,11 @@ from scout.parse.matchmaker import (
     parse_matches,
 )
 from scout.server.blueprints.variant.controllers import variant as variant_decorator
-from scout.server.blueprints.variant.utils import get_str_mc
+from scout.server.blueprints.variant.utils import (
+    add_gene_info,
+    get_str_mc,
+    get_variant_genome_build,
+)
 from scout.server.blueprints.variants.controllers import get_manual_assessments
 from scout.server.extensions import (
     RerunnerError,
@@ -95,8 +99,12 @@ JSON_HEADERS = {
 
 COVERAGE_REPORT_TIMEOUT = 20
 
+# Case default panels, with the full gene entries used to decorate the case variant lists
 PANEL_PROJECTION = {"version": 1, "display_name": 1, "genes": 1}
-PANEL_HIDDEN_PROJECTION = {"version": 1, "display_name": 1, "hidden": 1}
+# Latest version of each case panel, to flag removed and outdated panels
+LATEST_PANEL_PROJECTION = {"version": 1, "hidden": 1}
+# Latest panel genes, only fetched to list the differences of an outdated case panel
+LATEST_PANEL_GENES_PROJECTION = {"version": 1, "genes.hgnc_id": 1, "genes.symbol": 1}
 
 
 def phenomizer_diseases(hpo_ids, case_obj, p_value_treshold=1):
@@ -200,7 +208,9 @@ def _populate_case_groups(
             case_group_label[group] = store.case_group_label(group)
 
 
-def _get_partial_causatives(store: MongoAdapter, institute_obj: dict, case_obj: dict) -> list[dict]:
+def _get_partial_causatives(
+    store: MongoAdapter, case_obj: dict, default_panels: list[dict]
+) -> list[dict]:
     """Check for partial causatives and associated phenotypes.
     Return any partial causatives a case has, populated as causative objs.
     """
@@ -208,13 +218,11 @@ def _get_partial_causatives(store: MongoAdapter, institute_obj: dict, case_obj: 
     partial_causatives = []
     if case_obj.get("partial_causatives"):
         for var_id, values in case_obj["partial_causatives"].items():
-            variant_obj = store.variant(var_id)
+            variant_obj = store.variant(var_id, with_gene_info=False)
             if variant_obj:
-                decorated_variant_obj = _get_decorated_var(
-                    store, var_obj=variant_obj, institute_obj=institute_obj, case_obj=case_obj
-                )
+                _decorate_case_list_variant(store, variant_obj, case_obj, default_panels)
             causative_obj = {
-                "variant": decorated_variant_obj or var_id,
+                "variant": variant_obj or var_id,
                 "disease_terms": values.get("diagnosis_phenotypes"),
                 "hpo_terms": values.get("phenotype_terms"),
             }
@@ -332,21 +340,37 @@ def bionano_case(store, institute_obj, case_obj) -> dict:
     return data
 
 
+def _decorate_case_list_variant(
+    store: MongoAdapter, variant_obj: dict, case_obj: dict, default_panels: list[dict]
+):
+    """Add what the case page variant lists show to a suspect or causative variant.
+
+    The lists only need a short variant description and link. Its transcript choice depends
+    on the HGNC transcripts and the case default panels, so those are added like on the variant
+    page, but not the events, evaluations and panel lists that the full variant page needs.
+    """
+    add_gene_info(
+        store,
+        variant_obj,
+        gene_panels=default_panels,
+        genome_build=get_variant_genome_build(variant_obj, case_obj),
+    )
+    if variant_obj.get("category") == "str":
+        variant_obj["str_mc"] = get_str_mc(variant_obj)
+
+
 def _get_suspects_or_causatives(
-    store: MongoAdapter, institute_obj: dict, case_obj: dict, kind: str = "suspects"
+    store: MongoAdapter, case_obj: dict, default_panels: list[dict], kind: str = "suspects"
 ) -> list:
-    """Fetch the variant objects for suspects and causatives and decorate them.
-    If no longer available, append variant_id instead."""
+    """Fetch the variant objects for suspects and causatives and decorate them for the case
+    page lists. If no longer available, append variant_id instead."""
 
     marked_vars = []
     for variant_id in case_obj.get(kind, []):
-        variant_obj = store.variant(variant_id)
+        variant_obj = store.variant(variant_id, with_gene_info=False)
         if variant_obj:
-            marked_vars.append(
-                _get_decorated_var(
-                    store, var_obj=variant_obj, institute_obj=institute_obj, case_obj=case_obj
-                )
-            )
+            _decorate_case_list_variant(store, variant_obj, case_obj, default_panels)
+            marked_vars.append(variant_obj)
         else:
             marked_vars.append(variant_id)
     return marked_vars
@@ -399,10 +423,12 @@ def case(
     case_group_label = {}
     _populate_case_groups(store, case_obj, case_groups, case_group_label)
 
-    suspects = _get_suspects_or_causatives(store, institute_obj, case_obj, "suspects")
+    case_obj["default_genes"], default_panels = _get_default_panel_genes(store, case_obj)
+
+    suspects = _get_suspects_or_causatives(store, case_obj, default_panels, "suspects")
     _populate_assessments(suspects)
 
-    causatives = _get_suspects_or_causatives(store, institute_obj, case_obj, "causatives")
+    causatives = _get_suspects_or_causatives(store, case_obj, default_panels, "causatives")
     _populate_assessments(causatives)
 
     evaluated_variants, _ = store.evaluated_variants(
@@ -410,7 +436,7 @@ def case(
     )
     _populate_assessments(evaluated_variants)
 
-    partial_causatives = _get_partial_causatives(store, institute_obj, case_obj)
+    partial_causatives = _get_partial_causatives(store, case_obj, default_panels)
     _populate_assessments(partial_causatives)
 
     set_case_clinvar_submission_variants(store, case_obj)
@@ -423,10 +449,6 @@ def case(
     ]
 
     case_obj["clinvar_variants_not_in_suspects"] = clinvar_variants_not_in_suspects
-
-    case_obj["default_genes"] = _get_default_panel_genes(store, case_obj)
-
-    _set_panel_removed(store, case_obj)
 
     for hpo_term in itertools.chain(
         case_obj.get("phenotype_groups") or [], case_obj.get("phenotype_terms") or []
@@ -575,63 +597,60 @@ def _limit_genes_on_default_panels(default_genes: list, limit_genes: list) -> li
     return list(default_genes_set.intersection(limit_genes_set))
 
 
-def _set_panel_removed(store: MongoAdapter, case_obj: dict) -> list:
-    """Flag panel on list removed if the latest panel version is marked hidden."""
+def _get_default_panel_genes(store: MongoAdapter, case_obj: dict) -> tuple[list, list[dict]]:
+    """Get unique genes on case default panels, and the default panels themselves.
 
-    for panel_info in case_obj.get("panels", []):
-        latest_panel = store.gene_panel(
-            panel_info["panel_name"], projection=PANEL_HIDDEN_PROJECTION
-        )
-        panel_info["removed"] = (
-            latest_panel.get("hidden", False) if latest_panel is not None else False
-        )
+    Flag case panels as removed if their latest version is hidden. Also check if the default
+    panels are up to date, and update case_obj with information about any out-dated panels,
+    plus full panel names for coverage.
 
+    The latest version of each panel is fetched without genes. Its genes are only fetched
+    when the case uses an older version, to list the differences.
 
-def _get_default_panel_genes(store: MongoAdapter, case_obj: dict) -> list:
-    """Get unique genes on case default panels.
-
-    Also check if the default panels are up to date, and update case_obj with
-    information about any out-dated panels, plus full panel names for coverage.
-
-    Args:
-        store(adapter.MongoAdapter)
-        case_obj(dict)
     Returns:
-        distinct_genes(list(str)): hgnc id for unique genes.
+        distinct_genes: hgnc ids of the unique genes in the default panels
+        default_panels: the default panel documents, with their genes
     """
 
     # Set of all unique genes in the default gene panels
     distinct_genes = set()
+    default_panels = []
     case_obj["panel_names"] = []
     case_obj["outdated_panels"] = {}
 
     for panel_info in case_obj.get("panels", []):
         if not panel_info.get("display_name"):
             panel_info["display_name"] = panel_info["panel_name"]
+        panel_name = panel_info["panel_name"]
+        latest_panel = store.gene_panel(panel_name, projection=LATEST_PANEL_PROJECTION)
+        panel_info["removed"] = (
+            latest_panel.get("hidden", False) if latest_panel is not None else False
+        )
         if not panel_info.get("is_default"):
             continue
-        panel_name = panel_info["panel_name"]
+
         panel_version = panel_info.get("version")
         panel_obj = store.gene_panel(
             panel_name,
             version=panel_version,
             projection=PANEL_PROJECTION,
         )
-        latest_panel = store.gene_panel(panel_name, projection=PANEL_PROJECTION)
         if not panel_obj:
-            panel_obj = latest_panel
-            if not panel_obj:
+            if not latest_panel:
                 flash(f"Case default panel '{panel_name}' could not be found.", "warning")
                 continue
+            panel_obj = store.gene_panel(panel_name, projection=PANEL_PROJECTION)
             flash(
                 f"Case default panel '{panel_name}' version {panel_version} could not be found, using latest existing version",
                 "warning",
             )
 
+        default_panels.append(panel_obj)
         distinct_genes.update([gene["hgnc_id"] for gene in panel_obj.get("genes", [])])
 
         # Check if case-specific panel is up-to-date with latest version of the panel
         if panel_obj["version"] < latest_panel["version"]:
+            latest_panel = store.gene_panel(panel_name, projection=LATEST_PANEL_GENES_PROJECTION)
             extra_genes, missing_genes = check_outdated_gene_panel(panel_obj, latest_panel)
             if extra_genes or missing_genes:
                 case_obj["outdated_panels"][panel_name] = {
@@ -642,7 +661,7 @@ def _get_default_panel_genes(store: MongoAdapter, case_obj: dict) -> list:
         full_name = "{} ({})".format(panel_obj["display_name"], panel_obj["version"])
         case_obj["panel_names"].append(full_name)
 
-    return list(distinct_genes)
+    return list(distinct_genes), default_panels
 
 
 def _populate_assessments(variants_list):

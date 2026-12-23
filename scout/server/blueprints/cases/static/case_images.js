@@ -37,15 +37,63 @@ const CHROMSPECS_LIST =
 
 
 /**
- * Iterate case.individuals. If a path to a image directory
- * is set, get panels on the page and add image content
+ * Number of chromosome columns that fit the window
  */
-function add_image_to_individual_panel(individuals, institute, case_name, genome_build){
-    for (var i=0; i<individuals.length; i++){
-        if(individuals[i].chromograph_images){
-            draw_tracks(individuals[i], institute, case_name, genome_build)
-        }
+function get_number_of_columns(){
+    if ($(window).width() < SINGLE_COL_WIDTH_BREAKPOINT){
+        return 1
     }
+    return $(window).width() < WIDTH_BREAKPOINT? 2:3
+}
+
+
+/**
+ * Iterate case.individuals. If a path to a image directory is set and the individual
+ * has a chromograph panel on the page, draw its images when the panel is first opened.
+ * Up to 96 images are requested per individual, so collapsed panels are left empty.
+ * On resize, open panels are only redrawn if the number of columns changes.
+ */
+function setup_chromograph_panels(individuals, institute, case_name, genome_build){
+    var panels = []
+    var collapses = {}
+    // Panel ids use an index, since individual ids can contain dots that break selectors
+    document.querySelectorAll("[data-chromograph-individual]").forEach(function(collapse){
+        collapses[collapse.dataset.chromographIndividual] = collapse
+    })
+    for (var i=0; i<individuals.length; i++){
+        var individual = individuals[i]
+        var collapse = collapses[individual.individual_id]
+        if(!individual.chromograph_images || !collapse){
+            continue
+        }
+        var panel = {individual: individual, collapse: collapse, drawn_columns: null}
+        panels.push(panel)
+        collapse.addEventListener('shown.bs.collapse', function(){
+            redraw_chromograph_panel(this, institute, case_name, genome_build)
+        }.bind(panel))
+    }
+
+    var resize_timer = null
+    window.addEventListener('resize', function(){
+        clearTimeout(resize_timer)
+        resize_timer = setTimeout(function(){
+            for (var i=0; i<panels.length; i++){
+                if(panels[i].collapse.classList.contains('show')){
+                    redraw_chromograph_panel(panels[i], institute, case_name, genome_build)
+                }
+            }
+        }, 200)
+    })
+}
+
+
+function redraw_chromograph_panel(panel, institute, case_name, genome_build){
+    var number_of_columns = get_number_of_columns()
+    if(panel.drawn_columns === number_of_columns){
+        return
+    }
+    draw_tracks(panel.individual, institute, case_name, genome_build, number_of_columns)
+    panel.drawn_columns = number_of_columns
 }
 
 
@@ -53,15 +101,13 @@ function add_image_to_individual_panel(individuals, institute, case_name, genome
  * Draw RHO call pictures -coverage- and UPD pictures -color coded
  * genome regions- onto the dashboard.
  */
-function draw_tracks(individual, institute, case_name, genome_build){
+function draw_tracks(individual, institute, case_name, genome_build, number_of_columns){
     // First add all new image elements to a fragment, then lastly add the fragmen to main DOM.
     var fragment = document.createDocumentFragment();
     const CYT_HEIGHT = 50 ;
     const CYT_WIDTH = 530 ;
-    var number_of_columns = $(window).width() < WIDTH_BREAKPOINT? 2:3
-		if( $(window).width() < SINGLE_COL_WIDTH_BREAKPOINT){
-				number_of_columns = 1
-		}
+    // Clip path ids must be unique on the page, which has one chromograph panel per individual
+    const clip_prefix = "clip-" + String(individual["individual_id"]).replace(/[^\w-]/g, "_") + "-chr"
     var svg_element = document.getElementById("svg_" + individual["individual_id"])
     clear_svg(svg_element)
     svg_element = document.getElementById("svg_" + individual["individual_id"]) // get svg_element again, now clean
@@ -100,10 +146,10 @@ function draw_tracks(individual, institute, case_name, genome_build){
                                        "25px", "500px", );
 
         var t = chromosome_text(CHROMOSOMES[i], x_pos, y_pos);
-        var clipPath = make_clipPath(CHROMSPECS_LIST[i], x_pos, y_pos)
+        var clipPath = make_clipPath(CHROMSPECS_LIST[i], x_pos, y_pos, clip_prefix)
         path_ideo = make_ideogram_shape(CHROMSPECS_LIST[i], x_pos, y_pos)
 
-        ideo_image.setAttributeNS(null, 'clip-path', "url(#clip-chr"+CHROMSPECS_LIST[i].name +")")
+        ideo_image.setAttributeNS(null, 'clip-path', "url(#" + clip_prefix + CHROMSPECS_LIST[i].name + ")")
         graphics_fragment.appendChild(ideo_image);
 
         // add polygon to outline ideogram
@@ -263,10 +309,10 @@ function get_chromosomes(sex) {
  * Create a polygon path. Used to give cytoband images -rectangular- rounded
  * ends and a waist at the centromere.
  */
-function make_clipPath(chrom, x_offset, y_offset){
+function make_clipPath(chrom, x_offset, y_offset, id_prefix){
     var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
     var clipPath = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
-    clipPath.setAttributeNS(null, 'id', "clip-chr"+chrom.name)
+    clipPath.setAttributeNS(null, 'id', id_prefix + chrom.name)
     var p1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path = make_ideogram_shape(chrom, x_offset, y_offset)
     p1.setAttributeNS(null, 'd', path)

@@ -455,12 +455,12 @@
       {% set chromograph.available = true %}
       <div class="accordion-item">
         <div class="accordion-header">
-          <button class="accordion-button" type="button" data-bs-toggle="collapse" data-parent="#chromograph-accordion" href="#collapse_{{i.individual_id}}">
+          <button class="accordion-button" type="button" data-bs-toggle="collapse" data-parent="#chromograph-accordion" href="#chromograph_collapse_{{ loop.index }}">
             <em class="fa"></em>
             Chromograph images {{i.display_name}}
           </button>
         </div>
-        <div id="collapse_{{i.individual_id}}" style="width:100%" class="accordion-collapse collapse in">
+        <div id="chromograph_collapse_{{ loop.index }}" data-chromograph-individual="{{ i.individual_id }}" style="width:100%" class="accordion-collapse collapse">
           <div class="accordion-body">
             <div class="card-body bg-white" style="max-height: 80vh; overflow-y: scroll;">
               <svg id={{"svg_"+i.individual_id}} class="img-fluid" width="1200" height="1700"></svg>
@@ -649,26 +649,22 @@
 
 <script>
   {% if case.custom_images %}
+    // Sections start collapsed, so fetch their images when a section is first opened
     {% for section_name in case.custom_images %}
-      {% for image in case.custom_images[section_name] %}
-        fetchAndDisplayImage("{{url_for('cases.host_custom_image_aux', institute_id=institute._id, case_name=case.display_name, image_path=image.path|safe) }}", "{{image.path|safe}}", "{{image.width}}", "{{image.height}}")
-      {% endfor %}
+      document.getElementById({{ ("collapse_" ~ section_name)|tojson }}).addEventListener('shown.bs.collapse', function(){
+        {% for image in case.custom_images[section_name] %}
+          fetchAndDisplayImage("{{url_for('cases.host_custom_image_aux', institute_id=institute._id, case_name=case.display_name, image_path=image.path|safe) }}", "{{image.path|safe}}", "{{image.width}}", "{{image.height}}")
+        {% endfor %}
+      }, {once: true});
     {% endfor %}
   {% endif %}
 
   {% if chromograph.available %}
-    window.onload= add_image_panels();
-    window.onresize= function(){
-        console.log("Width '%s' ", $(window).width())
-        add_image_panels();
-    }
-    function add_image_panels(){
-        add_image_to_individual_panel( {{case.individuals|tojson}},
-                                       "{{institute._id}}",
-                                       "{{case.display_name}}",
-                                       "{{ case.genome_build }}"
-                                     );
-    }
+    setup_chromograph_panels( {{case.individuals|tojson}},
+                              "{{institute._id}}",
+                              "{{case.display_name}}",
+                              "{{ case.genome_build }}"
+                            );
   {% endif %}
 
   {% if case.panels %}
