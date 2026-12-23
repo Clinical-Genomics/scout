@@ -6,6 +6,7 @@ from flask import Flask, url_for
 
 from scout.server.blueprints.cases.controllers import (
     _get_events,
+    _get_partial_causatives,
     add_bayesian_acmg_classification,
     case,
     coverage_report_contents,
@@ -275,6 +276,86 @@ def test_case_controller_non_existing_panel(adapter, app, institute_obj, test_ca
         data = case(adapter, institute_obj, fetched_case)
     # THEN assert that it succeeded to fetch another panel version
     assert len(fetched_case["panel_names"]) == 0
+
+
+def test_case_controller_outdated_removed_panel(adapter, institute_obj, panel, test_case):
+    """Test that the case panel list flags a hidden latest panel version, and lists the gene
+    differences of a default panel that has a newer version."""
+
+    # GIVEN a case with a default panel, version 1
+    test_case["panels"] = [
+        {"panel_name": panel["panel_name"], "version": panel["version"], "is_default": True}
+    ]
+    adapter.case_collection.insert_one(test_case)
+    adapter.institute_collection.insert_one(institute_obj)
+    adapter.panel_collection.insert_one(dict(panel))
+
+    # GIVEN a hidden version 2 of the panel, with one gene swapped
+    latest_panel = dict(panel, version=2.0, hidden=True)
+    latest_panel["genes"] = panel["genes"][:-1] + [{"hgnc_id": 1100, "symbol": "BRCA1"}]
+    adapter.panel_collection.insert_one(latest_panel)
+
+    fetched_case = adapter.case_collection.find_one()
+
+    # WHEN fetching the case with the controller
+    with Flask(__name__).app_context():
+        case(adapter, institute_obj, fetched_case)
+
+    # THEN the panel is flagged as removed
+    assert fetched_case["panels"][0]["removed"] is True
+    # THEN the gene differences to the latest version are listed
+    assert fetched_case["outdated_panels"][panel["panel_name"]] == {
+        "missing_genes": {"BRCA1"},
+        "extra_genes": {"LYST"},
+    }
+    # THEN the default genes come from the case panel version
+    assert set(fetched_case["default_genes"]) == {gene["hgnc_id"] for gene in panel["genes"]}
+
+
+def test_case_controller_suspects(adapter, institute_obj, test_case, str_variant_obj):
+    """Test that pinned variants are prepared for the case page lists, and that a pinned
+    variant that is no longer loaded is returned as its id."""
+
+    # GIVEN a case with a pinned STR variant and a pinned variant that is not loaded
+    str_variant_obj["case_id"] = test_case["_id"] = test_case["case_id"]
+    adapter.variant_collection.insert_one(str_variant_obj)
+    test_case["suspects"] = [str_variant_obj["_id"], "not_loaded_variant"]
+    adapter.case_collection.insert_one(test_case)
+    adapter.institute_collection.insert_one(institute_obj)
+    fetched_case = adapter.case_collection.find_one()
+
+    # WHEN fetching the case with the controller
+    with Flask(__name__).app_context():
+        data = case(adapter, institute_obj, fetched_case)
+
+    # THEN the loaded variant has what the list shows, including the STR repeat count
+    suspect, not_loaded = data["suspects"]
+    assert suspect["_id"] == str_variant_obj["_id"]
+    assert "str_mc" in suspect
+    assert "clinical_assessments" in suspect
+    # THEN the variant that is not loaded is returned as its id
+    assert not_loaded == "not_loaded_variant"
+
+
+def test_get_partial_causatives_not_loaded(adapter, test_case):
+    """Test that a partial causative that is no longer loaded is returned as its id."""
+
+    # GIVEN a case with a partial causative variant that is not loaded
+    test_case["partial_causatives"] = {
+        "not_loaded_variant": {"diagnosis_phenotypes": ["OMIM:1"], "phenotype_terms": []}
+    }
+
+    # WHEN collecting the partial causatives
+    partial_causatives = _get_partial_causatives(adapter, test_case, default_panels=[])
+
+    # THEN the variant id is returned in place of the variant
+    assert partial_causatives == [
+        {
+            "variant": "not_loaded_variant",
+            "disease_terms": ["OMIM:1"],
+            "hpo_terms": [],
+        }
+    ]
 
 
 def test_get_events_variant_description(adapter, institute_obj, case_obj, user_obj):

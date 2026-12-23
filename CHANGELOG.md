@@ -5,6 +5,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Changed
+- Faster case page: pinned and causative variants get only what their lists show, not the full variant page lookups, and each case gene panel is read once, with the latest version's genes fetched only for outdated default panels (#6876)
+- Chromograph and custom images on the case page load when their panel is opened, and chromographs redraw only when a window resize changes the number of columns (#6876)
+### Fixed
+- Case page error when a partial causative variant is no longer loaded (#6876)
+- Chromograph panel on the case page not opening for individuals with a dot in their id (#6876)
 
 ## [4.118]
 ### Added
