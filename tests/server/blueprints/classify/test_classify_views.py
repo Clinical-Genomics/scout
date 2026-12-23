@@ -250,7 +250,7 @@ def test_evaluations_not_accessible_without_case_access(
         institute_obj=institute_obj,
         case_obj=case_obj,
         link="a_link",
-        classification=4,
+        classification="oncogenic",
     )
     acmg_evaluation = store.acmg_collection.find_one()
     ccv_evaluation = store.ccv_collection.find_one()
