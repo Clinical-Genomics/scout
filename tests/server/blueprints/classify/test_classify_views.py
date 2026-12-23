@@ -254,7 +254,8 @@ def test_evaluations_not_accessible_without_case_access(
     )
     acmg_evaluation = store.acmg_collection.find_one()
     ccv_evaluation = store.ccv_collection.find_one()
-    assert acmg_evaluation and ccv_evaluation
+    assert acmg_evaluation
+    assert ccv_evaluation
 
     # GIVEN a logged in user without access to the institute of the evaluations
     with app.test_client() as client:
