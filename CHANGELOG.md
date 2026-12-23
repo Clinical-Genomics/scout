@@ -5,6 +5,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Fixed
+- Variants with VCF `QUAL` 0 were stored without a `quality` field, shown as missing in the SNV, cancer, and SV variant views, and exported with `.` in VCF export (#6823)
 
 ## [4.118]
 ### Added
@@ -114,7 +116,6 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 - Manual gene fields on gene panels are no longer cleared when a gene symbol is updated from HGNC (#6822)
 - Distinguish reference and missing STR calls when estimating repeat counts (#6786)
 - On the STR variants list, the repeat count tooltip shows the reference allele when the count is for a reference-only call (#6828)
-- Variants with VCF `QUAL` 0 were stored without a `quality` field, shown as missing in the SNV, cancer, and SV variant views, and exported with `.` in VCF export (#6823)
 
 ## [4.116]
 ### Added
