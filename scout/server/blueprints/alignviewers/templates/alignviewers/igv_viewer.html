@@ -88,6 +88,10 @@
                           name: "{{ custTrack.name }}",
                           type: "{{ custTrack.type }}",
                           format: "{{ custTrack.format }}",
+                          {% if custTrack.sourceType %}sourceType: {{ custTrack.sourceType|tojson }},{% endif %}
+                          {% if custTrack.displayMode %}displayMode: {{ custTrack.displayMode|tojson }},{% endif %}
+                          {% if custTrack.visibilityWindow is defined %}visibilityWindow: {{ custTrack.visibilityWindow|tojson }},{% endif %}
+                          {% if custTrack.name in replaced_track_names %}order: Number.MIN_VALUE,{% endif %}
                           height: {{ (custTrack.height or 70)|tojson }},
                           {% if custTrack.min is defined %}min: {{ custTrack.min|tojson }},{% endif %}
                           {% if custTrack.max is defined %}max: {{ custTrack.max|tojson }},{% endif %}
