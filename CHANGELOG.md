@@ -6,7 +6,7 @@ About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
 ### Changed
-- IGV alignment file requests and case page chromograph and custom image requests check access with only the case fields they need, instead of loading the full case for every request. IGV checks the case's own files before fetching its case group (#PR)
+- IGV alignment file requests and case page chromograph and custom image requests check access with only the case fields they need, instead of loading the full case for every request. IGV checks the case's own files before fetching its case group (#6877)
 
 ## [4.118]
 ### Added
