@@ -4,6 +4,7 @@ import re
 
 import requests
 import responses
+from bson.objectid import ObjectId
 from flask import url_for
 from flask_login import login_user
 
@@ -76,6 +77,48 @@ def test_remote_static(app, institute_obj):
             )
         )
         assert resp.status_code == 200
+
+
+def test_remote_static_group_case_file(app):
+    """Test that an alignment file of another case in the same case group is served,
+    and not served when the cases are not grouped."""
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+        case_obj = store.case_collection.find_one()
+        file = case_obj["individuals"][0]["splice_junctions_bed"]
+
+        # GIVEN another case with the file as an individual track
+        other_case = {
+            "_id": "other_case",
+            "display_name": "other_case",
+            "owner": case_obj["owner"],
+            "collaborators": case_obj["collaborators"],
+            "individuals": [{"individual_id": "other_ind", "rhocall_bed": file}],
+        }
+        store.case_collection.insert_one(other_case)
+        # GIVEN that the case's own tracks don't include the file
+        store.case_collection.update_one(
+            {"_id": case_obj["_id"]},
+            {"$unset": {"individuals.$[].splice_junctions_bed": ""}},
+        )
+        url = url_for(
+            "alignviewers.remote_static",
+            file=file,
+            case_name=case_obj["display_name"],
+            institute_id=case_obj["owner"],
+        )
+
+        # WHEN the cases are not grouped, THEN the file is forbidden
+        assert client.get(url).status_code == 403
+
+        # WHEN the cases are in the same group, THEN the file is served
+        group_id = ObjectId()
+        store.case_collection.update_many(
+            {"_id": {"$in": [case_obj["_id"], "other_case"]}}, {"$set": {"group": [group_id]}}
+        )
+        assert client.get(url).status_code == 200
 
 
 def test_remote_static_custom_reference_file(app, monkeypatch):

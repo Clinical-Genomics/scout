@@ -1051,8 +1051,19 @@ def host_chr_image(institute_id, case_name, individual, image):
 
 
 def host_image_aux(institute_id, case_name, individual, image, key):
-    """Auxiliary function for generate absolute file paths"""
-    institute_obj, case_obj = institute_and_case(store, institute_id, case_name)
+    """Auxiliary function for generate absolute file paths.
+
+    Up to 96 images per individual are requested, so only the image paths of the case are fetched.
+    """
+    institute_obj, case_obj = institute_and_case(
+        store,
+        institute_id,
+        case_name,
+        case_projection={
+            "individuals.individual_id": 1,
+            "individuals.chromograph_images": 1,
+        },
+    )
     # Find path
     for ind in case_obj["individuals"]:
         if ind["individual_id"] == individual:
@@ -1082,7 +1093,9 @@ def host_custom_image_aux(institute_id: str, case_name: str) -> Response | None:
                 for image in v:
                     yield image.get("path")
 
-    _, case_obj = institute_and_case(store, institute_id, case_name)
+    _, case_obj = institute_and_case(
+        store, institute_id, case_name, case_projection={"custom_images": 1}
+    )
     custom_images_values: list = list(custom_images_paths(case_obj.get("custom_images", {})))
     if request.args.get("image_path") in custom_images_values:
         abs_path: str = os.path.abspath(request.args.get("image_path"))

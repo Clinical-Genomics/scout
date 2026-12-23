@@ -31,6 +31,9 @@ alignviewers_bp = Blueprint(
 
 LOG = logging.getLogger(__name__)
 
+# Case fields used to authorize the files that remote_static serves
+REMOTE_STATIC_CASE_PROJECTION = {"individuals": 1, "group": 1}
+
 # Seconds to wait for a remote IGV resource to connect, and then between bytes of its response
 REMOTE_CORS_TIMEOUT = (10, 60)
 # Connections kept open per remote host and worker process. Each thread uses at most one at a time,
@@ -138,7 +141,11 @@ def remote_cors(remote_url):
 
 @alignviewers_bp.route("/remote/static", methods=["OPTIONS", "GET"])
 def remote_static():
-    """Stream *large* static files with special requirements."""
+    """Stream *large* static files with special requirements.
+
+    IGV requests alignment files in many byte ranges, so only the case fields needed to
+    authorize the file are fetched.
+    """
     file_path = request.args.get("file", default=".", type=str)
     institute_id = request.args.get("institute_id", default=".", type=str)
     case_name = request.args.get("case_name", default=".", type=str)
@@ -150,7 +157,9 @@ def remote_static():
 
     # Ensure the user really has access to this case's tracks by
     # retrieving case (only allowed if user has access)
-    _, case_obj = institute_and_case(store, institute_id, case_name)
+    _, case_obj = institute_and_case(
+        store, institute_id, case_name, case_projection=REMOTE_STATIC_CASE_PROJECTION
+    )
 
     if controllers.authorize_case_tracks(file_path, case_obj) is False:
         return abort(403)

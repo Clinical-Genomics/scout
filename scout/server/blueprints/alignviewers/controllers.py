@@ -116,11 +116,15 @@ def authorize_individual_file_path(resource: str, case: dict) -> bool:
 
 
 def authorize_group_alignment_file_path(resource: str, case: dict) -> bool:
-    """Accept file requests for the alignment paths from cases in the same case group."""
+    """Accept file requests for the alignment paths of the case, or of cases in the same
+    case group. The case itself is checked first, to skip fetching the group when possible."""
+
+    if authorize_individual_file_path(resource, case):
+        return True
 
     return any(
         authorize_individual_file_path(resource, group_case)
-        for group_case in store.get_case_group(case)
+        for group_case in store.get_case_group(case, projection={"individuals": 1})
     )
 
 
