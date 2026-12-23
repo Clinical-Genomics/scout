@@ -524,6 +524,13 @@ def events(institute_id, case_name, event_id=None):
     variant_id = request.args.get("variant_id")
     user_obj = store.user(current_user.email)
     if event_id:
+        event_obj = store.event(event_id)
+        if event_obj is None or event_obj.get("verb") != "comment":
+            flash("Comment not found.", "warning")
+            return safe_redirect_back(request)
+        if not current_user.is_admin and event_obj.get("user_id") != current_user.email:
+            flash("Only the author of a comment can edit or remove it.", "danger")
+            return abort(403)
         if "remove" in request.form:
             # delete the event
             store.delete_event(event_id)

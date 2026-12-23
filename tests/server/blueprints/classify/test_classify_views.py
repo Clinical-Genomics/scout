@@ -225,3 +225,54 @@ def test_variant_cnv_acmg_post_unknown_type(app, institute_obj, case_obj, sv_var
             data={"classification_type": "snv", "criteria": ["2A"]},
         )
         assert store.acmg_collection.find_one() is None
+
+
+def test_evaluations_not_accessible_without_case_access(
+    app, institute_obj, case_obj, user_obj, sv_variant_obj
+):
+    """Test that ACMG and ClinGen-CGC-VIGG evaluations can't be shown or deleted by users
+    without access to their case."""
+
+    # GIVEN a variant with an ACMG and a ClinGen-CGC-VIGG evaluation
+    sv_variant_obj.pop("acmg_classification", None)
+    store.variant_collection.insert_one(sv_variant_obj)
+    store.submit_evaluation(
+        variant_obj=sv_variant_obj,
+        user_obj=user_obj,
+        institute_obj=institute_obj,
+        case_obj=case_obj,
+        link="a_link",
+        classification="benign",
+    )
+    store.submit_ccv_evaluation(
+        variant_obj=sv_variant_obj,
+        user_obj=user_obj,
+        institute_obj=institute_obj,
+        case_obj=case_obj,
+        link="a_link",
+        classification="oncogenic",
+    )
+    acmg_evaluation = store.acmg_collection.find_one()
+    ccv_evaluation = store.ccv_collection.find_one()
+    assert acmg_evaluation
+    assert ccv_evaluation
+
+    # GIVEN a logged in user without access to the institute of the evaluations
+    with app.test_client() as client:
+        client.get(url_for("auto_login_not_authorized"))
+
+        for endpoint, evaluation in (
+            ("classify.evaluation", acmg_evaluation),
+            ("classify.ccv_evaluation", ccv_evaluation),
+        ):
+            url = url_for(endpoint, evaluation_id=evaluation["_id"])
+
+            # WHEN showing the evaluation THEN access is denied
+            assert client.get(url).status_code == 403
+
+            # WHEN deleting the evaluation THEN access is denied
+            assert client.post(url).status_code == 403
+
+        # THEN both evaluations still exist
+        assert store.acmg_collection.find_one({"_id": acmg_evaluation["_id"]})
+        assert store.ccv_collection.find_one({"_id": ccv_evaluation["_id"]})

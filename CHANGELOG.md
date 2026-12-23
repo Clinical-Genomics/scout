@@ -5,6 +5,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 About changelog [here](https://keepachangelog.com/en/1.0.0/)
 
 ## [unreleased]
+### Fixed
+- Check the author and event type when editing or removing comments, and check access to the case of ACMG and ClinGen-CGC-VIGG evaluations before showing or deleting them (#6879)
 
 ## [4.118]
 ### Added

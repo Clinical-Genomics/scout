@@ -29,7 +29,12 @@ from scout.server.blueprints.classify.controllers import variant_cnv_acmg as cnv
 from scout.server.blueprints.variant.utils import ccv_evaluation as ccv_evaluation_controller
 from scout.server.blueprints.variant.utils import evaluation as evaluation_controller
 from scout.server.extensions import store
-from scout.server.utils import public_endpoint, safe_redirect_back, templated
+from scout.server.utils import (
+    institute_and_case,
+    public_endpoint,
+    safe_redirect_back,
+    templated,
+)
 from scout.utils.acmg import get_acmg, get_acmg_conflicts, get_acmg_temperature
 from scout.utils.ccv import get_ccv, get_ccv_conflicts, get_ccv_temperature
 from scout.utils.cnv_acmg import (
@@ -200,6 +205,10 @@ def evaluation(evaluation_id):
         flash("Evaluation was not found in database", "warning")
         return safe_redirect_back(request)
     evaluation_controller(store, evaluation_obj)
+    # Make sure the user has access to the case of the evaluation, before showing or changing it
+    institute_and_case(
+        store, evaluation_obj["institute_id"], evaluation_obj["case"]["display_name"]
+    )
     if request.method == "POST":
         store.delete_evaluation(evaluation_obj)
 
@@ -311,6 +320,10 @@ def ccv_evaluation(evaluation_id):
         flash("Evaluation was not found in database", "warning")
         return safe_redirect_back(request)
     ccv_evaluation_controller(store, evaluation_obj)
+    # Make sure the user has access to the case of the evaluation, before showing or changing it
+    institute_and_case(
+        store, evaluation_obj["institute_id"], evaluation_obj["case"]["display_name"]
+    )
     if request.method == "POST":
         link = url_for(
             "variant.variant",

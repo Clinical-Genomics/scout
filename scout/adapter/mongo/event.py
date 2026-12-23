@@ -3,6 +3,7 @@ from datetime import datetime
 
 import pymongo
 from bson import ObjectId
+from bson.errors import InvalidId
 from flask import flash
 
 from scout.constants import DATE_DAY_FORMATTER
@@ -67,6 +68,18 @@ class EventHandler(CaseEventHandler, VariantEventHandler):
             pipeline.append({"$limit": limit})  # 100 events by default
 
         return self.event_collection.aggregate(pipeline)
+
+    def event(self, event_id: str | ObjectId) -> dict | None:
+        """Return an event, or None if the id is not valid or no event has it.
+
+        Args:
+            event_id: the database key for the event
+        """
+        try:
+            event_id = ObjectId(event_id)
+        except (InvalidId, TypeError):
+            return None
+        return self.event_collection.find_one({"_id": event_id})
 
     def delete_event(self, event_id):
         """Delete a event

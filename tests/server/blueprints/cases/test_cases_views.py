@@ -572,6 +572,60 @@ def test_update_case_comment(app, institute_obj, case_obj, user_obj, mocker, moc
         assert updated_var_event["subject"] == updated_comment["subject"]
 
 
+def test_comment_only_changed_by_author(app, institute_obj, case_obj, user_obj):
+    """Test that only the author of a comment can edit or remove it, and only comments."""
+
+    # GIVEN a comment and another event, both by another user
+    other_user = {**user_obj, "_id": "other@user.com", "name": "Other User"}
+    for verb in ("comment", "assign"):
+        store.create_event(
+            institute=institute_obj,
+            case=case_obj,
+            user=other_user,
+            link="a link",
+            category="case",
+            verb=verb,
+            subject=case_obj["display_name"],
+            content="original content",
+            level="specific",
+        )
+    comment = store.event_collection.find_one({"verb": "comment"})
+    other_event = store.event_collection.find_one({"verb": "assign"})
+
+    # GIVEN a logged in user who is not an admin
+    user_obj["roles"] = []
+    with app.test_client() as client:
+        client.get(url_for("auto_login"))
+        url = url_for(
+            "cases.events",
+            institute_id=institute_obj["_id"],
+            case_name=case_obj["display_name"],
+            event_id=comment["_id"],
+        )
+
+        # WHEN the user edits or removes the comment of the other user
+        # THEN access is denied
+        assert client.post(url, data={"updatedContent": "edited", "edit": ""}).status_code == 403
+        assert client.post(url, data={"remove": ""}).status_code == 403
+
+        # AND the comment is unchanged
+        assert store.event_collection.find_one({"_id": comment["_id"]})["content"] == (
+            "original content"
+        )
+
+        # WHEN removing an event which is not a comment
+        url = url_for(
+            "cases.events",
+            institute_id=institute_obj["_id"],
+            case_name=case_obj["display_name"],
+            event_id=other_event["_id"],
+        )
+        client.post(url, data={"remove": ""})
+
+        # THEN it still exists
+        assert store.event_collection.find_one({"_id": other_event["_id"]})
+
+
 def test_add_case_group(app, case_obj, institute_obj):
     """Test adding a case group."""
 
