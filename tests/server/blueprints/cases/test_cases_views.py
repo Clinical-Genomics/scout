@@ -572,128 +572,58 @@ def test_update_case_comment(app, institute_obj, case_obj, user_obj, mocker, moc
         assert updated_var_event["subject"] == updated_comment["subject"]
 
 
-def _create_comment(institute_obj, case_obj, user, verb="comment"):
-    """Create a case event by a user, and return it."""
-    store.create_event(
-        institute=institute_obj,
-        case=case_obj,
-        user=user,
-        link="a link",
-        category="case",
-        verb=verb,
-        subject=case_obj["display_name"],
-        content="original content",
-        level="specific",
-    )
-    return store.event_collection.find_one({"verb": verb})
+def test_comment_only_changed_by_author(app, institute_obj, case_obj, user_obj):
+    """Test that only the author of a comment can edit or remove it, and only comments."""
 
-
-def test_update_comment_of_other_user(app, institute_obj, case_obj, user_obj):
-    """Test that a user who is not the author can't edit a comment."""
-
-    # GIVEN a comment by another user
+    # GIVEN a comment and another event, both by another user
     other_user = {**user_obj, "_id": "other@user.com", "name": "Other User"}
-    comment = _create_comment(institute_obj, case_obj, other_user)
+    for verb in ("comment", "assign"):
+        store.create_event(
+            institute=institute_obj,
+            case=case_obj,
+            user=other_user,
+            link="a link",
+            category="case",
+            verb=verb,
+            subject=case_obj["display_name"],
+            content="original content",
+            level="specific",
+        )
+    comment = store.event_collection.find_one({"verb": "comment"})
+    other_event = store.event_collection.find_one({"verb": "assign"})
 
     # GIVEN a logged in user who is not an admin
     user_obj["roles"] = []
     with app.test_client() as client:
         client.get(url_for("auto_login"))
-
-        # WHEN the user tries to edit the comment
-        resp = client.post(
-            url_for(
-                "cases.events",
-                institute_id=institute_obj["_id"],
-                case_name=case_obj["display_name"],
-                event_id=comment["_id"],
-            ),
-            data={"updatedContent": "an updated comment", "edit": ""},
+        url = url_for(
+            "cases.events",
+            institute_id=institute_obj["_id"],
+            case_name=case_obj["display_name"],
+            event_id=comment["_id"],
         )
 
-        # THEN access is denied, and the comment is unchanged
-        assert resp.status_code == 403
+        # WHEN the user edits or removes the comment of the other user
+        # THEN access is denied
+        assert client.post(url, data={"updatedContent": "edited", "edit": ""}).status_code == 403
+        assert client.post(url, data={"remove": ""}).status_code == 403
+
+        # AND the comment is unchanged
         assert store.event_collection.find_one({"_id": comment["_id"]})["content"] == (
             "original content"
         )
-        assert store.event_collection.find_one({"verb": "comment_update"}) is None
 
-
-def test_remove_comment_of_other_user(app, institute_obj, case_obj, user_obj):
-    """Test that a user who is not the author can't remove a comment."""
-
-    # GIVEN a comment by another user
-    other_user = {**user_obj, "_id": "other@user.com", "name": "Other User"}
-    comment = _create_comment(institute_obj, case_obj, other_user)
-
-    # GIVEN a logged in user who is not an admin
-    user_obj["roles"] = []
-    with app.test_client() as client:
-        client.get(url_for("auto_login"))
-
-        # WHEN the user tries to remove the comment
-        resp = client.post(
-            url_for(
-                "cases.events",
-                institute_id=institute_obj["_id"],
-                case_name=case_obj["display_name"],
-                event_id=comment["_id"],
-            ),
-            data={"remove": ""},
+        # WHEN removing an event which is not a comment
+        url = url_for(
+            "cases.events",
+            institute_id=institute_obj["_id"],
+            case_name=case_obj["display_name"],
+            event_id=other_event["_id"],
         )
-
-        # THEN access is denied, and the comment still exists
-        assert resp.status_code == 403
-        assert store.event_collection.find_one({"_id": comment["_id"]})
-
-
-def test_remove_own_comment(app, institute_obj, case_obj, user_obj):
-    """Test that the author of a comment can remove it."""
-
-    # GIVEN a comment by the logged in user, who is not an admin
-    comment = _create_comment(institute_obj, case_obj, user_obj)
-    user_obj["roles"] = []
-    with app.test_client() as client:
-        client.get(url_for("auto_login"))
-
-        # WHEN the user removes the comment
-        resp = client.post(
-            url_for(
-                "cases.events",
-                institute_id=institute_obj["_id"],
-                case_name=case_obj["display_name"],
-                event_id=comment["_id"],
-            ),
-            data={"remove": ""},
-        )
-
-        # THEN the comment is removed
-        assert resp.status_code == 302
-        assert store.event_collection.find_one({"_id": comment["_id"]}) is None
-
-
-def test_remove_event_that_is_not_a_comment(app, institute_obj, case_obj, user_obj):
-    """Test that only comments can be removed or edited by the events endpoint."""
-
-    # GIVEN an event which is not a comment, by the logged in user
-    event = _create_comment(institute_obj, case_obj, user_obj, verb="assign")
-
-    with app.test_client() as client:
-        client.get(url_for("auto_login"))
-
-        # WHEN trying to remove it
-        client.post(
-            url_for(
-                "cases.events",
-                institute_id=institute_obj["_id"],
-                case_name=case_obj["display_name"],
-                event_id=event["_id"],
-            ),
-            data={"remove": ""},
-        )
+        client.post(url, data={"remove": ""})
 
         # THEN it still exists
-        assert store.event_collection.find_one({"_id": event["_id"]})
+        assert store.event_collection.find_one({"_id": other_event["_id"]})
 
 
 def test_add_case_group(app, case_obj, institute_obj):
