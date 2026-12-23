@@ -169,8 +169,16 @@ def variant_institute_and_case(
     return (institute_obj, case_obj)
 
 
-def institute_and_case(store, institute_id, case_name=None):
-    """Fetch insitiute and case objects."""
+# Case fields that institute_and_case needs for its access check and genome build
+CASE_ACCESS_PROJECTION = {"display_name": 1, "owner": 1, "collaborators": 1, "genome_build": 1}
+
+
+def institute_and_case(store, institute_id, case_name=None, case_projection: dict | None = None):
+    """Fetch insitiute and case objects.
+
+    Views that only need some case fields, e.g. to serve a file, can pass an inclusion
+    case_projection. The fields used for the access check are always included.
+    """
 
     institute_obj = store.institute(institute_id)
     if institute_obj is None:
@@ -178,7 +186,11 @@ def institute_and_case(store, institute_id, case_name=None):
         return abort(404)
 
     if case_name:
-        case_obj = store.case(institute_id=institute_id, display_name=case_name)
+        if case_projection is not None:
+            case_projection = {**CASE_ACCESS_PROJECTION, **case_projection}
+        case_obj = store.case(
+            institute_id=institute_id, display_name=case_name, projection=case_projection
+        )
         if case_obj is None:
             return abort(404)
 

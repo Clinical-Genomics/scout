@@ -8,6 +8,7 @@ import pytest
 from bson.objectid import ObjectId
 from flask import url_for
 
+from scout.server.extensions import store
 from scout.server.links import get_variant_links
 from scout.server.utils import (
     append_safe,
@@ -17,6 +18,7 @@ from scout.server.utils import (
     document_generated,
     find_index,
     html_to_pdf_file,
+    institute_and_case,
 )
 
 
@@ -241,3 +243,33 @@ def test_append_safe_except():
     # THEN list.append exception is caught in try/except and
     # program execution continues
     assert a_dict == {"a": [2]}
+
+
+def test_institute_and_case_projection(app):
+    """Test that a case fetched with a projection keeps the fields of the access check."""
+
+    with app.test_client() as client:
+        # GIVEN a logged in user
+        client.get(url_for("auto_login"))
+        case_obj = store.case_collection.find_one()
+
+        # WHEN fetching the case with a projection on individual ids
+        _, projected_case = institute_and_case(
+            store,
+            case_obj["owner"],
+            case_obj["display_name"],
+            case_projection={"individuals.individual_id": 1},
+        )
+
+    # THEN the case has the projected fields and the access check fields only
+    assert set(projected_case) == {
+        "_id",
+        "display_name",
+        "owner",
+        "collaborators",
+        "genome_build",
+        "individuals",
+    }
+    assert projected_case["individuals"] == [
+        {"individual_id": ind["individual_id"]} for ind in case_obj["individuals"]
+    ]
