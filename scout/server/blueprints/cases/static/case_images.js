@@ -52,11 +52,12 @@ function get_number_of_columns(){
  * has a chromograph panel on the page, draw its images when the panel is first opened.
  * Up to 96 images are requested per individual, so collapsed panels are left empty.
  * On resize, open panels are only redrawn if the number of columns changes.
+ * Panels are found by a data attribute, since individual ids can contain dots that
+ * break selectors.
  */
 function setup_chromograph_panels(individuals, institute, case_name, genome_build){
     var panels = []
     var collapses = {}
-    // Panel ids use an index, since individual ids can contain dots that break selectors
     document.querySelectorAll("[data-chromograph-individual]").forEach(function(collapse){
         collapses[collapse.dataset.chromographIndividual] = collapse
     })
@@ -100,13 +101,13 @@ function redraw_chromograph_panel(panel, institute, case_name, genome_build){
 /**
  * Draw RHO call pictures -coverage- and UPD pictures -color coded
  * genome regions- onto the dashboard.
+ * Clip path ids include the individual, as the page has one chromograph panel per individual.
  */
 function draw_tracks(individual, institute, case_name, genome_build, number_of_columns){
     // First add all new image elements to a fragment, then lastly add the fragmen to main DOM.
     var fragment = document.createDocumentFragment();
     const CYT_HEIGHT = 50 ;
     const CYT_WIDTH = 530 ;
-    // Clip path ids must be unique on the page, which has one chromograph panel per individual
     const clip_prefix = "clip-" + String(individual["individual_id"]).replace(/[^\w-]/g, "_") + "-chr"
     var svg_element = document.getElementById("svg_" + individual["individual_id"])
     clear_svg(svg_element)
